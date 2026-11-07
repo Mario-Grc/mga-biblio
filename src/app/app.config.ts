@@ -11,6 +11,7 @@ import { provideTransloco, translocoConfig } from '@jsverse/transloco';
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from './core/i18n/language';
 import { LanguageService } from './core/i18n/language.service';
 import { TranslocoHttpLoader } from './core/i18n/transloco-loader';
+import { AppearanceService } from './core/preferences/appearance.service';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
@@ -29,5 +30,8 @@ export const appConfig: ApplicationConfig = {
       loader: TranslocoHttpLoader,
     }),
     provideAppInitializer(() => inject(LanguageService).init()),
+    provideAppInitializer(() => {
+      inject(AppearanceService);
+    }),
   ],
 };

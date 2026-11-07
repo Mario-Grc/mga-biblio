@@ -1,6 +1,7 @@
 import { computed, DOCUMENT, inject, Service } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
+import { readDeviceValue, writeDeviceValue } from '../storage/device-storage';
 import {
   isLanguage,
   Language,
@@ -24,7 +25,7 @@ export class LanguageService {
 
   init(): Promise<void> {
     const browserLanguage = this.document.defaultView?.navigator.language ?? null;
-    return this.set(resolveInitialLanguage(browserLanguage, this.readStoredLanguage()));
+    return this.set(resolveInitialLanguage(browserLanguage, readDeviceValue(LANGUAGE_STORAGE_KEY)));
   }
 
   set(language: Language): Promise<void> {
@@ -34,27 +35,11 @@ export class LanguageService {
 
     this.transloco.setActiveLang(language);
     this.document.documentElement.lang = language;
-    this.storeLanguage(language);
+    writeDeviceValue(LANGUAGE_STORAGE_KEY, language);
 
     return firstValueFrom(this.transloco.load(language)).then(
       () => undefined,
       () => undefined,
     );
-  }
-
-  private readStoredLanguage(): string | null {
-    try {
-      return this.document.defaultView?.localStorage.getItem(LANGUAGE_STORAGE_KEY) ?? null;
-    } catch {
-      return null;
-    }
-  }
-
-  private storeLanguage(language: Language): void {
-    try {
-      this.document.defaultView?.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
-    } catch {
-      return;
-    }
   }
 }

@@ -1,0 +1,348 @@
+import { signal } from '@angular/core';
+import type { Book, LibraryExport, Loan, Shelf, UserSettings } from '../../core/models';
+import {
+  LIBRARY_EXPORT_VERSION,
+  createDefaultUserSettings,
+  createFavoritesShelf,
+} from '../../core/models';
+import { LibraryRepository, type ImportMode } from '../../core/repositories/library.repository';
+import { MgaBiblioDatabase } from './local-database';
+
+export class LocalRepository extends LibraryRepository {
+  private readonly db: MgaBiblioDatabase;
+
+  private readonly readyState = signal(false);
+  private readonly booksState = signal<readonly Book[]>([]);
+  private readonly shelvesState = signal<readonly Shelf[]>([]);
+  private readonly loansState = signal<readonly Loan[]>([]);
+  private readonly settingsState = signal<UserSettings>(createDefaultUserSettings());
+
+  readonly ready = this.readyState.asReadonly();
+  readonly books = this.booksState.asReadonly();
+  readonly shelves = this.shelvesState.asReadonly();
+  readonly loans = this.loansState.asReadonly();
+  readonly settings = this.settingsState.asReadonly();
+
+  constructor(databaseName?: string) {
+    super();
+    this.db = new MgaBiblioDatabase(databaseName);
+    void this.init();
+  }
+
+  async init(): Promise<void> {
+    try {
+      await this.db.open();
+      await this.ensureDefaults();
+      await this.loadAll();
+      this.readyState.set(true);
+    } catch {
+      this.readyState.set(false);
+    }
+  }
+
+  async createBook(book: Book): Promise<void> {
+    const previous = this.booksState();
+    this.booksState.set([...previous, book]);
+
+    try {
+      await this.db.books.put(book);
+    } catch (error) {
+      this.booksState.set(previous);
+      throw error;
+    }
+  }
+
+  async patchBook(id: string, changes: Partial<Book>): Promise<void> {
+    const previous = this.booksState();
+    const safeChanges = { ...changes };
+    delete safeChanges.id;
+
+    let updated: Book | undefined;
+    const next = previous.map((book) => {
+      if (book.id !== id) {
+        return book;
+      }
+
+      updated = {
+        ...book,
+        ...safeChanges,
+        updatedAt: safeChanges.updatedAt ?? new Date().toISOString(),
+      };
+      return updated;
+    });
+
+    if (!updated) {
+      return;
+    }
+
+    this.booksState.set(next);
+
+    try {
+      await this.db.books.put(updated);
+    } catch (error) {
+      this.booksState.set(previous);
+      throw error;
+    }
+  }
+
+  async deleteBook(id: string): Promise<void> {
+    const previousBooks = this.booksState();
+    const previousLoans = this.loansState();
+
+    this.booksState.set(previousBooks.filter((book) => book.id !== id));
+    this.loansState.set(previousLoans.filter((loan) => loan.bookId !== id));
+
+    try {
+      await this.db.transaction('rw', this.db.books, this.db.loans, this.db.covers, async () => {
+        await this.db.books.delete(id);
+        await this.db.loans.where('bookId').equals(id).delete();
+        await this.db.covers.delete(id);
+      });
+    } catch (error) {
+      this.booksState.set(previousBooks);
+      this.loansState.set(previousLoans);
+      throw error;
+    }
+  }
+
+  async saveShelf(shelf: Shelf): Promise<void> {
+    const previous = this.shelvesState();
+    const exists = previous.some((item) => item.id === shelf.id);
+    const next = exists
+      ? previous.map((item) => (item.id === shelf.id ? shelf : item))
+      : [...previous, shelf];
+
+    this.shelvesState.set([...next].sort((a, b) => a.order - b.order));
+
+    try {
+      await this.db.shelves.put(shelf);
+    } catch (error) {
+      this.shelvesState.set(previous);
+      throw error;
+    }
+  }
+
+  async deleteShelf(id: string): Promise<void> {
+    const shelf = this.shelvesState().find((item) => item.id === id);
+    if (shelf?.kind === 'favorites') {
+      throw new Error('The favorites shelf cannot be deleted.');
+    }
+
+    const previousShelves = this.shelvesState();
+    const previousBooks = this.booksState();
+    const now = new Date().toISOString();
+    const nextBooks = previousBooks.map((book) =>
+      book.shelfIds.includes(id)
+        ? {
+            ...book,
+            shelfIds: book.shelfIds.filter((shelfId) => shelfId !== id),
+            updatedAt: now,
+          }
+        : book,
+    );
+
+    this.shelvesState.set(previousShelves.filter((item) => item.id !== id));
+    this.booksState.set(nextBooks);
+
+    try {
+      await this.db.transaction('rw', this.db.shelves, this.db.books, async () => {
+        await this.db.shelves.delete(id);
+
+        for (const [index, book] of nextBooks.entries()) {
+          if (book !== previousBooks[index]) {
+            await this.db.books.put(book);
+          }
+        }
+      });
+    } catch (error) {
+      this.shelvesState.set(previousShelves);
+      this.booksState.set(previousBooks);
+      throw error;
+    }
+  }
+
+  async saveLoan(loan: Loan): Promise<void> {
+    const previous = this.loansState();
+    const exists = previous.some((item) => item.id === loan.id);
+    const next = exists
+      ? previous.map((item) => (item.id === loan.id ? loan : item))
+      : [...previous, loan];
+
+    this.loansState.set(next);
+
+    try {
+      await this.db.loans.put(loan);
+    } catch (error) {
+      this.loansState.set(previous);
+      throw error;
+    }
+  }
+
+  async deleteLoan(id: string): Promise<void> {
+    const previous = this.loansState();
+    this.loansState.set(previous.filter((loan) => loan.id !== id));
+
+    try {
+      await this.db.loans.delete(id);
+    } catch (error) {
+      this.loansState.set(previous);
+      throw error;
+    }
+  }
+
+  async saveSettings(settings: UserSettings): Promise<void> {
+    const previous = this.settingsState();
+    this.settingsState.set(settings);
+
+    try {
+      await this.db.meta.put({ key: 'settings', value: settings });
+    } catch (error) {
+      this.settingsState.set(previous);
+      throw error;
+    }
+  }
+
+  async getCover(bookId: string): Promise<Blob | string | null> {
+    const cover = await this.db.covers.get(bookId);
+    return cover?.image ?? null;
+  }
+
+  async saveCover(bookId: string, image: Blob): Promise<void> {
+    await this.db.covers.put({ bookId, image });
+  }
+
+  async deleteCover(bookId: string): Promise<void> {
+    await this.db.covers.delete(bookId);
+  }
+
+  async exportAll(): Promise<LibraryExport> {
+    const [books, shelves, loans, coverRecords] = await Promise.all([
+      this.db.books.toArray(),
+      this.db.shelves.toArray(),
+      this.db.loans.toArray(),
+      this.db.covers.toArray(),
+    ]);
+
+    const covers: Record<string, string> = {};
+    for (const cover of coverRecords) {
+      covers[cover.bookId] = await this.blobToDataUrl(cover.image);
+    }
+
+    return {
+      version: LIBRARY_EXPORT_VERSION,
+      exportedAt: new Date().toISOString(),
+      books,
+      shelves,
+      loans,
+      settings: this.settingsState(),
+      covers,
+    };
+  }
+
+  async importAll(data: LibraryExport, mode: ImportMode): Promise<void> {
+    await this.db.transaction(
+      'rw',
+      this.db.books,
+      this.db.shelves,
+      this.db.loans,
+      this.db.covers,
+      this.db.meta,
+      async () => {
+        if (mode === 'replace') {
+          await Promise.all([
+            this.db.books.clear(),
+            this.db.shelves.clear(),
+            this.db.loans.clear(),
+            this.db.covers.clear(),
+          ]);
+        }
+
+        await this.db.books.bulkPut(data.books);
+        await this.db.shelves.bulkPut(data.shelves);
+        await this.db.loans.bulkPut(data.loans);
+        await this.db.meta.put({ key: 'settings', value: data.settings });
+
+        for (const [bookId, dataUrl] of Object.entries(data.covers)) {
+          const image = await this.dataUrlToBlob(dataUrl);
+          await this.db.covers.put({ bookId, image });
+        }
+      },
+    );
+
+    await this.ensureDefaults();
+    await this.loadAll();
+  }
+
+  async clearAll(): Promise<void> {
+    await this.db.transaction(
+      'rw',
+      this.db.books,
+      this.db.shelves,
+      this.db.loans,
+      this.db.covers,
+      this.db.meta,
+      async () => {
+        await Promise.all([
+          this.db.books.clear(),
+          this.db.shelves.clear(),
+          this.db.loans.clear(),
+          this.db.covers.clear(),
+          this.db.meta.clear(),
+        ]);
+      },
+    );
+
+    this.booksState.set([]);
+    this.shelvesState.set([]);
+    this.loansState.set([]);
+    this.settingsState.set(createDefaultUserSettings());
+
+    await this.ensureDefaults();
+    await this.loadAll();
+  }
+
+  private async ensureDefaults(): Promise<void> {
+    const [shelves, settings] = await Promise.all([
+      this.db.shelves.toArray(),
+      this.db.meta.get('settings'),
+    ]);
+
+    if (!shelves.some((shelf) => shelf.kind === 'favorites')) {
+      await this.db.shelves.put(createFavoritesShelf(new Date().toISOString()));
+    }
+
+    if (!settings) {
+      await this.db.meta.put({ key: 'settings', value: createDefaultUserSettings() });
+    }
+  }
+
+  private async loadAll(): Promise<void> {
+    const [books, shelves, loans, settings] = await Promise.all([
+      this.db.books.toArray(),
+      this.db.shelves.toArray(),
+      this.db.loans.toArray(),
+      this.db.meta.get('settings'),
+    ]);
+
+    this.booksState.set(books);
+    this.shelvesState.set([...shelves].sort((a, b) => a.order - b.order));
+    this.loansState.set(loans);
+    this.settingsState.set(
+      (settings?.value as UserSettings | undefined) ?? createDefaultUserSettings(),
+    );
+  }
+
+  private blobToDataUrl(blob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  private async dataUrlToBlob(dataUrl: string): Promise<Blob> {
+    const response = await fetch(dataUrl);
+    return response.blob();
+  }
+}
