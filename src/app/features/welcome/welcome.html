@@ -1,0 +1,93 @@
+<main class="welcome">
+  <header class="welcome__header">
+    <p class="welcome__brand">{{ appName }}</p>
+
+    <label class="welcome__language">
+      <span class="visually-hidden">{{ 'language.label' | transloco }}</span>
+      <select [value]="language.language()" (change)="setLanguage($event)">
+        @for (lang of language.availableLanguages; track lang) {
+          <option [value]="lang" [selected]="lang === language.language()">
+            {{ 'language.' + lang | transloco }}
+          </option>
+        }
+      </select>
+    </label>
+  </header>
+
+  <div class="welcome__layout">
+    <section class="welcome__intro">
+      <h1>{{ 'welcome.title' | transloco }}</h1>
+      <p class="welcome__description">{{ 'welcome.description' | transloco }}</p>
+      <p class="welcome__note">{{ 'welcome.localNotice' | transloco }}</p>
+      <p class="welcome__note">{{ 'welcome.exportNotice' | transloco }}</p>
+    </section>
+
+    <section class="welcome__panel">
+      @if (step() === 'start') {
+        <h2 class="welcome__panel-title">{{ 'welcome.actionsTitle' | transloco }}</h2>
+
+        <button
+          class="welcome__action welcome__action--primary"
+          type="button"
+          (click)="beginGuest()"
+        >
+          {{ 'welcome.try' | transloco }}
+        </button>
+
+        <button
+          class="welcome__action welcome__action--secondary"
+          type="button"
+          disabled
+          aria-describedby="welcome-account-note"
+        >
+          {{ 'welcome.signIn' | transloco }}
+        </button>
+
+        <p id="welcome-account-note" class="welcome__account-note">
+          {{ 'welcome.accountComingSoon' | transloco }}
+        </p>
+      } @else {
+        <h2 class="welcome__panel-title">{{ 'welcome.startTitle' | transloco }}</h2>
+        <p class="welcome__panel-text">{{ 'welcome.startDescription' | transloco }}</p>
+
+        <button
+          class="welcome__option welcome__option--primary"
+          type="button"
+          [disabled]="loading()"
+          (click)="choose('sample')"
+        >
+          <span class="welcome__option-title">{{ 'welcome.sample' | transloco }}</span>
+          <span class="welcome__option-text">{{ 'welcome.sampleDescription' | transloco }}</span>
+        </button>
+
+        <button
+          class="welcome__option welcome__option--secondary"
+          type="button"
+          [disabled]="loading()"
+          (click)="choose('empty')"
+        >
+          <span class="welcome__option-title">{{ 'welcome.empty' | transloco }}</span>
+          <span class="welcome__option-text">{{ 'welcome.emptyDescription' | transloco }}</span>
+        </button>
+
+        @if (persistenceDenied()) {
+          <p class="welcome__warning" role="status">
+            {{ 'welcome.persistenceWarning' | transloco }}
+          </p>
+        }
+
+        @if (loading()) {
+          <p class="welcome__status" role="status">{{ 'welcome.preparing' | transloco }}</p>
+        }
+
+        @if (error()) {
+          <p class="welcome__error" role="alert">{{ 'welcome.error' | transloco }}</p>
+        }
+
+        <button class="welcome__back" type="button" [disabled]="loading()" (click)="back()">
+          {{ 'welcome.back' | transloco }}
+        </button>
+      }
+    </section>
+  </div>
+</main>

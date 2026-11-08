@@ -1,0 +1,16 @@
+:host {
+  display: inline-flex;
+}
+
+.pill {
+  display: inline-flex;
+  padding: var(--space-3xs) var(--space-xs);
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+  background: var(--surface);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-pill);
+}

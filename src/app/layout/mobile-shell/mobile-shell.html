@@ -1,0 +1,113 @@
+<header class="mobile-header">
+  <a class="mobile-header__brand" routerLink="/library">{{ appName }}</a>
+
+  <details #mobileMenu class="mobile-menu">
+    <summary class="mobile-menu__summary">{{ 'nav.more' | transloco }}</summary>
+
+    <div class="mobile-menu__panel">
+      <section class="mobile-menu__section">
+        <h2>{{ 'nav.shelves' | transloco }}</h2>
+        <nav [attr.aria-label]="'nav.shelves' | transloco">
+          @for (shelf of state.shelves(); track shelf.id) {
+            <a class="mobile-menu__shelf" [routerLink]="['/shelf', shelf.id]" (click)="closeMenu()">
+              <span class="mobile-menu__shelf-name">
+                <span
+                  class="mobile-menu__shelf-color"
+                  [style.background]="'var(--shelf-' + shelf.color + ')'"
+                  aria-hidden="true"
+                ></span>
+                @if (shelf.kind === 'favorites') {
+                  {{ 'shelf.favorites' | transloco }}
+                } @else {
+                  {{ shelf.name }}
+                }
+              </span>
+              <span class="mobile-menu__count">{{ state.shelfCount(shelf.id) }}</span>
+            </a>
+          }
+        </nav>
+
+        <button class="mobile-menu__new-shelf" type="button" disabled>
+          {{ 'nav.newShelf' | transloco }}
+        </button>
+      </section>
+
+      <section class="mobile-menu__section">
+        <label class="mobile-menu__field">
+          <span>{{ 'nav.textSize' | transloco }}</span>
+          <select [value]="appearance.textSize()" (change)="setTextSize($event)">
+            <option value="normal">{{ 'nav.textNormal' | transloco }}</option>
+            <option value="large">{{ 'nav.textLarge' | transloco }}</option>
+            <option value="x-large">{{ 'nav.textXLarge' | transloco }}</option>
+          </select>
+        </label>
+
+        <label class="mobile-menu__field">
+          <span>{{ 'language.label' | transloco }}</span>
+          <select [value]="language.language()" (change)="setLanguage($event)">
+            @for (lang of language.availableLanguages; track lang) {
+              <option [value]="lang" [selected]="lang === language.language()">
+                {{ 'language.' + lang | transloco }}
+              </option>
+            }
+          </select>
+        </label>
+      </section>
+
+      <a class="mobile-menu__settings" routerLink="/settings" (click)="closeMenu()">
+        {{ 'nav.settings' | transloco }}
+      </a>
+
+      @if (localMode()) {
+        <p class="mobile-menu__local">{{ 'nav.localNotice' | transloco }}</p>
+      }
+    </div>
+  </details>
+</header>
+
+<div class="mobile-content">
+  <router-outlet />
+</div>
+
+<nav class="mobile-tabs" [attr.aria-label]="'nav.main' | transloco">
+  <a
+    class="mobile-tabs__tab"
+    routerLink="/library"
+    [class.mobile-tabs__tab--active]="isLibraryActive()"
+    [attr.aria-current]="isLibraryActive() ? 'page' : null"
+  >
+    {{ 'nav.library' | transloco }}
+  </a>
+
+  <a
+    class="mobile-tabs__tab"
+    routerLink="/wishlist"
+    routerLinkActive="mobile-tabs__tab--active"
+    ariaCurrentWhenActive="page"
+  >
+    {{ 'nav.wishlist' | transloco }}
+  </a>
+
+  <a class="mobile-tabs__add" routerLink="/add">{{ 'nav.addBook' | transloco }}</a>
+
+  <a
+    class="mobile-tabs__tab"
+    routerLink="/loans"
+    routerLinkActive="mobile-tabs__tab--active"
+    ariaCurrentWhenActive="page"
+  >
+    {{ 'nav.loans' | transloco }}
+    @if (state.overdueCount() > 0) {
+      <span class="mobile-tabs__overdue">({{ state.overdueCount() }})</span>
+    }
+  </a>
+
+  <a
+    class="mobile-tabs__tab"
+    routerLink="/stats"
+    routerLinkActive="mobile-tabs__tab--active"
+    ariaCurrentWhenActive="page"
+  >
+    {{ 'nav.stats' | transloco }}
+  </a>
+</nav>

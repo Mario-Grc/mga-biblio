@@ -1,0 +1,22 @@
+:host {
+  display: block;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  max-width: 34rem;
+  padding-block: var(--space-xl);
+}
+
+.empty h2 {
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+}
+
+.empty p {
+  color: var(--text-muted);
+  line-height: var(--leading-relaxed);
+}

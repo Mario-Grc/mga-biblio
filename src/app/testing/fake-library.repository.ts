@@ -1,0 +1,96 @@
+import { signal } from '@angular/core';
+import {
+  createDefaultUserSettings,
+  type Book,
+  type LibraryExport,
+  type Loan,
+  type Shelf,
+  type UserSettings,
+} from '../core/models';
+import { LibraryRepository, type ImportMode } from '../core/repositories/library.repository';
+
+export class FakeLibraryRepository extends LibraryRepository {
+  readonly ready = signal(true);
+  readonly initializationError = signal<Error | null>(null);
+  readonly books = signal<readonly Book[]>([]);
+  readonly shelves = signal<readonly Shelf[]>([]);
+  readonly loans = signal<readonly Loan[]>([]);
+  readonly settings = signal<UserSettings>(createDefaultUserSettings());
+
+  async init(): Promise<void> {
+    this.ready.set(true);
+  }
+
+  async createBook(book: Book): Promise<void> {
+    this.books.update((books) => [...books, book]);
+  }
+
+  async patchBook(id: string, changes: Partial<Book>): Promise<void> {
+    this.books.update((books) =>
+      books.map((book) => (book.id === id ? { ...book, ...changes } : book)),
+    );
+  }
+
+  async deleteBook(id: string): Promise<void> {
+    this.books.update((books) => books.filter((book) => book.id !== id));
+  }
+
+  async saveShelf(shelf: Shelf): Promise<void> {
+    this.shelves.update((shelves) => {
+      const exists = shelves.some((item) => item.id === shelf.id);
+
+      return exists
+        ? shelves.map((item) => (item.id === shelf.id ? shelf : item))
+        : [...shelves, shelf];
+    });
+  }
+
+  async deleteShelf(id: string): Promise<void> {
+    this.shelves.update((shelves) => shelves.filter((shelf) => shelf.id !== id));
+  }
+
+  async saveLoan(loan: Loan): Promise<void> {
+    this.loans.update((loans) => {
+      const exists = loans.some((item) => item.id === loan.id);
+
+      return exists ? loans.map((item) => (item.id === loan.id ? loan : item)) : [...loans, loan];
+    });
+  }
+
+  async deleteLoan(id: string): Promise<void> {
+    this.loans.update((loans) => loans.filter((loan) => loan.id !== id));
+  }
+
+  async saveSettings(settings: UserSettings): Promise<void> {
+    this.settings.set(settings);
+  }
+
+  async getCover(_bookId: string): Promise<Blob | string | null> {
+    return null;
+  }
+
+  async saveCover(_bookId: string, _image: Blob): Promise<void> {}
+
+  async deleteCover(_bookId: string): Promise<void> {}
+
+  async exportAll(): Promise<LibraryExport> {
+    return {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      books: [...this.books()],
+      shelves: [...this.shelves()],
+      loans: [...this.loans()],
+      settings: this.settings(),
+      covers: {},
+    };
+  }
+
+  async importAll(_data: LibraryExport, _mode: ImportMode): Promise<void> {}
+
+  async clearAll(): Promise<void> {
+    this.books.set([]);
+    this.shelves.set([]);
+    this.loans.set([]);
+    this.settings.set(createDefaultUserSettings());
+  }
+}

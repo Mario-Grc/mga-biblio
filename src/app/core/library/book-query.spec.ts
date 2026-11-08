@@ -1,0 +1,229 @@
+import type { Book, Loan } from '../models';
+import {
+  activeLoanFor,
+  booksInShelf,
+  type BookFilters,
+  countByStatus,
+  filterBooks,
+  genreValue,
+  isBookFormat,
+  isBookLent,
+  isBookSort,
+  isLoanOverdue,
+  isStatusFilter,
+  normalizeText,
+  searchBooks,
+  sortBooks,
+} from './book-query';
+
+function createBook(overrides: Partial<Book> = {}): Book {
+  return {
+    id: 'book-1',
+    title: 'Cien años de soledad',
+    authors: ['Gabriel García Márquez'],
+    isbn13: '9788497592208',
+    cover: { kind: 'none' },
+    ownership: 'owned',
+    readingStatus: 'read',
+    shelfIds: ['favorites'],
+    tags: [],
+    source: 'manual',
+    addedAt: '2024-01-01T00:00:00.000Z',
+    updatedAt: '2024-01-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+function emptyFilters(): BookFilters {
+  return {
+    status: 'all',
+    query: '',
+    genres: [],
+    formats: [],
+    languages: [],
+  };
+}
+
+describe('book-query', () => {
+  it('normalizes accents, case and extra spaces', () => {
+    expect(normalizeText('  García  Márquez ')).toBe('garcia marquez');
+  });
+
+  it('searches by title and author without accents or case', () => {
+    const books = [createBook()];
+
+    expect(searchBooks(books, 'cien anos')).toHaveLength(1);
+    expect(searchBooks(books, 'GARCIA')).toHaveLength(1);
+    expect(searchBooks(books, 'borges')).toHaveLength(0);
+  });
+
+  it('searches by ISBN ignoring hyphens', () => {
+    const books = [createBook()];
+
+    expect(searchBooks(books, '978-84-9759-220-8')).toHaveLength(1);
+    expect(searchBooks(books, '9788497592208')).toHaveLength(1);
+  });
+
+  it('filters by reading status', () => {
+    const books = [
+      createBook({ id: 'read', readingStatus: 'read' }),
+      createBook({ id: 'reading', readingStatus: 'reading' }),
+    ];
+
+    const result = filterBooks(books, { ...emptyFilters(), status: 'reading' });
+
+    expect(result.map((book) => book.id)).toEqual(['reading']);
+  });
+
+  it('filters by genre, format and language', () => {
+    const books = [
+      createBook({
+        id: 'match',
+        genre: { kind: 'key', key: 'classic' },
+        format: 'paperback',
+        language: 'es',
+      }),
+      createBook({
+        id: 'other',
+        genre: { kind: 'custom', text: 'Historia' },
+        format: 'ebook',
+        language: 'en',
+      }),
+    ];
+
+    const result = filterBooks(books, {
+      ...emptyFilters(),
+      genres: ['classic'],
+      formats: ['paperback'],
+      languages: ['es'],
+    });
+
+    expect(result.map((book) => book.id)).toEqual(['match']);
+  });
+
+  it('only includes owned books', () => {
+    const books = [
+      createBook({ id: 'owned' }),
+      createBook({ id: 'wishlist', ownership: 'wishlist' }),
+    ];
+
+    expect(filterBooks(books, emptyFilters()).map((book) => book.id)).toEqual(['owned']);
+  });
+
+  it('sorts by recent, title, author, rating and year', () => {
+    const books = [
+      createBook({
+        id: 'old',
+        title: 'Zorro',
+        authors: ['Ana'],
+        rating: 3,
+        publishedYear: 1990,
+        addedAt: '2023-01-01T00:00:00.000Z',
+      }),
+      createBook({
+        id: 'new',
+        title: 'Árbol',
+        authors: ['Zoe'],
+        rating: 5,
+        publishedYear: 2020,
+        addedAt: '2024-01-01T00:00:00.000Z',
+      }),
+    ];
+
+    expect(sortBooks(books, 'recent', 'es').map((book) => book.id)).toEqual(['new', 'old']);
+    expect(sortBooks(books, 'title', 'es').map((book) => book.id)).toEqual(['new', 'old']);
+    expect(sortBooks(books, 'author', 'es').map((book) => book.id)).toEqual(['old', 'new']);
+    expect(sortBooks(books, 'rating', 'es').map((book) => book.id)).toEqual(['new', 'old']);
+    expect(sortBooks(books, 'publishedYear', 'es').map((book) => book.id)).toEqual(['new', 'old']);
+  });
+
+  it('counts books by status', () => {
+    const books = [
+      createBook({ readingStatus: 'read' }),
+      createBook({ readingStatus: 'read' }),
+      createBook({ readingStatus: 'reading' }),
+      createBook({ readingStatus: 'pending' }),
+      createBook({ readingStatus: 'abandoned' }),
+    ];
+
+    expect(countByStatus(books)).toEqual({
+      all: 5,
+      read: 2,
+      reading: 1,
+      pending: 1,
+      abandoned: 1,
+    });
+  });
+
+  it('filters books in a shelf', () => {
+    const books = [
+      createBook({ id: 'in', shelfIds: ['favorites', 'classics'] }),
+      createBook({ id: 'out', shelfIds: ['classics'] }),
+    ];
+
+    expect(booksInShelf(books, 'favorites').map((book) => book.id)).toEqual(['in']);
+  });
+
+  it('detects active lent loans only', () => {
+    const book = createBook();
+    const loans: Loan[] = [
+      {
+        id: 'returned',
+        bookId: book.id,
+        direction: 'lent',
+        person: 'Marta',
+        since: '2024-01-01',
+        returnedAt: '2024-02-01',
+      },
+      {
+        id: 'borrowed',
+        bookId: book.id,
+        direction: 'borrowed',
+        person: 'Diego',
+        since: '2024-03-01',
+      },
+      {
+        id: 'active',
+        bookId: book.id,
+        direction: 'lent',
+        person: 'Lucía',
+        since: '2024-04-01',
+        due: '2024-05-01',
+      },
+    ];
+
+    expect(activeLoanFor(book, loans)?.id).toBe('active');
+    expect(isBookLent(book, loans)).toBe(true);
+    expect(isBookLent(book, loans.slice(0, 2))).toBe(false);
+  });
+
+  it('marks a lent loan as overdue after its due date', () => {
+    const loan: Loan = {
+      id: 'loan',
+      bookId: 'book-1',
+      direction: 'lent',
+      person: 'Marta',
+      since: '2024-01-01',
+      due: '2024-02-01',
+    };
+
+    expect(isLoanOverdue(loan, '2024-02-02')).toBe(true);
+    expect(isLoanOverdue(loan, '2024-02-01')).toBe(false);
+    expect(isLoanOverdue({ ...loan, returnedAt: '2024-02-02' }, '2024-03-01')).toBe(false);
+  });
+
+  it('builds stable genre values', () => {
+    expect(genreValue({ kind: 'key', key: 'classic' })).toBe('classic');
+    expect(genreValue({ kind: 'custom', text: 'Historia' })).toBe('custom:Historia');
+    expect(genreValue(undefined)).toBe('');
+  });
+
+  it('validates query values', () => {
+    expect(isStatusFilter('reading')).toBe(true);
+    expect(isStatusFilter('unknown')).toBe(false);
+    expect(isBookSort('title')).toBe(true);
+    expect(isBookSort('unknown')).toBe(false);
+    expect(isBookFormat('paperback')).toBe(true);
+    expect(isBookFormat('unknown')).toBe(false);
+  });
+});

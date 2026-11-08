@@ -1,0 +1,27 @@
+:host {
+  display: block;
+}
+
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-md);
+  max-width: 75rem;
+  padding: var(--space-lg);
+}
+
+.placeholder h1 {
+  font-size: var(--text-3xl);
+}
+
+.placeholder p {
+  max-width: 34rem;
+  color: var(--text-muted);
+  line-height: var(--leading-relaxed);
+}
+
+.placeholder__back {
+  color: var(--text);
+  text-underline-offset: 0.125rem;
+}

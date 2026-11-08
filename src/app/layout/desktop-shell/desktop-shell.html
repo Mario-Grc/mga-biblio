@@ -1,0 +1,129 @@
+<div class="shell">
+  <aside class="sidebar">
+    <a class="sidebar__brand" routerLink="/library">{{ appName }}</a>
+
+    <a class="sidebar__add" routerLink="/add">{{ 'nav.addBook' | transloco }}</a>
+
+    <nav class="sidebar__nav" [attr.aria-label]="'nav.main' | transloco">
+      <a
+        class="sidebar__link"
+        routerLink="/library"
+        [class.sidebar__link--active]="isLibraryActive()"
+        [attr.aria-current]="isLibraryActive() ? 'page' : null"
+      >
+        <span>{{ 'nav.library' | transloco }}</span>
+        <span class="sidebar__count">{{ state.libraryCount() }}</span>
+      </a>
+
+      <a
+        class="sidebar__link"
+        routerLink="/wishlist"
+        routerLinkActive="sidebar__link--active"
+        ariaCurrentWhenActive="page"
+      >
+        <span>{{ 'nav.wishlist' | transloco }}</span>
+        <span class="sidebar__count">{{ state.wishlistCount() }}</span>
+      </a>
+
+      <a
+        class="sidebar__link"
+        routerLink="/loans"
+        routerLinkActive="sidebar__link--active"
+        ariaCurrentWhenActive="page"
+      >
+        <span>{{ 'nav.loans' | transloco }}</span>
+        <span class="sidebar__count">{{ state.loansCount() }}</span>
+      </a>
+
+      @if (state.overdueCount() > 0) {
+        <p class="sidebar__overdue">
+          {{
+            (state.overdueCount() === 1 ? 'nav.overdueOne' : 'nav.overdueMany')
+              | transloco: { count: state.overdueCount() }
+          }}
+        </p>
+      }
+
+      <a
+        class="sidebar__link"
+        routerLink="/stats"
+        routerLinkActive="sidebar__link--active"
+        ariaCurrentWhenActive="page"
+      >
+        <span>{{ 'nav.stats' | transloco }}</span>
+      </a>
+    </nav>
+
+    <section class="sidebar__shelves">
+      <h2 class="sidebar__section-title">{{ 'nav.shelves' | transloco }}</h2>
+
+      <nav [attr.aria-label]="'nav.shelves' | transloco">
+        @for (shelf of state.shelves(); track shelf.id) {
+          <a
+            class="sidebar__link sidebar__link--shelf"
+            [routerLink]="['/shelf', shelf.id]"
+            routerLinkActive="sidebar__link--active"
+            ariaCurrentWhenActive="page"
+          >
+            <span class="sidebar__shelf-name">
+              <span
+                class="sidebar__shelf-color"
+                [style.background]="'var(--shelf-' + shelf.color + ')'"
+                aria-hidden="true"
+              ></span>
+              @if (shelf.kind === 'favorites') {
+                {{ 'shelf.favorites' | transloco }}
+              } @else {
+                {{ shelf.name }}
+              }
+            </span>
+            <span class="sidebar__count">{{ state.shelfCount(shelf.id) }}</span>
+          </a>
+        }
+      </nav>
+
+      <button class="sidebar__new-shelf" type="button" disabled>
+        {{ 'nav.newShelf' | transloco }}
+      </button>
+    </section>
+
+    <div class="sidebar__footer">
+      <label class="sidebar__field">
+        <span>{{ 'nav.textSize' | transloco }}</span>
+        <select [value]="appearance.textSize()" (change)="setTextSize($event)">
+          <option value="normal">{{ 'nav.textNormal' | transloco }}</option>
+          <option value="large">{{ 'nav.textLarge' | transloco }}</option>
+          <option value="x-large">{{ 'nav.textXLarge' | transloco }}</option>
+        </select>
+      </label>
+
+      <label class="sidebar__field">
+        <span>{{ 'language.label' | transloco }}</span>
+        <select [value]="language.language()" (change)="setLanguage($event)">
+          @for (lang of language.availableLanguages; track lang) {
+            <option [value]="lang" [selected]="lang === language.language()">
+              {{ 'language.' + lang | transloco }}
+            </option>
+          }
+        </select>
+      </label>
+
+      <a
+        class="sidebar__settings"
+        routerLink="/settings"
+        routerLinkActive="sidebar__settings--active"
+        ariaCurrentWhenActive="page"
+      >
+        {{ 'nav.settings' | transloco }}
+      </a>
+
+      @if (localMode()) {
+        <p class="sidebar__local">{{ 'nav.localNotice' | transloco }}</p>
+      }
+    </div>
+  </aside>
+
+  <div class="shell__content">
+    <router-outlet />
+  </div>
+</div>

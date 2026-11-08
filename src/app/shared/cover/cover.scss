@@ -1,0 +1,53 @@
+@use '../../../styles/mixins' as *;
+
+:host {
+  display: block;
+}
+
+.cover {
+  position: relative;
+  display: flex;
+  aspect-ratio: var(--cover-aspect);
+  overflow: hidden;
+  background: var(--surface);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-cover);
+}
+
+.cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cover__fallback {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  width: 100%;
+  padding: var(--space-sm);
+  overflow: hidden;
+}
+
+.cover__fallback-title {
+  @include line-clamp(4);
+
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.cover__fallback-authors {
+  @include truncate;
+
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+}
+
+.cover__badge {
+  position: absolute;
+  top: var(--space-2xs);
+  left: var(--space-2xs);
+}

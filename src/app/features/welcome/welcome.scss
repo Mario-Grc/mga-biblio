@@ -1,0 +1,204 @@
+@use '../../../styles/mixins' as *;
+
+:host {
+  display: block;
+}
+
+.welcome {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xl);
+  min-height: 100dvh;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--space-lg);
+}
+
+.welcome__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.welcome__brand {
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+.welcome__language select {
+  min-height: 2.25rem;
+  padding: var(--space-2xs) var(--space-xs);
+  color: var(--text);
+  background: var(--surface);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+.welcome__layout {
+  display: grid;
+  gap: var(--space-2xl);
+  align-items: start;
+}
+
+.welcome__intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  max-width: 40rem;
+  min-width: 0;
+}
+
+.welcome__intro h1 {
+  font-size: var(--text-3xl);
+  overflow-wrap: anywhere;
+}
+
+.welcome__description {
+  max-width: 34rem;
+  font-size: var(--text-lg);
+  line-height: var(--leading-relaxed);
+}
+
+.welcome__note {
+  max-width: 34rem;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.welcome__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+  padding: var(--space-lg);
+  background: var(--surface);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+.welcome__panel-title {
+  font-size: var(--text-xl);
+  overflow-wrap: anywhere;
+}
+
+.welcome__panel-text {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.welcome__action,
+.welcome__option {
+  width: 100%;
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-control);
+}
+
+.welcome__action {
+  padding: var(--space-sm) var(--space-md);
+  font-weight: var(--weight-semibold);
+  text-align: center;
+}
+
+.welcome__action--primary {
+  color: var(--background);
+  background: var(--text);
+}
+
+.welcome__action--secondary {
+  color: var(--text);
+  background: transparent;
+  border-color: var(--line);
+}
+
+.welcome__action--secondary:disabled {
+  color: var(--text-muted);
+}
+
+.welcome__option {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  padding: var(--space-sm) var(--space-md);
+  text-align: left;
+}
+
+.welcome__option--primary {
+  color: var(--background);
+  background: var(--text);
+}
+
+.welcome__option--secondary {
+  color: var(--text);
+  background: transparent;
+  border-color: var(--line);
+}
+
+.welcome__option:disabled {
+  color: var(--text-muted);
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.welcome__option-title {
+  font-weight: var(--weight-semibold);
+}
+
+.welcome__option-text {
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.welcome__account-note,
+.welcome__status {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.welcome__warning {
+  padding-left: var(--space-sm);
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  border-left: var(--space-3xs) solid var(--line);
+}
+
+.welcome__error {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+}
+
+.welcome__back {
+  align-self: flex-start;
+  padding: var(--space-2xs) 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 0.125rem;
+}
+
+@include from($breakpoint-md) {
+  .welcome {
+    padding: var(--space-2xl) var(--space-xl);
+  }
+
+  .welcome__layout {
+    grid-template-columns: minmax(0, 1.35fr) minmax(20rem, 0.65fr);
+    gap: var(--space-3xl);
+  }
+
+  .welcome__intro h1 {
+    font-size: var(--text-5xl);
+  }
+
+  .welcome__panel {
+    padding: var(--space-xl);
+  }
+}

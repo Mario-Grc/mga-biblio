@@ -1,1 +1,9 @@
-<router-outlet />
+@if (appMode.mode() !== 'guest') {
+  <router-outlet />
+} @else {
+  @if (layout.isMobile()) {
+    <app-mobile-shell />
+  } @else {
+    <app-desktop-shell />
+  }
+}

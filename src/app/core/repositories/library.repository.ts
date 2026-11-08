@@ -5,10 +5,13 @@ export type ImportMode = 'merge' | 'replace';
 
 export abstract class LibraryRepository {
   abstract readonly ready: Signal<boolean>;
+  abstract readonly initializationError: Signal<Error | null>;
   abstract readonly books: Signal<readonly Book[]>;
   abstract readonly shelves: Signal<readonly Shelf[]>;
   abstract readonly loans: Signal<readonly Loan[]>;
   abstract readonly settings: Signal<UserSettings>;
+
+  abstract init(): Promise<void>;
 
   abstract createBook(book: Book): Promise<void>;
   abstract patchBook(id: string, changes: Partial<Book>): Promise<void>;

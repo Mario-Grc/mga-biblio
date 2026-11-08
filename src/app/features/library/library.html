@@ -1,0 +1,215 @@
+<main class="library" [attr.aria-busy]="!ready()">
+  <header class="library__header">
+    <div class="library__heading">
+      <h1>
+        @if (shelfTitleKey(); as key) {
+          {{ key | transloco }}
+        } @else {
+          {{ shelfTitleText() }}
+        }
+      </h1>
+
+      @if (ready()) {
+        <p class="library__count">
+          @if (id() && shelf()) {
+            {{ shelfBooks().length }}
+            {{ (shelfBooks().length === 1 ? 'shelf.book' : 'shelf.books') | transloco }}
+            {{ 'shelf.inShelf' | transloco }}
+          } @else {
+            {{ ownedBooks().length }}
+            {{ (ownedBooks().length === 1 ? 'library.book' : 'library.books') | transloco }}
+          }
+        </p>
+      }
+    </div>
+
+    @if (id() && shelf()) {
+      <a class="library__view-all" routerLink="/library">{{ 'shelf.viewAll' | transloco }}</a>
+    }
+  </header>
+
+  @if (initializationError(); as error) {
+    <app-empty-state
+      [title]="'library.errorTitle' | transloco"
+      [description]="'library.errorDescription' | transloco"
+    >
+      <button class="library__action" type="button" (click)="retryInitialization()">
+        {{ 'library.retry' | transloco }}
+      </button>
+    </app-empty-state>
+  } @else if (!ready()) {
+    <p role="status">{{ 'library.loading' | transloco }}</p>
+  } @else if (id() && !shelf()) {
+    <app-empty-state
+      [title]="'library.shelfNotFound' | transloco"
+      [description]="'library.shelfNotFoundDescription' | transloco"
+    >
+      <a class="library__action" routerLink="/library">{{ 'shelf.viewAll' | transloco }}</a>
+    </app-empty-state>
+  } @else {
+    @if (shelfBooks().length > 0) {
+      <div class="library__toolbar">
+        <label class="library__search">
+          <span class="visually-hidden">{{ 'library.searchLabel' | transloco }}</span>
+          <input
+            type="search"
+            [value]="query()"
+            [placeholder]="'library.search' | transloco"
+            (input)="setQuery($event)"
+          />
+        </label>
+
+        <details #filtersPanel class="filters">
+          <summary class="filters__summary">
+            {{ 'library.filters' | transloco }}
+            @if (activeFilterCount() > 0) {
+              <span class="filters__count">({{ activeFilterCount() }})</span>
+            }
+          </summary>
+
+          <div class="filters__panel">
+            <div class="filters__head">
+              <h2>{{ 'library.filters' | transloco }}</h2>
+              <button class="filters__close" type="button" (click)="closeFilters(filtersPanel)">
+                {{ 'library.close' | transloco }}
+              </button>
+            </div>
+
+            @if (genreOptions().length > 0) {
+              <fieldset class="filters__group">
+                <legend>{{ 'library.genre' | transloco }}</legend>
+                @for (option of genreOptions(); track option.value) {
+                  <label class="filters__option">
+                    <input
+                      type="checkbox"
+                      [checked]="genres().includes(option.value)"
+                      (change)="toggleGenre(option.value, $event)"
+                    />
+                    <span>{{ option.label }}</span>
+                  </label>
+                }
+              </fieldset>
+            }
+
+            @if (formatOptions().length > 0) {
+              <fieldset class="filters__group">
+                <legend>{{ 'library.format' | transloco }}</legend>
+                @for (format of formatOptions(); track format) {
+                  <label class="filters__option">
+                    <input
+                      type="checkbox"
+                      [checked]="formats().includes(format)"
+                      (change)="toggleFormat(format, $event)"
+                    />
+                    <span>{{ 'format.' + format | transloco }}</span>
+                  </label>
+                }
+              </fieldset>
+            }
+
+            @if (languageOptions().length > 0) {
+              <fieldset class="filters__group">
+                <legend>{{ 'library.bookLanguage' | transloco }}</legend>
+                @for (option of languageOptions(); track option.value) {
+                  <label class="filters__option">
+                    <input
+                      type="checkbox"
+                      [checked]="languages().includes(option.value)"
+                      (change)="toggleLanguage(option.value, $event)"
+                    />
+                    <span>{{ option.label }}</span>
+                  </label>
+                }
+              </fieldset>
+            }
+
+            <button
+              class="filters__clear"
+              type="button"
+              [disabled]="activeFilterCount() === 0"
+              (click)="clearFilters()"
+            >
+              {{ 'library.clearFilters' | transloco }}
+            </button>
+          </div>
+        </details>
+
+        <label class="library__sort">
+          <span class="visually-hidden">{{ 'library.sort' | transloco }}</span>
+          <select [value]="sort()" (change)="setSort($event)">
+            @for (option of sortOptions; track option.value) {
+              <option [value]="option.value" [selected]="option.value === sort()">
+                {{ option.labelKey | transloco }}
+              </option>
+            }
+          </select>
+        </label>
+      </div>
+
+      <div class="status-tabs" role="group" [attr.aria-label]="'library.statusFilter' | transloco">
+        @for (tab of statusTabs; track tab.value) {
+          <button
+            class="status-tabs__tab"
+            type="button"
+            [class.status-tabs__tab--active]="status() === tab.value"
+            [attr.aria-pressed]="status() === tab.value"
+            (click)="selectStatus(tab.value)"
+          >
+            {{ tab.labelKey | transloco }}
+            <span class="status-tabs__count">{{ statusCounts()[tab.value] }}</span>
+          </button>
+        }
+      </div>
+    }
+
+    @if (filteredBooks().length === 0) {
+      @if (shelfBooks().length === 0) {
+        <app-empty-state
+          [title]="(id() ? 'library.shelfEmptyTitle' : 'library.emptyTitle') | transloco"
+          [description]="
+            (id() ? 'library.shelfEmptyDescription' : 'library.emptyDescription') | transloco
+          "
+        >
+          @if (!id()) {
+            <a class="library__action" routerLink="/add">{{ 'library.addFirst' | transloco }}</a>
+          }
+        </app-empty-state>
+      } @else {
+        <app-empty-state
+          [title]="'library.noResults' | transloco"
+          [description]="'library.noResultsDescription' | transloco"
+        >
+          <button class="library__action" type="button" (click)="clearAll()">
+            {{ 'library.clearAll' | transloco }}
+          </button>
+        </app-empty-state>
+      }
+    } @else {
+      <ul class="library__grid" role="list">
+        @for (book of filteredBooks(); track book.id) {
+          <li class="book">
+            <app-cover [book]="book" [lent]="isLent(book)" />
+
+            <h2 class="book__title">{{ book.title }}</h2>
+            <p class="book__meta">{{ book.authors.join(', ') }}</p>
+            @if (status() !== 'all') {
+              @if (book.readingStatus === 'read' && book.rating) {
+                <app-stars [rating]="book.rating" />
+              } @else if (book.readingStatus === 'reading' && book.pages && book.progressPage) {
+                <app-progress-bar
+                  [value]="book.progressPage"
+                  [max]="book.pages"
+                  [label]="
+                    'library.progress' | transloco: { page: book.progressPage, pages: book.pages }
+                  "
+                />
+              } @else {
+                <p class="book__meta">{{ 'status.' + book.readingStatus | transloco }}</p>
+              }
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+</main>

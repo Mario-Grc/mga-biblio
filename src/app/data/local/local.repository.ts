@@ -12,35 +12,52 @@ export class LocalRepository extends LibraryRepository {
   private readonly db: MgaBiblioDatabase;
 
   private readonly readyState = signal(false);
+  private readonly initializationErrorState = signal<Error | null>(null);
   private readonly booksState = signal<readonly Book[]>([]);
   private readonly shelvesState = signal<readonly Shelf[]>([]);
   private readonly loansState = signal<readonly Loan[]>([]);
   private readonly settingsState = signal<UserSettings>(createDefaultUserSettings());
 
   readonly ready = this.readyState.asReadonly();
+  readonly initializationError = this.initializationErrorState.asReadonly();
   readonly books = this.booksState.asReadonly();
   readonly shelves = this.shelvesState.asReadonly();
   readonly loans = this.loansState.asReadonly();
   readonly settings = this.settingsState.asReadonly();
 
+  private initPromise: Promise<void> | null = null;
+
   constructor(databaseName?: string) {
     super();
     this.db = new MgaBiblioDatabase(databaseName);
-    void this.init();
+    void this.init().catch(() => undefined);
   }
 
-  async init(): Promise<void> {
-    try {
-      await this.db.open();
-      await this.ensureDefaults();
-      await this.loadAll();
-      this.readyState.set(true);
-    } catch {
-      this.readyState.set(false);
+  init(): Promise<void> {
+    if (!this.initPromise) {
+      this.initializationErrorState.set(null);
+      this.initPromise = this.initialize().catch((error: unknown) => {
+        this.readyState.set(false);
+        this.initializationErrorState.set(
+          error instanceof Error ? error : new Error('The local library could not be opened.'),
+        );
+        this.initPromise = null;
+        throw error;
+      });
     }
+
+    return this.initPromise;
+  }
+
+  private async initialize(): Promise<void> {
+    await this.db.open();
+    await this.ensureDefaults();
+    await this.loadAll();
+    this.readyState.set(true);
   }
 
   async createBook(book: Book): Promise<void> {
+    await this.init();
     const previous = this.booksState();
     this.booksState.set([...previous, book]);
 
@@ -53,6 +70,7 @@ export class LocalRepository extends LibraryRepository {
   }
 
   async patchBook(id: string, changes: Partial<Book>): Promise<void> {
+    await this.init();
     const previous = this.booksState();
     const safeChanges = { ...changes };
     delete safeChanges.id;
@@ -86,6 +104,7 @@ export class LocalRepository extends LibraryRepository {
   }
 
   async deleteBook(id: string): Promise<void> {
+    await this.init();
     const previousBooks = this.booksState();
     const previousLoans = this.loansState();
 
@@ -106,6 +125,7 @@ export class LocalRepository extends LibraryRepository {
   }
 
   async saveShelf(shelf: Shelf): Promise<void> {
+    await this.init();
     const previous = this.shelvesState();
     const exists = previous.some((item) => item.id === shelf.id);
     const next = exists
@@ -123,6 +143,7 @@ export class LocalRepository extends LibraryRepository {
   }
 
   async deleteShelf(id: string): Promise<void> {
+    await this.init();
     const shelf = this.shelvesState().find((item) => item.id === id);
     if (shelf?.kind === 'favorites') {
       throw new Error('The favorites shelf cannot be deleted.');
@@ -162,6 +183,7 @@ export class LocalRepository extends LibraryRepository {
   }
 
   async saveLoan(loan: Loan): Promise<void> {
+    await this.init();
     const previous = this.loansState();
     const exists = previous.some((item) => item.id === loan.id);
     const next = exists
@@ -179,6 +201,7 @@ export class LocalRepository extends LibraryRepository {
   }
 
   async deleteLoan(id: string): Promise<void> {
+    await this.init();
     const previous = this.loansState();
     this.loansState.set(previous.filter((loan) => loan.id !== id));
 
@@ -191,6 +214,7 @@ export class LocalRepository extends LibraryRepository {
   }
 
   async saveSettings(settings: UserSettings): Promise<void> {
+    await this.init();
     const previous = this.settingsState();
     this.settingsState.set(settings);
 
@@ -203,19 +227,23 @@ export class LocalRepository extends LibraryRepository {
   }
 
   async getCover(bookId: string): Promise<Blob | string | null> {
+    await this.init();
     const cover = await this.db.covers.get(bookId);
     return cover?.image ?? null;
   }
 
   async saveCover(bookId: string, image: Blob): Promise<void> {
+    await this.init();
     await this.db.covers.put({ bookId, image });
   }
 
   async deleteCover(bookId: string): Promise<void> {
+    await this.init();
     await this.db.covers.delete(bookId);
   }
 
   async exportAll(): Promise<LibraryExport> {
+    await this.init();
     const [books, shelves, loans, coverRecords] = await Promise.all([
       this.db.books.toArray(),
       this.db.shelves.toArray(),
@@ -240,6 +268,7 @@ export class LocalRepository extends LibraryRepository {
   }
 
   async importAll(data: LibraryExport, mode: ImportMode): Promise<void> {
+    await this.init();
     await this.db.transaction(
       'rw',
       this.db.books,
@@ -274,6 +303,7 @@ export class LocalRepository extends LibraryRepository {
   }
 
   async clearAll(): Promise<void> {
+    await this.init();
     await this.db.transaction(
       'rw',
       this.db.books,

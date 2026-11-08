@@ -1,0 +1,245 @@
+@use '../../../styles/mixins' as *;
+
+@mixin control {
+  min-height: 2.5rem;
+  padding: var(--space-2xs) var(--space-sm);
+  color: var(--text);
+  background: var(--surface);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+:host {
+  display: block;
+}
+
+.library {
+  max-width: 75rem;
+  margin: 0 auto;
+  padding: var(--space-lg);
+}
+
+.library__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
+.library__heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.library__count {
+  color: var(--text-muted);
+}
+
+.library__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+  margin-bottom: var(--space-md);
+}
+
+.library__search {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.library__search input {
+  @include control;
+
+  width: 100%;
+}
+
+.library__sort select {
+  @include control;
+}
+
+.filters {
+  position: relative;
+}
+
+.filters__summary {
+  @include control;
+
+  display: flex;
+  gap: var(--space-2xs);
+  align-items: center;
+  list-style: none;
+  cursor: pointer;
+}
+
+.filters__summary::-webkit-details-marker {
+  display: none;
+}
+
+.filters__panel {
+  position: absolute;
+  top: calc(100% + var(--space-xs));
+  left: 0;
+  z-index: 1;
+  width: min(20rem, calc(100vw - var(--space-2xl)));
+  max-height: 70dvh;
+  padding: var(--space-md);
+  overflow-y: auto;
+  background: var(--surface);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-elevated);
+}
+
+.filters__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.filters__close {
+  color: var(--text-muted);
+  text-decoration: underline;
+}
+
+.filters__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3xs);
+  margin-top: var(--space-md);
+}
+
+.filters__group legend {
+  margin-bottom: var(--space-2xs);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.filters__option {
+  display: flex;
+  gap: var(--space-xs);
+  align-items: center;
+  cursor: pointer;
+}
+
+.filters__clear {
+  margin-top: var(--space-md);
+  color: var(--text);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+}
+
+.filters__clear:disabled {
+  color: var(--text-muted);
+}
+
+.status-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+  align-items: center;
+  margin-bottom: var(--space-lg);
+}
+
+.status-tabs__tab {
+  display: inline-flex;
+  gap: var(--space-2xs);
+  align-items: center;
+  padding: 0.375rem 0.75rem;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  border-radius: var(--radius-pill);
+}
+
+.status-tabs__tab--active {
+  color: var(--background);
+  background: var(--text);
+}
+
+.status-tabs__count {
+  color: var(--text-muted);
+}
+
+.status-tabs__tab--active .status-tabs__count {
+  color: inherit;
+}
+
+.library__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: var(--space-lg) var(--space-md);
+}
+
+.book {
+  min-width: 0;
+}
+
+.book__title {
+  @include line-clamp(2);
+
+  min-height: 2.7em;
+  margin-top: var(--space-xs);
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
+}
+
+.book__meta {
+  @include truncate;
+
+  margin-top: var(--space-3xs);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.book app-stars {
+  display: flex;
+  margin-top: var(--space-xs);
+}
+
+.book app-progress-bar {
+  margin-top: var(--space-xs);
+}
+
+.library__action {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-xs) var(--space-md);
+  color: var(--background);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  background: var(--text);
+  border-radius: var(--radius-control);
+}
+
+@include from($breakpoint-md) {
+  .library {
+    padding: var(--space-xl);
+  }
+
+  .library__search {
+    flex: 1 1 16rem;
+  }
+}
+
+@include from($breakpoint-lg) {
+  .library__grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@include until($breakpoint-md) {
+  .filters__panel {
+    position: fixed;
+    top: auto;
+    right: var(--space-sm);
+    bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    left: var(--space-sm);
+    width: auto;
+    max-height: 75dvh;
+  }
+}
