@@ -1,7 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { LanguageService } from '../../core/i18n/language.service';
+import type { Language } from '../../core/i18n/language';
 import { isMetadataProviderEnabled } from '../../core/models';
 import { MetadataService } from '../../core/metadata/metadata.service';
+import { AppearanceService } from '../../core/preferences/appearance.service';
+import { TEXT_SIZES, type TextSize } from '../../core/preferences/preferences';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 
 @Component({
@@ -14,7 +18,10 @@ export class Settings {
   private readonly repository = inject(LibraryRepository);
   private readonly metadata = inject(MetadataService);
 
+  readonly appearance = inject(AppearanceService);
+  readonly language = inject(LanguageService);
   readonly providers = this.metadata.providers;
+  readonly textSizes = TEXT_SIZES;
   readonly ready = this.repository.ready;
   readonly saving = signal<string | null>(null);
   readonly error = signal(false);
@@ -24,6 +31,14 @@ export class Settings {
 
   isEnabled(providerId: string): boolean {
     return isMetadataProviderEnabled(this.repository.settings(), providerId);
+  }
+
+  setTextSize(size: TextSize): void {
+    this.appearance.setTextSize(size);
+  }
+
+  setLanguage(language: Language): void {
+    void this.language.set(language);
   }
 
   async toggle(providerId: string, event: Event): Promise<void> {

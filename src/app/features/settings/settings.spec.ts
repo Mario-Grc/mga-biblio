@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
+import { LanguageService } from '../../core/i18n/language.service';
+import { AppearanceService } from '../../core/preferences/appearance.service';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { FakeLibraryRepository } from '../../testing/fake-library.repository';
 import { MetadataService } from '../../core/metadata/metadata.service';
@@ -42,13 +44,16 @@ describe('Settings', () => {
     }).compileComponents();
 
     repository = TestBed.inject(LibraryRepository) as FakeLibraryRepository;
+    localStorage.clear();
+    document.documentElement.removeAttribute('data-text-size');
+    document.documentElement.removeAttribute('data-theme');
   });
 
   afterEach(() => {
     TestBed.resetTestingModule();
   });
 
-  it('shows the registered sources with their switches on by default', () => {
+  it('shows the registered sources with their saved switches', () => {
     const fixture = TestBed.createComponent(Settings);
     fixture.detectChanges();
 
@@ -57,6 +62,53 @@ describe('Settings', () => {
     ) as HTMLInputElement;
 
     expect(checkbox.checked).toBe(true);
+  });
+
+  it('shows the current text size and language', () => {
+    const fixture = TestBed.createComponent(Settings);
+    fixture.detectChanges();
+
+    const normal = fixture.nativeElement.querySelector(
+      'input[name="text-size"][value="normal"]',
+    ) as HTMLInputElement;
+    const spanish = fixture.nativeElement.querySelector(
+      'input[name="language"][value="es"]',
+    ) as HTMLInputElement;
+
+    expect(normal.checked).toBe(true);
+    expect(spanish.checked).toBe(false);
+  });
+
+  it('applies a text size chosen in settings', () => {
+    const fixture = TestBed.createComponent(Settings);
+    fixture.detectChanges();
+
+    const extraLarge = fixture.nativeElement.querySelector(
+      'input[name="text-size"][value="x-large"]',
+    ) as HTMLInputElement;
+    extraLarge.checked = true;
+    extraLarge.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    TestBed.flushEffects();
+
+    expect(TestBed.inject(AppearanceService).textSize()).toBe('x-large');
+    expect(document.documentElement.getAttribute('data-text-size')).toBe('x-large');
+  });
+
+  it('changes the language from settings', async () => {
+    const fixture = TestBed.createComponent(Settings);
+    fixture.detectChanges();
+
+    const spanish = fixture.nativeElement.querySelector(
+      'input[name="language"][value="es"]',
+    ) as HTMLInputElement;
+    spanish.checked = true;
+    spanish.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(TestBed.inject(LanguageService).language()).toBe('es');
+    expect(document.documentElement.lang).toBe('es');
   });
 
   it('stores a disabled source in the user settings', async () => {

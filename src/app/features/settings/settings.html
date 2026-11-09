@@ -3,6 +3,50 @@
     <h1>{{ 'settings.title' | transloco }}</h1>
   </header>
 
+  <section class="settings__section" aria-labelledby="settings-text-size">
+    <h2 id="settings-text-size">{{ 'appearance.textSize' | transloco }}</h2>
+    <p class="settings__description">{{ 'settings.appearance.description' | transloco }}</p>
+
+    <fieldset class="field field--group settings__choices">
+      <legend class="visually-hidden">{{ 'appearance.textSize' | transloco }}</legend>
+      @for (size of textSizes; track size) {
+        <label class="choice">
+          <input
+            type="radio"
+            name="text-size"
+            [value]="size"
+            [checked]="appearance.textSize() === size"
+            (change)="setTextSize(size)"
+          />
+          <span>{{ 'appearance.' + size | transloco }}</span>
+        </label>
+      }
+    </fieldset>
+
+    <p class="settings__preview">{{ 'settings.appearance.preview' | transloco }}</p>
+  </section>
+
+  <section class="settings__section" aria-labelledby="settings-language">
+    <h2 id="settings-language">{{ 'language.label' | transloco }}</h2>
+    <p class="settings__description">{{ 'settings.language.description' | transloco }}</p>
+
+    <fieldset class="field field--group settings__choices">
+      <legend class="visually-hidden">{{ 'language.label' | transloco }}</legend>
+      @for (lang of language.availableLanguages; track lang) {
+        <label class="choice">
+          <input
+            type="radio"
+            name="language"
+            [value]="lang"
+            [checked]="language.language() === lang"
+            (change)="setLanguage(lang)"
+          />
+          <span>{{ 'language.' + lang | transloco }}</span>
+        </label>
+      }
+    </fieldset>
+  </section>
+
   <section class="settings__section" aria-labelledby="settings-sources">
     <h2 id="settings-sources">{{ 'settings.sources.title' | transloco }}</h2>
     <p class="settings__description">{{ 'settings.sources.description' | transloco }}</p>

@@ -28,6 +28,16 @@
   line-height: var(--leading-relaxed);
 }
 
+.settings__choices {
+  margin-top: var(--space-md);
+}
+
+.settings__preview {
+  max-width: 38rem;
+  margin-top: var(--space-sm);
+  line-height: var(--leading-relaxed);
+}
+
 .sources {
   margin-top: var(--space-lg);
 }

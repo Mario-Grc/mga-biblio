@@ -6,8 +6,11 @@ import {
 } from './user-settings';
 
 describe('user settings', () => {
-  it('starts with every known source enabled', () => {
-    expect(createDefaultUserSettings().metadataProviders).toEqual(DEFAULT_METADATA_PROVIDERS);
+  it('starts with Open Library enabled and Google Books disabled', () => {
+    expect(createDefaultUserSettings().metadataProviders).toEqual({
+      openLibrary: true,
+      googleBooks: false,
+    });
   });
 
   it('keeps known choices and fills in sources added later', () => {
@@ -33,6 +36,7 @@ describe('user settings', () => {
     const settings = createDefaultUserSettings();
 
     expect(isMetadataProviderEnabled(settings, 'openLibrary')).toBe(true);
+    expect(isMetadataProviderEnabled(settings, 'googleBooks')).toBe(false);
     expect(
       isMetadataProviderEnabled({ metadataProviders: { openLibrary: false } }, 'openLibrary'),
     ).toBe(false);

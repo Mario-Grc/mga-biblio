@@ -4,6 +4,12 @@
     "es": "Español",
     "en": "English"
   },
+  "appearance": {
+    "textSize": "Tamaño de texto",
+    "normal": "Normal",
+    "large": "Grande",
+    "x-large": "Muy grande"
+  },
   "nav": {
     "main": "Navegación principal",
     "library": "Biblioteca",
@@ -16,11 +22,6 @@
     "bookDetail": "Detalle del libro",
     "settings": "Ajustes",
     "more": "Más",
-    "textSize": "Tamaño de texto",
-    "textNormal": "Normal",
-    "textLarge": "Grande",
-    "textXLarge": "Muy grande",
-    "localNotice": "Tus libros están solo en este navegador.",
     "overdueOne": "1 vencido",
     "overdueMany": "{{ count }} vencidos"
   },
@@ -125,6 +126,13 @@
   },
   "settings": {
     "title": "Ajustes",
+    "appearance": {
+      "description": "Afecta a toda la app. El cambio se aplica al momento y se recuerda en este dispositivo.",
+      "preview": "Así se verá el texto de la biblioteca."
+    },
+    "language": {
+      "description": "Cambia los textos de la interfaz y el formato de fechas y números. Se recuerda en este dispositivo."
+    },
     "sources": {
       "title": "Fuentes de datos de libros",
       "description": "Al buscar un ISBN o un título, la app pregunta solo a las fuentes que estén activas.",

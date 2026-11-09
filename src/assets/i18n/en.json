@@ -4,6 +4,12 @@
     "es": "Español",
     "en": "English"
   },
+  "appearance": {
+    "textSize": "Text size",
+    "normal": "Normal",
+    "large": "Large",
+    "x-large": "Extra large"
+  },
   "nav": {
     "main": "Main navigation",
     "library": "Library",
@@ -16,11 +22,6 @@
     "bookDetail": "Book details",
     "settings": "Settings",
     "more": "More",
-    "textSize": "Text size",
-    "textNormal": "Normal",
-    "textLarge": "Large",
-    "textXLarge": "Extra large",
-    "localNotice": "Your books are stored only in this browser.",
     "overdueOne": "1 overdue",
     "overdueMany": "{{ count }} overdue"
   },
@@ -125,6 +126,13 @@
   },
   "settings": {
     "title": "Settings",
+    "appearance": {
+      "description": "It affects the whole app. The change applies immediately and is remembered on this device.",
+      "preview": "This is how the library text will look."
+    },
+    "language": {
+      "description": "Changes the interface text and the format of dates and numbers. It is remembered on this device."
+    },
     "sources": {
       "title": "Book data sources",
       "description": "When you search for an ISBN or a title, the app only asks the sources that are enabled.",

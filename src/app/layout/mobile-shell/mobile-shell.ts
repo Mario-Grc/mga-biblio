@@ -1,12 +1,7 @@
-import { Component, computed, ElementRef, inject, viewChild } from '@angular/core';
+import { Component, ElementRef, inject, viewChild } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { APP_NAME } from '../../core/app.config';
-import { isLanguage } from '../../core/i18n/language';
-import { LanguageService } from '../../core/i18n/language.service';
-import { AppModeService } from '../../core/mode/app-mode.service';
-import { AppearanceService } from '../../core/preferences/appearance.service';
-import { isTextSize } from '../../core/preferences/preferences';
 import { ShellStateService } from '../shell-state.service';
 
 @Component({
@@ -18,10 +13,7 @@ import { ShellStateService } from '../shell-state.service';
 export class MobileShell {
   readonly appName = APP_NAME;
   readonly state = inject(ShellStateService);
-  readonly language = inject(LanguageService);
-  readonly appearance = inject(AppearanceService);
 
-  private readonly appMode = inject(AppModeService);
   private readonly router = inject(Router);
   private readonly menu = viewChild<ElementRef<HTMLDetailsElement>>('mobileMenu');
   private readonly activeOptions = {
@@ -30,8 +22,6 @@ export class MobileShell {
     fragment: 'ignored' as const,
     matrixParams: 'ignored' as const,
   };
-
-  readonly localMode = computed(() => this.appMode.mode() === 'guest');
 
   isLibraryActive(): boolean {
     return (
@@ -44,20 +34,6 @@ export class MobileShell {
     const menu = this.menu()?.nativeElement;
     if (menu) {
       menu.open = false;
-    }
-  }
-
-  setLanguage(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    if (isLanguage(value)) {
-      void this.language.set(value);
-    }
-  }
-
-  setTextSize(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    if (isTextSize(value)) {
-      this.appearance.setTextSize(value);
     }
   }
 }

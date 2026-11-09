@@ -10,7 +10,7 @@ export interface UserSettings {
 
 export const DEFAULT_METADATA_PROVIDERS: Readonly<Record<string, boolean>> = {
   openLibrary: true,
-  googleBooks: true,
+  googleBooks: false,
 };
 
 export function createDefaultUserSettings(): UserSettings {

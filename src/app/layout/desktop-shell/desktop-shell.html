@@ -90,26 +90,6 @@
     </section>
 
     <div class="sidebar__footer">
-      <label class="sidebar__field">
-        <span>{{ 'nav.textSize' | transloco }}</span>
-        <select [value]="appearance.textSize()" (change)="setTextSize($event)">
-          <option value="normal">{{ 'nav.textNormal' | transloco }}</option>
-          <option value="large">{{ 'nav.textLarge' | transloco }}</option>
-          <option value="x-large">{{ 'nav.textXLarge' | transloco }}</option>
-        </select>
-      </label>
-
-      <label class="sidebar__field">
-        <span>{{ 'language.label' | transloco }}</span>
-        <select [value]="language.language()" (change)="setLanguage($event)">
-          @for (lang of language.availableLanguages; track lang) {
-            <option [value]="lang" [selected]="lang === language.language()">
-              {{ 'language.' + lang | transloco }}
-            </option>
-          }
-        </select>
-      </label>
-
       <a
         class="sidebar__settings"
         routerLink="/settings"
@@ -118,10 +98,6 @@
       >
         {{ 'nav.settings' | transloco }}
       </a>
-
-      @if (localMode()) {
-        <p class="sidebar__local">{{ 'nav.localNotice' | transloco }}</p>
-      }
     </div>
   </aside>
 
