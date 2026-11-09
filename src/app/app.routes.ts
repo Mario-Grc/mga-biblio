@@ -28,9 +28,8 @@ export const routes: Routes = [
       },
       {
         path: 'add',
-        data: { titleKey: 'nav.addBook' },
         loadComponent: () =>
-          import('./features/placeholder/placeholder').then((component) => component.Placeholder),
+          import('./features/add-book/add-book').then((component) => component.AddBook),
       },
       {
         path: 'wishlist',
@@ -52,9 +51,8 @@ export const routes: Routes = [
       },
       {
         path: 'settings',
-        data: { titleKey: 'nav.settings' },
         loadComponent: () =>
-          import('./features/placeholder/placeholder').then((component) => component.Placeholder),
+          import('./features/settings/settings').then((component) => component.Settings),
       },
       {
         path: 'book/:id',

@@ -71,6 +71,25 @@ describe('Library', () => {
     expect(element!.querySelectorAll('.book').length).toBeGreaterThan(0);
   });
 
+  it('shows only the books that need details in the review view', async () => {
+    const sample = createSampleLibrary(new Date('2026-01-01T00:00:00.000Z'));
+    repository.books.set([
+      { ...sample.books[0], review: 'incomplete', cover: { kind: 'none' } },
+      { ...sample.books[1], review: undefined, cover: { kind: 'none' } },
+    ]);
+
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/library');
+    harness.detectChanges();
+
+    expect(harness.routeNativeElement!.querySelector('.library__review')).not.toBeNull();
+
+    await harness.navigateByUrl('/library?review=1');
+    harness.detectChanges();
+
+    expect(harness.routeNativeElement!.querySelectorAll('.book').length).toBe(1);
+  });
+
   it('shows the empty state when there are no books', async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/library');
@@ -79,6 +98,6 @@ describe('Library', () => {
     const element = harness.routeNativeElement;
     expect(element).not.toBeNull();
     expect(element!.querySelector('app-empty-state')).not.toBeNull();
-    expect(element!.querySelector('.library__action')).not.toBeNull();
+    expect(element!.querySelector('.button--primary')).not.toBeNull();
   });
 });

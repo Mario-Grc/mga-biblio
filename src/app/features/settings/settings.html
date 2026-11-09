@@ -1,0 +1,40 @@
+<main class="settings">
+  <header class="settings__header">
+    <h1>{{ 'settings.title' | transloco }}</h1>
+  </header>
+
+  <section class="settings__section" aria-labelledby="settings-sources">
+    <h2 id="settings-sources">{{ 'settings.sources.title' | transloco }}</h2>
+    <p class="settings__description">{{ 'settings.sources.description' | transloco }}</p>
+
+    <ul class="sources" role="list">
+      @for (provider of providers; track provider.id) {
+        <li class="source">
+          <label class="source__label">
+            <input
+              type="checkbox"
+              [checked]="isEnabled(provider.id)"
+              [disabled]="saving() === provider.id"
+              (change)="toggle(provider.id, $event)"
+            />
+            <span class="source__name">{{ provider.labelKey | transloco }}</span>
+          </label>
+          <p class="source__description">{{ provider.descriptionKey | transloco }}</p>
+          @if (provider.proprietary) {
+            <p class="source__note">{{ 'settings.sources.proprietary' | transloco }}</p>
+          }
+        </li>
+      }
+    </ul>
+
+    @if (!hasActiveSources()) {
+      <p class="settings__notice" role="status">{{ 'settings.sources.none' | transloco }}</p>
+    }
+
+    @if (error()) {
+      <p class="settings__error" role="alert">{{ 'settings.sources.error' | transloco }}</p>
+    }
+
+    <p class="settings__privacy">{{ 'settings.sources.privacy' | transloco }}</p>
+  </section>
+</main>

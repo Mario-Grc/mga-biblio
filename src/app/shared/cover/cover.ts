@@ -1,7 +1,10 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { CoverService } from '../../core/covers/cover.service';
 import type { Book } from '../../core/models';
 import { StatusPill } from '../status-pill/status-pill';
+
+export type CoverSubject = Pick<Book, 'id' | 'title' | 'authors' | 'cover'>;
 
 @Component({
   imports: [StatusPill, TranslocoPipe],
@@ -33,14 +36,48 @@ import { StatusPill } from '../status-pill/status-pill';
   `,
 })
 export class Cover {
-  readonly book = input.required<Book>();
+  readonly book = input.required<CoverSubject>();
   readonly lent = input(false);
   readonly failed = signal(false);
 
+  private readonly covers = inject(CoverService);
+  private readonly customUrl = signal<string | null>(null);
+  private request = 0;
+
   readonly url = computed(() => {
     const cover = this.book().cover;
-    return cover.kind === 'remote' && !this.failed() ? cover.url : null;
+
+    if (cover.kind === 'remote') {
+      return this.failed() ? null : cover.url;
+    }
+
+    if (cover.kind === 'custom') {
+      return this.customUrl();
+    }
+
+    return null;
   });
 
   readonly authorLine = computed(() => this.book().authors.join(', '));
+
+  constructor() {
+    effect(() => {
+      const book = this.book();
+      const cover = book.cover;
+      const request = ++this.request;
+
+      this.failed.set(false);
+
+      if (cover.kind !== 'custom' || !book.id) {
+        this.customUrl.set(null);
+        return;
+      }
+
+      void this.covers.resolveCustom(book.id).then((url) => {
+        if (request === this.request) {
+          this.customUrl.set(url);
+        }
+      });
+    });
+  }
 }

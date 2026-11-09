@@ -1,0 +1,110 @@
+// Controles compartidos por los formularios de la app.
+// Se definen una sola vez para que todas las pantallas se comporten igual.
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: var(--space-2xs) var(--space-md);
+  font-weight: var(--weight-semibold);
+  text-align: center;
+  text-decoration: none;
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-control);
+}
+
+.button--primary {
+  color: var(--background);
+  background: var(--text);
+}
+
+.button--secondary {
+  color: var(--text);
+  background: transparent;
+  border-color: var(--line);
+}
+
+.button:disabled {
+  color: var(--text-muted);
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  margin-bottom: var(--space-md);
+}
+
+.field__label,
+.field legend {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: var(--space-2xs) var(--space-sm);
+  color: var(--text);
+  background: var(--surface);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+.field textarea {
+  min-height: 4.5rem;
+  resize: vertical;
+}
+
+.field--group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.field--group legend {
+  margin-bottom: var(--space-2xs);
+}
+
+.field__hint {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+}
+
+.field__error {
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+}
+
+.choice {
+  display: flex;
+  gap: var(--space-xs);
+  align-items: center;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.choice input {
+  width: auto;
+  min-height: 0;
+  accent-color: var(--accent);
+}
+
+.link-button--muted {
+  color: var(--text-muted);
+}
+
+.link-button {
+  color: var(--text);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 0.125rem;
+}

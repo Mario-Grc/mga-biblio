@@ -154,6 +154,14 @@ export function booksInShelf(books: readonly Book[], shelfId: string): Book[] {
   return books.filter((book) => book.shelfIds.includes(shelfId));
 }
 
+export function booksForReview(books: readonly Book[]): Book[] {
+  return books.filter((book) => book.review !== undefined);
+}
+
+export function findBooksByIsbn(books: readonly Book[], isbn13: string): Book[] {
+  return books.filter((book) => book.isbn13 === isbn13);
+}
+
 export function activeLoanFor(book: Book, loans: readonly Loan[]): Loan | undefined {
   return loans.find(
     (loan) => loan.bookId === book.id && loan.direction === 'lent' && !loan.returnedAt,

@@ -28,12 +28,35 @@
     }
   </header>
 
+  @if (ready() && !id()) {
+    @if (reviewOnly()) {
+      <div class="library__review">
+        <p>{{ 'library.reviewActive' | transloco }}</p>
+        <button class="link-button" type="button" (click)="clearReview()">
+          {{ 'library.reviewShowAll' | transloco }}
+        </button>
+      </div>
+    } @else if (reviewBooks().length > 0) {
+      <div class="library__review">
+        <p>
+          {{
+            (reviewBooks().length === 1 ? 'library.reviewOne' : 'library.reviewMany')
+              | transloco: { count: reviewBooks().length }
+          }}
+        </p>
+        <button class="link-button" type="button" (click)="showOnlyReview()">
+          {{ 'library.reviewSee' | transloco }}
+        </button>
+      </div>
+    }
+  }
+
   @if (initializationError(); as error) {
     <app-empty-state
       [title]="'library.errorTitle' | transloco"
       [description]="'library.errorDescription' | transloco"
     >
-      <button class="library__action" type="button" (click)="retryInitialization()">
+      <button class="button button--primary" type="button" (click)="retryInitialization()">
         {{ 'library.retry' | transloco }}
       </button>
     </app-empty-state>
@@ -44,7 +67,7 @@
       [title]="'library.shelfNotFound' | transloco"
       [description]="'library.shelfNotFoundDescription' | transloco"
     >
-      <a class="library__action" routerLink="/library">{{ 'shelf.viewAll' | transloco }}</a>
+      <a class="button button--primary" routerLink="/library">{{ 'shelf.viewAll' | transloco }}</a>
     </app-empty-state>
   } @else {
     @if (shelfBooks().length > 0) {
@@ -163,7 +186,16 @@
     }
 
     @if (filteredBooks().length === 0) {
-      @if (shelfBooks().length === 0) {
+      @if (reviewOnly()) {
+        <app-empty-state
+          [title]="'library.reviewEmptyTitle' | transloco"
+          [description]="'library.reviewEmptyDescription' | transloco"
+        >
+          <button class="button button--primary" type="button" (click)="clearReview()">
+            {{ 'library.reviewShowAll' | transloco }}
+          </button>
+        </app-empty-state>
+      } @else if (shelfBooks().length === 0) {
         <app-empty-state
           [title]="(id() ? 'library.shelfEmptyTitle' : 'library.emptyTitle') | transloco"
           [description]="
@@ -171,7 +203,9 @@
           "
         >
           @if (!id()) {
-            <a class="library__action" routerLink="/add">{{ 'library.addFirst' | transloco }}</a>
+            <a class="button button--primary" routerLink="/add">{{
+              'library.addFirst' | transloco
+            }}</a>
           }
         </app-empty-state>
       } @else {
@@ -179,7 +213,7 @@
           [title]="'library.noResults' | transloco"
           [description]="'library.noResultsDescription' | transloco"
         >
-          <button class="library__action" type="button" (click)="clearAll()">
+          <button class="button button--primary" type="button" (click)="clearAll()">
             {{ 'library.clearAll' | transloco }}
           </button>
         </app-empty-state>

@@ -38,6 +38,18 @@
   color: var(--text-muted);
 }
 
+.library__review {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--space-lg);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--surface);
+  border-left: var(--space-3xs) solid var(--accent);
+}
+
 .library__toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -203,17 +215,6 @@
 
 .book app-progress-bar {
   margin-top: var(--space-xs);
-}
-
-.library__action {
-  display: inline-flex;
-  align-items: center;
-  padding: var(--space-xs) var(--space-md);
-  color: var(--background);
-  font-weight: var(--weight-semibold);
-  text-decoration: none;
-  background: var(--text);
-  border-radius: var(--radius-control);
 }
 
 @include from($breakpoint-md) {

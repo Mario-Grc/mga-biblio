@@ -17,6 +17,7 @@ import {
   BOOK_FORMATS,
   type BookSort,
   type StatusFilter,
+  booksForReview,
   booksInShelf,
   countByStatus,
   filterBooks,
@@ -40,6 +41,7 @@ type QueryChanges = {
   genre?: string[] | null;
   format?: BookFormat[] | null;
   language?: string[] | null;
+  review?: string | null;
 };
 
 @Component({
@@ -74,6 +76,11 @@ export class Library {
     const id = this.id();
     return id ? booksInShelf(this.ownedBooks(), id) : this.ownedBooks();
   });
+  readonly reviewOnly = computed(() => this.queryParams().get('review') === '1');
+  readonly reviewBooks = computed(() => booksForReview(this.ownedBooks()));
+  private readonly visibleBooks = computed(() =>
+    this.reviewOnly() ? booksForReview(this.shelfBooks()) : this.shelfBooks(),
+  );
   readonly query = linkedSignal(() => this.queryParams().get('q') ?? '');
   private readonly debouncedQuery = debounced(() => this.query(), 250);
   readonly status = computed<StatusFilter>(() => {
@@ -96,13 +103,13 @@ export class Library {
   }));
   readonly filteredBooks = computed(() =>
     sortBooks(
-      filterBooks(this.shelfBooks(), this.filters()),
+      filterBooks(this.visibleBooks(), this.filters()),
       this.sort(),
       this.languageService.language(),
     ),
   );
   readonly statusCounts = computed(() =>
-    countByStatus(filterBooks(this.shelfBooks(), { ...this.filters(), status: 'all' })),
+    countByStatus(filterBooks(this.visibleBooks(), { ...this.filters(), status: 'all' })),
   );
   readonly activeFilterCount = computed(
     () => this.genres().length + this.formats().length + this.languages().length,
@@ -110,7 +117,7 @@ export class Library {
   readonly genreOptions = computed(() => {
     const options = new Map<string, GenreRef>();
 
-    for (const book of this.shelfBooks()) {
+    for (const book of this.visibleBooks()) {
       if (book.genre) {
         options.set(genreValue(book.genre), book.genre);
       }
@@ -122,7 +129,7 @@ export class Library {
   });
   readonly formatOptions = computed(() => {
     const present = new Set(
-      this.shelfBooks()
+      this.visibleBooks()
         .map((book) => book.format)
         .filter(isBookFormat),
     );
@@ -132,7 +139,7 @@ export class Library {
   readonly languageOptions = computed(() => {
     const codes = new Set<string>();
 
-    for (const book of this.shelfBooks()) {
+    for (const book of this.visibleBooks()) {
       if (book.language) {
         codes.add(book.language);
       }
@@ -261,7 +268,24 @@ export class Library {
       genre: null,
       format: null,
       language: null,
+      review: null,
     });
+  }
+
+  showOnlyReview(): void {
+    this.query.set('');
+    this.updateQuery({
+      q: null,
+      status: null,
+      genre: null,
+      format: null,
+      language: null,
+      review: '1',
+    });
+  }
+
+  clearReview(): void {
+    this.updateQuery({ review: null });
   }
 
   retryInitialization(): void {
@@ -287,6 +311,7 @@ export class Library {
     const genres = changes.genre !== undefined ? changes.genre : this.genres();
     const formats = changes.format !== undefined ? changes.format : this.formats();
     const languages = changes.language !== undefined ? changes.language : this.languages();
+    const review = changes.review !== undefined ? changes.review : this.reviewOnly() ? '1' : null;
 
     void this.router.navigate([], {
       relativeTo: this.route,
@@ -298,6 +323,7 @@ export class Library {
         genre: genres && genres.length > 0 ? genres : null,
         format: formats && formats.length > 0 ? formats : null,
         language: languages && languages.length > 0 ? languages : null,
+        review,
       },
     });
   }

@@ -1,10 +1,12 @@
 import type { Book, Loan } from '../models';
 import {
   activeLoanFor,
+  booksForReview,
   booksInShelf,
   type BookFilters,
   countByStatus,
   filterBooks,
+  findBooksByIsbn,
   genreValue,
   isBookFormat,
   isBookLent,
@@ -62,6 +64,27 @@ describe('book-query', () => {
 
     expect(searchBooks(books, '978-84-9759-220-8')).toHaveLength(1);
     expect(searchBooks(books, '9788497592208')).toHaveLength(1);
+  });
+
+  it('finds books by normalized ISBN-13', () => {
+    const books = [
+      createBook({ id: 'first' }),
+      createBook({ id: 'second', isbn13: '9780306406157' }),
+      createBook({ id: 'no-isbn', isbn13: undefined }),
+    ];
+
+    expect(findBooksByIsbn(books, '9788497592208').map((book) => book.id)).toEqual(['first']);
+    expect(findBooksByIsbn(books, '9780000000000')).toEqual([]);
+  });
+
+  it('collects the books that are pending completion', () => {
+    const books = [
+      createBook({ id: 'complete' }),
+      createBook({ id: 'incomplete', review: 'incomplete' }),
+      createBook({ id: 'pending', review: 'pending-lookup' }),
+    ];
+
+    expect(booksForReview(books).map((book) => book.id)).toEqual(['incomplete', 'pending']);
   });
 
   it('filters by reading status', () => {

@@ -4,6 +4,7 @@ import {
   LIBRARY_EXPORT_VERSION,
   createDefaultUserSettings,
   createFavoritesShelf,
+  normalizeUserSettings,
 } from '../../core/models';
 import { LibraryRepository, type ImportMode } from '../../core/repositories/library.repository';
 import { MgaBiblioDatabase } from './local-database';
@@ -357,9 +358,7 @@ export class LocalRepository extends LibraryRepository {
     this.booksState.set(books);
     this.shelvesState.set([...shelves].sort((a, b) => a.order - b.order));
     this.loansState.set(loans);
-    this.settingsState.set(
-      (settings?.value as UserSettings | undefined) ?? createDefaultUserSettings(),
-    );
+    this.settingsState.set(normalizeUserSettings(settings?.value));
   }
 
   private blobToDataUrl(blob: Blob): Promise<string> {

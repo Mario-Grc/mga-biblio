@@ -31,18 +31,20 @@
         routerLinkActive="sidebar__link--active"
         ariaCurrentWhenActive="page"
       >
-        <span>{{ 'nav.loans' | transloco }}</span>
+        <span>
+          {{ 'nav.loans' | transloco }}
+          @if (state.overdueCount() > 0) {
+            <span class="sidebar__overdue" aria-hidden="true"> ({{ state.overdueCount() }}) </span>
+            <span class="visually-hidden">
+              {{
+                (state.overdueCount() === 1 ? 'nav.overdueOne' : 'nav.overdueMany')
+                  | transloco: { count: state.overdueCount() }
+              }}
+            </span>
+          }
+        </span>
         <span class="sidebar__count">{{ state.loansCount() }}</span>
       </a>
-
-      @if (state.overdueCount() > 0) {
-        <p class="sidebar__overdue">
-          {{
-            (state.overdueCount() === 1 ? 'nav.overdueOne' : 'nav.overdueMany')
-              | transloco: { count: state.overdueCount() }
-          }}
-        </p>
-      }
 
       <a
         class="sidebar__link"
