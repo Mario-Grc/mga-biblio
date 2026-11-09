@@ -15,6 +15,7 @@ export class Settings {
   private readonly metadata = inject(MetadataService);
 
   readonly providers = this.metadata.providers;
+  readonly ready = this.repository.ready;
   readonly saving = signal<string | null>(null);
   readonly error = signal(false);
   readonly hasActiveSources = computed(() =>

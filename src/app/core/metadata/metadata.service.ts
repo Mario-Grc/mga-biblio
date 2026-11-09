@@ -35,6 +35,7 @@ export class MetadataService {
   }
 
   async lookupByIsbn(value: string): Promise<IsbnLookup> {
+    await this.repository.init();
     const isbn13 = toIsbn13(value);
 
     if (!isbn13) {
@@ -66,6 +67,7 @@ export class MetadataService {
   }
 
   async search(query: string): Promise<MetadataSearch> {
+    await this.repository.init();
     const providers = this.activeProviders();
     const normalizedQuery = query.trim();
 

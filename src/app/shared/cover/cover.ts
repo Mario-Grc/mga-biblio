@@ -73,11 +73,18 @@ export class Cover {
         return;
       }
 
-      void this.covers.resolveCustom(book.id).then((url) => {
-        if (request === this.request) {
-          this.customUrl.set(url);
-        }
-      });
+      void this.covers
+        .resolveCustom(book.id)
+        .then((url) => {
+          if (request === this.request) {
+            this.customUrl.set(url);
+          }
+        })
+        .catch(() => {
+          if (request === this.request) {
+            this.customUrl.set(null);
+          }
+        });
     });
   }
 }

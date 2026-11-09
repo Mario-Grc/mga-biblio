@@ -45,6 +45,20 @@ describe('Open Library parser', () => {
     expect(parseOpenLibraryBook({ 'ISBN:000': {} }, '9788497592208')).toBeNull();
   });
 
+  it('upgrades HTTP cover URLs to HTTPS', () => {
+    const book = parseOpenLibraryBook(
+      {
+        'ISBN:9788497592208': {
+          title: 'Cien años de soledad',
+          cover: { large: 'http://covers.openlibrary.org/b/id/1-L.jpg' },
+        },
+      },
+      '9788497592208',
+    );
+
+    expect(book?.coverUrl).toBe('https://covers.openlibrary.org/b/id/1-L.jpg');
+  });
+
   it('parses search results, normalizing ISBNs and covers', () => {
     const results = parseOpenLibrarySearch({
       docs: [

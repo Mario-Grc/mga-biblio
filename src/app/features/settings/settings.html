@@ -14,7 +14,7 @@
             <input
               type="checkbox"
               [checked]="isEnabled(provider.id)"
-              [disabled]="saving() === provider.id"
+              [disabled]="!ready() || saving() === provider.id"
               (change)="toggle(provider.id, $event)"
             />
             <span class="source__name">{{ provider.labelKey | transloco }}</span>

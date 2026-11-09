@@ -76,6 +76,18 @@ describe('Settings', () => {
     expect(fixture.nativeElement.querySelector('.settings__notice')).not.toBeNull();
   });
 
+  it('disables source switches while settings are loading', () => {
+    repository.ready.set(false);
+    const fixture = TestBed.createComponent(Settings);
+    fixture.detectChanges();
+
+    const checkbox = fixture.nativeElement.querySelector(
+      '.source__label input',
+    ) as HTMLInputElement;
+
+    expect(checkbox.disabled).toBe(true);
+  });
+
   it('keeps the existing reading goal when saving sources', async () => {
     repository.settings.set({
       readingGoal: { year: 2026, target: 24 },

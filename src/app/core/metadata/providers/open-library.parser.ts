@@ -12,6 +12,14 @@ import { asArray, asNumber, asRecord, asString, isRecord, stringList } from './p
 const COVER_URL = (isbn13: string): string =>
   `https://covers.openlibrary.org/b/isbn/${isbn13}-L.jpg?default=false`;
 
+function httpsUrl(value: string | undefined): string | undefined {
+  if (!value) {
+    return undefined;
+  }
+
+  return value.startsWith('http://') ? `https://${value.slice('http://'.length)}` : value;
+}
+
 export function parseOpenLibraryBook(data: unknown, isbnHint: string): BookMetadata | null {
   if (!isRecord(data)) {
     return null;
@@ -34,8 +42,9 @@ export function parseOpenLibraryBook(data: unknown, isbnHint: string): BookMetad
   const publishedYear = parsePublishedYear(asString(record['publish_date']));
   const pages = parsePages(asNumber(record['number_of_pages']));
   const cover = asRecord(record['cover']);
-  const coverUrl =
-    asString(cover?.['large']) ?? asString(cover?.['medium']) ?? asString(cover?.['small']);
+  const coverUrl = httpsUrl(
+    asString(cover?.['large']) ?? asString(cover?.['medium']) ?? asString(cover?.['small']),
+  );
   const identifiers = asRecord(record['identifiers']);
   const isbn13 =
     findIsbn13(identifiers?.['isbn_13']) ??

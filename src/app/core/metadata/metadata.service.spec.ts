@@ -172,4 +172,19 @@ describe('MetadataService', () => {
     expect(result.results).toEqual([]);
     expect(provider.searchCalls).toBe(0);
   });
+
+  it('waits for repository initialization before reading enabled sources', async () => {
+    const provider = new FakeProvider('provider', Promise.resolve(null), Promise.resolve([]));
+    const service = setup([provider]);
+    repository.ready.set(false);
+    repository.settings.set(settings({ provider: false }));
+    repository.init = async () => {
+      repository.settings.set(settings({ provider: true }));
+      repository.ready.set(true);
+    };
+
+    await service.search('cien años');
+
+    expect(provider.searchCalls).toBe(1);
+  });
 });
