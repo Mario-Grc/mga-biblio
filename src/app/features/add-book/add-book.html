@@ -12,8 +12,13 @@
         <p class="add__description">{{ 'addBook.description' | transloco }}</p>
       </div>
 
-      <button class="link-button link-button--muted" type="button" (click)="close()">
-        {{ 'addBook.close' | transloco }}
+      <button
+        class="button button--secondary add__close"
+        type="button"
+        [attr.aria-label]="'addBook.close' | transloco"
+        (click)="close()"
+      >
+        <app-icon name="x" />
       </button>
     </header>
 
@@ -253,22 +258,11 @@
 
                   <fieldset class="field field--group">
                     <legend class="field__label">{{ 'addBook.shelves' | transloco }}</legend>
-                    @for (shelf of shelfOptions(); track shelf.id) {
-                      <label class="choice">
-                        <input
-                          type="checkbox"
-                          [checked]="addShelfIds().includes(shelf.id)"
-                          (change)="toggleAddShelf(shelf.id, $event)"
-                        />
-                        <span>
-                          {{
-                            shelf.kind === 'favorites'
-                              ? ('shelf.favorites' | transloco)
-                              : shelf.name
-                          }}
-                        </span>
-                      </label>
-                    }
+                    <app-shelf-picker
+                      [shelves]="shelfOptions()"
+                      [selectedIds]="addShelfIds()"
+                      (toggled)="toggleAddShelf($event)"
+                    />
                   </fieldset>
                 }
 
@@ -329,21 +323,23 @@
                 <input type="text" [formField]="manualForm.publisher" />
               </label>
 
-              <label class="field">
-                <span class="field__label">{{ 'addBook.year' | transloco }}</span>
-                <input type="number" [formField]="manualForm.publishedYear" />
-                @if (yearError(); as errorKey) {
-                  <span class="field__error" role="alert">{{ errorKey | transloco }}</span>
-                }
-              </label>
+              <div class="form-grid form-grid--pair">
+                <label class="field">
+                  <span class="field__label">{{ 'addBook.year' | transloco }}</span>
+                  <input type="number" [formField]="manualForm.publishedYear" />
+                  @if (yearError(); as errorKey) {
+                    <span class="field__error" role="alert">{{ errorKey | transloco }}</span>
+                  }
+                </label>
 
-              <label class="field">
-                <span class="field__label">{{ 'addBook.pages' | transloco }}</span>
-                <input type="number" [formField]="manualForm.pages" />
-                @if (pagesError(); as errorKey) {
-                  <span class="field__error" role="alert">{{ errorKey | transloco }}</span>
-                }
-              </label>
+                <label class="field">
+                  <span class="field__label">{{ 'addBook.pages' | transloco }}</span>
+                  <input type="number" [formField]="manualForm.pages" />
+                  @if (pagesError(); as errorKey) {
+                    <span class="field__error" role="alert">{{ errorKey | transloco }}</span>
+                  }
+                </label>
+              </div>
 
               <label class="field">
                 <span class="field__label">{{ 'addBook.bookLanguage' | transloco }}</span>
@@ -395,44 +391,42 @@
 
             <fieldset class="field field--group">
               <legend class="field__label">{{ 'addBook.destination' | transloco }}</legend>
-              <label class="choice">
-                <input type="radio" value="owned" [formField]="manualForm.ownership" />
-                <span>{{ 'addBook.toLibrary' | transloco }}</span>
-              </label>
-              <label class="choice">
-                <input type="radio" value="wishlist" [formField]="manualForm.ownership" />
-                <span>{{ 'addBook.toWishlist' | transloco }}</span>
-              </label>
+              <div class="segmented">
+                <label class="segmented__option">
+                  <input type="radio" value="owned" [formField]="manualForm.ownership" />
+                  <span>{{ 'addBook.toLibrary' | transloco }}</span>
+                </label>
+                <label class="segmented__option">
+                  <input type="radio" value="wishlist" [formField]="manualForm.ownership" />
+                  <span>{{ 'addBook.toWishlist' | transloco }}</span>
+                </label>
+              </div>
             </fieldset>
 
             @if (manualModel().ownership === 'owned') {
-              <div class="form-grid">
-                <label class="field">
-                  <span class="field__label">{{ 'addBook.status' | transloco }}</span>
-                  <select [formField]="manualForm.readingStatus">
-                    @for (status of statuses; track status) {
-                      <option [value]="status">{{ 'status.' + status | transloco }}</option>
-                    }
-                  </select>
-                </label>
-              </div>
+              <fieldset class="field field--group">
+                <legend class="field__label">{{ 'addBook.status' | transloco }}</legend>
+                <div class="segmented">
+                  @for (status of statuses; track status) {
+                    <label class="segmented__option">
+                      <input
+                        type="radio"
+                        [value]="status"
+                        [formField]="manualForm.readingStatus"
+                      />
+                      <span>{{ 'status.' + status | transloco }}</span>
+                    </label>
+                  }
+                </div>
+              </fieldset>
 
               <fieldset class="field field--group">
                 <legend class="field__label">{{ 'addBook.shelves' | transloco }}</legend>
-                @for (shelf of shelfOptions(); track shelf.id) {
-                  <label class="choice">
-                    <input
-                      type="checkbox"
-                      [checked]="manualShelfIds().includes(shelf.id)"
-                      (change)="toggleManualShelf(shelf.id, $event)"
-                    />
-                    <span>
-                      {{
-                        shelf.kind === 'favorites' ? ('shelf.favorites' | transloco) : shelf.name
-                      }}
-                    </span>
-                  </label>
-                }
+                <app-shelf-picker
+                  [shelves]="shelfOptions()"
+                  [selectedIds]="manualShelfIds()"
+                  (toggled)="toggleManualShelf($event)"
+                />
               </fieldset>
             }
 

@@ -1,0 +1,25 @@
+<details class="shelf-picker">
+  <summary class="shelf-picker__summary">
+    <span class="shelf-picker__value">{{ summary() }}</span>
+    <app-icon name="caret-down" />
+  </summary>
+
+  <div class="shelf-picker__panel">
+    @for (shelf of shelves(); track shelf.id) {
+      <label class="shelf-picker__option">
+        <input
+          type="checkbox"
+          [checked]="selectedIds().includes(shelf.id)"
+          (change)="toggle(shelf.id, $event)"
+        />
+        <span>
+          @if (shelf.kind === 'favorites') {
+            {{ 'shelf.favorites' | transloco }}
+          } @else {
+            {{ shelf.name }}
+          }
+        </span>
+      </label>
+    }
+  </div>
+</details>

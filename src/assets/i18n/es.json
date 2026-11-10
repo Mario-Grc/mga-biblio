@@ -195,6 +195,7 @@
     "toWishlist": "A la lista de deseos",
     "status": "Estado",
     "shelves": "Estanterías",
+    "noShelves": "Sin estanterías",
     "error": "No se pudo guardar el libro. Inténtalo de nuevo.",
     "saving": "Guardando...",
     "titleField": "Título",

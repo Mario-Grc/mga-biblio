@@ -1,0 +1,76 @@
+:host {
+  display: block;
+}
+
+.shelf-picker {
+  position: relative;
+}
+
+.shelf-picker__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  min-height: 2.5rem;
+  padding: var(--space-2xs) var(--space-sm);
+  color: var(--text);
+  list-style: none;
+  background: var(--surface);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.shelf-picker__summary::-webkit-details-marker {
+  display: none;
+}
+
+.shelf-picker__summary app-icon {
+  flex: none;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.shelf-picker__value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shelf-picker__panel {
+  position: absolute;
+  top: calc(100% + var(--space-2xs));
+  right: 0;
+  left: 0;
+  z-index: 1;
+  max-height: 15rem;
+  padding: var(--space-2xs);
+  overflow-y: auto;
+  background: var(--surface);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-elevated);
+}
+
+.shelf-picker__option {
+  display: flex;
+  gap: var(--space-xs);
+  align-items: center;
+  min-height: 2.5rem;
+  padding: var(--space-2xs) var(--space-sm);
+  cursor: pointer;
+  border-radius: var(--radius-control);
+}
+
+.shelf-picker__option input {
+  width: auto;
+  min-height: 0;
+  accent-color: var(--accent);
+}
+
+@media (hover: hover) {
+  .shelf-picker__option:hover {
+    background: var(--surface-hover);
+  }
+}

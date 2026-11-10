@@ -195,6 +195,7 @@
     "toWishlist": "To the wishlist",
     "status": "Status",
     "shelves": "Shelves",
+    "noShelves": "No shelves",
     "error": "The book could not be saved. Try again.",
     "saving": "Saving...",
     "titleField": "Title",

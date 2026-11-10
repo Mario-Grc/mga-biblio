@@ -37,6 +37,8 @@ import type { BookMetadata } from '../../core/metadata/metadata';
 import { MetadataService } from '../../core/metadata/metadata.service';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { Cover, type CoverSubject } from '../../shared/cover/cover';
+import { Icon } from '../../shared/icon/icon';
+import { ShelfPicker, type ShelfToggle } from './shelf-picker/shelf-picker';
 
 type AddTab = 'scan' | 'search' | 'manual';
 
@@ -67,7 +69,7 @@ interface SearchResultView {
 const READING_STATUSES: readonly ReadingStatus[] = ['pending', 'reading', 'read', 'abandoned'];
 
 @Component({
-  imports: [Cover, FormField, FormRoot, RouterLink, TranslocoPipe],
+  imports: [Cover, FormField, FormRoot, Icon, RouterLink, ShelfPicker, TranslocoPipe],
   selector: 'app-add-book',
   styleUrl: './add-book.scss',
   templateUrl: './add-book.html',
@@ -285,10 +287,8 @@ export class AddBook {
     this.selectedResult.set(null);
   }
 
-  toggleAddShelf(shelfId: string, event: Event): void {
-    this.addShelfIds.update((ids) =>
-      toggleValue(ids, shelfId, (event.target as HTMLInputElement).checked),
-    );
+  toggleAddShelf({ id, checked }: ShelfToggle): void {
+    this.addShelfIds.update((ids) => toggleValue(ids, id, checked));
   }
 
   setAddOwnership(event: Event): void {
@@ -307,10 +307,8 @@ export class AddBook {
     }
   }
 
-  toggleManualShelf(shelfId: string, event: Event): void {
-    this.manualShelfIds.update((ids) =>
-      toggleValue(ids, shelfId, (event.target as HTMLInputElement).checked),
-    );
+  toggleManualShelf({ id, checked }: ShelfToggle): void {
+    this.manualShelfIds.update((ids) => toggleValue(ids, id, checked));
   }
 
   async addSelected(): Promise<void> {
