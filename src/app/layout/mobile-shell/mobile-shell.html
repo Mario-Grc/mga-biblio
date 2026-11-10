@@ -64,6 +64,8 @@
   <router-outlet />
 </div>
 
+<router-outlet name="modal" />
+
 <nav class="mobile-tabs" [attr.aria-label]="'nav.main' | transloco">
   <a
     class="mobile-tabs__tab"
@@ -89,7 +91,7 @@
     }}</span>
   </a>
 
-  <a class="mobile-tabs__add" routerLink="/add">
+  <a class="mobile-tabs__add" [routerLink]="[{ outlets: { modal: ['add'] } }]">
     <app-icon name="plus" />
     <span class="visually-hidden">{{ 'nav.addBook' | transloco }}</span>
   </a>

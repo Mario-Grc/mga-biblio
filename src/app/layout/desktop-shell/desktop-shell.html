@@ -2,7 +2,7 @@
   <aside class="sidebar">
     <a class="sidebar__brand" routerLink="/library">{{ appName }}</a>
 
-    <a class="sidebar__add" routerLink="/add">
+    <a class="sidebar__add" [routerLink]="[{ outlets: { modal: ['add'] } }]">
       <app-icon name="plus" />
       <span>{{ 'nav.addBook' | transloco }}</span>
     </a>
@@ -121,3 +121,5 @@
     <router-outlet />
   </div>
 </div>
+
+<router-outlet name="modal" />

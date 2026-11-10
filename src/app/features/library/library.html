@@ -182,7 +182,10 @@
           "
         >
           @if (!id()) {
-            <a class="button button--primary" routerLink="/add">{{
+            <a
+              class="button button--primary"
+              [routerLink]="[{ outlets: { modal: ['add'] } }]"
+            >{{
               'library.addFirst' | transloco
             }}</a>
           }

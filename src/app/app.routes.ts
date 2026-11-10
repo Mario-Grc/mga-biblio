@@ -28,6 +28,7 @@ export const routes: Routes = [
       },
       {
         path: 'add',
+        outlet: 'modal',
         loadComponent: () =>
           import('./features/add-book/add-book').then((component) => component.AddBook),
       },

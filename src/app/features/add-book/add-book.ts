@@ -235,7 +235,7 @@ export class AddBook {
       return;
     }
 
-    void this.router.navigateByUrl('/library');
+    void this.router.navigate([{ outlets: { modal: null } }]);
   }
 
   onDialogClosed(): void {
