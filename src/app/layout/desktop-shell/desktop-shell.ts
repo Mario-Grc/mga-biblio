@@ -2,10 +2,11 @@ import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { APP_NAME } from '../../core/app.config';
+import { Icon } from '../../shared/icon/icon';
 import { ShellStateService } from '../shell-state.service';
 
 @Component({
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, TranslocoPipe],
+  imports: [Icon, RouterLink, RouterLinkActive, RouterOutlet, TranslocoPipe],
   selector: 'app-desktop-shell',
   styleUrl: './desktop-shell.scss',
   templateUrl: './desktop-shell.html',

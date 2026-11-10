@@ -10,10 +10,18 @@
     "large": "Grande",
     "x-large": "Muy grande"
   },
+  "theme": {
+    "label": "Tema",
+    "description": "Automático sigue el tema del sistema.",
+    "light": "Claro",
+    "dark": "Oscuro",
+    "system": "Automático"
+  },
   "nav": {
     "main": "Navegación principal",
     "library": "Biblioteca",
-    "wishlist": "Lista de deseos",
+    "wishlist": "Deseos",
+    "mobileWishlist": "Deseos",
     "loans": "Préstamos",
     "stats": "Estadísticas",
     "shelves": "Estanterías",
@@ -55,9 +63,6 @@
   },
   "shelf": {
     "favorites": "Favoritos",
-    "book": "libro",
-    "books": "libros",
-    "inShelf": "en esta estantería",
     "viewAll": "Ver toda la biblioteca"
   },
   "welcome": {
@@ -82,8 +87,6 @@
   },
   "library": {
     "title": "Biblioteca",
-    "book": "libro",
-    "books": "libros",
     "loading": "Cargando biblioteca",
     "errorTitle": "No se pudo cargar la biblioteca",
     "errorDescription": "Comprueba que el navegador permite el almacenamiento local e inténtalo de nuevo.",
@@ -127,10 +130,15 @@
   "settings": {
     "title": "Ajustes",
     "appearance": {
+      "title": "Apariencia",
       "description": "Afecta a toda la app. El cambio se aplica al momento y se recuerda en este dispositivo.",
-      "preview": "Así se verá el texto de la biblioteca."
+      "preview": "Vista previa",
+      "previewTitle": "Cien años de soledad",
+      "previewMeta": "Gabriel García Márquez, 1967",
+      "previewText": "La historia de siete generaciones de la familia Buendía en el pueblo de Macondo."
     },
     "language": {
+      "title": "Idioma",
       "description": "Cambia los textos de la interfaz y el formato de fechas y números. Se recuerda en este dispositivo."
     },
     "sources": {

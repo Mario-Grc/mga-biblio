@@ -54,6 +54,25 @@ describe('Library', () => {
     expect(element!.querySelectorAll('.book').length).toBe(2);
   });
 
+  it('keeps the page heading for assistive tech without repeating the count', async () => {
+    const sample = createSampleLibrary(new Date('2026-01-01T00:00:00.000Z'));
+    repository.books.set(
+      sample.books.slice(0, 2).map((book) => ({ ...book, cover: { kind: 'none' as const } })),
+    );
+
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/library');
+    harness.detectChanges();
+
+    const element = harness.routeNativeElement!;
+    const heading = element.querySelector('h1');
+
+    expect(heading).not.toBeNull();
+    expect(heading!.classList.contains('visually-hidden')).toBe(true);
+    expect(element.querySelector('.library__shelf-actions')).toBeNull();
+    expect(element.querySelector('.library__count')).toBeNull();
+  });
+
   it('opens a shelf and links back to the whole library', async () => {
     const sample = createSampleLibrary(new Date('2026-01-01T00:00:00.000Z'));
     repository.books.set(
@@ -69,6 +88,8 @@ describe('Library', () => {
     expect(element).not.toBeNull();
     expect(element!.querySelector('.library__view-all')).not.toBeNull();
     expect(element!.querySelectorAll('.book').length).toBeGreaterThan(0);
+    expect(element!.querySelector('h1')!.classList.contains('visually-hidden')).toBe(true);
+    expect(element!.querySelector('.library__count')).toBeNull();
   });
 
   it('shows only the books that need details in the review view', async () => {

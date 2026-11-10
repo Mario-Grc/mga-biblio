@@ -33,6 +33,10 @@
 }
 
 .sidebar__add {
+  display: flex;
+  gap: var(--space-xs);
+  align-items: center;
+  justify-content: center;
   padding: var(--space-sm) var(--space-md);
   color: var(--background);
   font-weight: var(--weight-semibold);
@@ -40,6 +44,17 @@
   text-decoration: none;
   background: var(--text);
   border-radius: var(--radius-control);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.sidebar__add app-icon {
+  font-size: var(--text-lg);
+}
+
+.sidebar__add:active {
+  transform: translateY(1px);
 }
 
 .sidebar__nav {
@@ -57,10 +72,27 @@
   color: var(--text);
   text-decoration: none;
   border-radius: var(--radius-control);
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
 
 .sidebar__link--active {
   background: var(--surface-active);
+}
+
+.sidebar__link-label {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+  min-width: 0;
+}
+
+.sidebar__link-label app-icon {
+  color: var(--text-muted);
+  font-size: var(--text-lg);
+}
+
+.sidebar__link--active .sidebar__link-label app-icon {
+  color: var(--text);
 }
 
 .sidebar__count {
@@ -69,9 +101,8 @@
 }
 
 .sidebar__overdue {
-  font-size: var(--text-xs);
+  margin-left: 0.125rem;
   font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
 }
 
 .sidebar__shelves {
@@ -125,15 +156,44 @@
 }
 
 .sidebar__settings {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
   padding: var(--space-xs) var(--space-sm);
   color: var(--text);
   font-size: var(--text-sm);
   text-decoration: none;
   border-radius: var(--radius-control);
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.sidebar__settings app-icon {
+  color: var(--text-muted);
+  font-size: var(--text-lg);
 }
 
 .sidebar__settings--active {
   background: var(--surface-active);
+}
+
+.sidebar__settings--active app-icon {
+  color: var(--text);
+}
+
+@media (hover: hover) {
+  .sidebar__add:hover {
+    background: var(--primary-hover);
+  }
+
+  .sidebar__link:hover:not(.sidebar__link--active),
+  .sidebar__settings:hover:not(.sidebar__settings--active) {
+    background: var(--surface);
+  }
+
+  .sidebar__link:hover .sidebar__link-label app-icon,
+  .sidebar__settings:hover app-icon {
+    color: var(--text);
+  }
 }
 
 .shell__content {

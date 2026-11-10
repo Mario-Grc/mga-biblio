@@ -2,7 +2,10 @@
   <aside class="sidebar">
     <a class="sidebar__brand" routerLink="/library">{{ appName }}</a>
 
-    <a class="sidebar__add" routerLink="/add">{{ 'nav.addBook' | transloco }}</a>
+    <a class="sidebar__add" routerLink="/add">
+      <app-icon name="plus" />
+      <span>{{ 'nav.addBook' | transloco }}</span>
+    </a>
 
     <nav class="sidebar__nav" [attr.aria-label]="'nav.main' | transloco">
       <a
@@ -11,7 +14,10 @@
         [class.sidebar__link--active]="isLibraryActive()"
         [attr.aria-current]="isLibraryActive() ? 'page' : null"
       >
-        <span>{{ 'nav.library' | transloco }}</span>
+        <span class="sidebar__link-label">
+          <app-icon name="books" />
+          <span>{{ 'nav.library' | transloco }}</span>
+        </span>
         <span class="sidebar__count">{{ state.libraryCount() }}</span>
       </a>
 
@@ -21,7 +27,10 @@
         routerLinkActive="sidebar__link--active"
         ariaCurrentWhenActive="page"
       >
-        <span>{{ 'nav.wishlist' | transloco }}</span>
+        <span class="sidebar__link-label">
+          <app-icon name="heart" />
+          <span>{{ 'nav.wishlist' | transloco }}</span>
+        </span>
         <span class="sidebar__count">{{ state.wishlistCount() }}</span>
       </a>
 
@@ -31,17 +40,20 @@
         routerLinkActive="sidebar__link--active"
         ariaCurrentWhenActive="page"
       >
-        <span>
-          {{ 'nav.loans' | transloco }}
-          @if (state.overdueCount() > 0) {
-            <span class="sidebar__overdue" aria-hidden="true"> ({{ state.overdueCount() }}) </span>
-            <span class="visually-hidden">
-              {{
-                (state.overdueCount() === 1 ? 'nav.overdueOne' : 'nav.overdueMany')
-                  | transloco: { count: state.overdueCount() }
-              }}
-            </span>
-          }
+        <span class="sidebar__link-label">
+          <app-icon name="arrows-left-right" />
+          <span>
+            {{ 'nav.loans' | transloco }}
+            @if (state.overdueCount() > 0) {
+              <span class="sidebar__overdue" aria-hidden="true">*</span>
+              <span class="visually-hidden">
+                {{
+                  (state.overdueCount() === 1 ? 'nav.overdueOne' : 'nav.overdueMany')
+                    | transloco: { count: state.overdueCount() }
+                }}
+              </span>
+            }
+          </span>
         </span>
         <span class="sidebar__count">{{ state.loansCount() }}</span>
       </a>
@@ -52,7 +64,10 @@
         routerLinkActive="sidebar__link--active"
         ariaCurrentWhenActive="page"
       >
-        <span>{{ 'nav.stats' | transloco }}</span>
+        <span class="sidebar__link-label">
+          <app-icon name="chart-bar" />
+          <span>{{ 'nav.stats' | transloco }}</span>
+        </span>
       </a>
     </nav>
 
@@ -96,7 +111,8 @@
         routerLinkActive="sidebar__settings--active"
         ariaCurrentWhenActive="page"
       >
-        {{ 'nav.settings' | transloco }}
+        <app-icon name="gear-six" />
+        <span>{{ 'nav.settings' | transloco }}</span>
       </a>
     </div>
   </aside>

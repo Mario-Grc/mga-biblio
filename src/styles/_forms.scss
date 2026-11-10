@@ -1,3 +1,5 @@
+@use 'mixins' as *;
+
 // Controles compartidos por los formularios de la app.
 // Se definen una sola vez para que todas las pantallas se comporten igual.
 
@@ -12,6 +14,11 @@
   text-decoration: none;
   border: var(--border-width) solid transparent;
   border-radius: var(--radius-control);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
 }
 
 .button--primary {
@@ -25,10 +32,25 @@
   border-color: var(--line);
 }
 
+.button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
 .button:disabled {
   color: var(--text-muted);
   background: var(--surface);
   border-color: var(--line);
+}
+
+@media (hover: hover) {
+  .button--primary:hover:not(:disabled) {
+    background: var(--primary-hover);
+  }
+
+  .button--secondary:hover:not(:disabled) {
+    background: var(--surface-active);
+    border-color: var(--text-muted);
+  }
 }
 
 .field {
@@ -96,6 +118,130 @@
   width: auto;
   min-height: 0;
   accent-color: var(--accent);
+}
+
+// Grupo de opciones exclusivas con una sola activa.
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-3xs);
+  padding: 0.1875rem;
+  background: var(--surface-sunken);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+.segmented__option {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.segmented__option input {
+  @include visually-hidden;
+}
+
+.segmented__option span {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.125rem;
+  padding: var(--space-2xs) var(--space-sm);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  text-align: center;
+  cursor: pointer;
+  border: var(--border-width) solid transparent;
+  border-radius: calc(var(--radius-control) - 0.125rem);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .segmented__option:hover span {
+    color: var(--text);
+    background: var(--surface-hover);
+  }
+}
+
+.segmented__option input:checked + span {
+  color: var(--text);
+  background: var(--surface-active);
+  border-color: var(--line);
+  box-shadow: var(--shadow-control);
+}
+
+.segmented__option input:focus-visible + span {
+  @include focus-ring;
+}
+
+@include until($breakpoint-sm) {
+  .segmented__option span {
+    padding-inline: var(--space-3xs);
+    font-size: var(--text-xs);
+  }
+}
+
+// Interruptor de encendido/apagado.
+.switch {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  width: 2.75rem;
+  height: 1.5rem;
+}
+
+.switch input {
+  @include visually-hidden;
+}
+
+.switch__track {
+  position: absolute;
+  inset: 0;
+  background: var(--surface-sunken);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-pill);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+
+.switch__track::after {
+  position: absolute;
+  top: 0.1875rem;
+  left: 0.1875rem;
+  width: 1rem;
+  height: 1rem;
+  content: '';
+  background: var(--text-muted);
+  border-radius: 50%;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-base) var(--ease-out);
+}
+
+.switch input:checked + .switch__track {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.switch input:checked + .switch__track::after {
+  background: var(--background);
+  transform: translateX(1.25rem);
+}
+
+.switch input:focus-visible + .switch__track {
+  @include focus-ring;
+}
+
+.switch input:disabled + .switch__track {
+  opacity: 0.55;
 }
 
 .link-button--muted {

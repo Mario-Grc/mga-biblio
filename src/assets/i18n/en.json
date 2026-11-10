@@ -10,10 +10,18 @@
     "large": "Large",
     "x-large": "Extra large"
   },
+  "theme": {
+    "label": "Theme",
+    "description": "Automatic follows your system theme.",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "Automatic"
+  },
   "nav": {
     "main": "Main navigation",
     "library": "Library",
     "wishlist": "Wishlist",
+    "mobileWishlist": "Wishlist",
     "loans": "Loans",
     "stats": "Stats",
     "shelves": "Shelves",
@@ -55,9 +63,6 @@
   },
   "shelf": {
     "favorites": "Favorites",
-    "book": "book",
-    "books": "books",
-    "inShelf": "on this shelf",
     "viewAll": "View the whole library"
   },
   "welcome": {
@@ -82,8 +87,6 @@
   },
   "library": {
     "title": "Library",
-    "book": "book",
-    "books": "books",
     "loading": "Loading library",
     "errorTitle": "The library could not be loaded",
     "errorDescription": "Check that this browser allows local storage, then try again.",
@@ -127,10 +130,15 @@
   "settings": {
     "title": "Settings",
     "appearance": {
+      "title": "Appearance",
       "description": "It affects the whole app. The change applies immediately and is remembered on this device.",
-      "preview": "This is how the library text will look."
+      "preview": "Preview",
+      "previewTitle": "One Hundred Years of Solitude",
+      "previewMeta": "Gabriel García Márquez, 1967",
+      "previewText": "The story of seven generations of the Buendía family in the town of Macondo."
     },
     "language": {
+      "title": "Language",
       "description": "Changes the interface text and the format of dates and numbers. It is remembered on this device."
     },
     "sources": {

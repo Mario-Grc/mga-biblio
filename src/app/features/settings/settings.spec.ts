@@ -53,13 +53,21 @@ describe('Settings', () => {
     TestBed.resetTestingModule();
   });
 
+  it('keeps the page heading only for assistive tech', () => {
+    const fixture = TestBed.createComponent(Settings);
+    fixture.detectChanges();
+
+    const heading = fixture.nativeElement.querySelector('h1') as HTMLElement | null;
+
+    expect(heading).not.toBeNull();
+    expect(heading!.classList.contains('visually-hidden')).toBe(true);
+  });
+
   it('shows the registered sources with their saved switches', () => {
     const fixture = TestBed.createComponent(Settings);
     fixture.detectChanges();
 
-    const checkbox = fixture.nativeElement.querySelector(
-      '.source__label input',
-    ) as HTMLInputElement;
+    const checkbox = fixture.nativeElement.querySelector('.source__row input') as HTMLInputElement;
 
     expect(checkbox.checked).toBe(true);
   });
@@ -77,6 +85,27 @@ describe('Settings', () => {
 
     expect(normal.checked).toBe(true);
     expect(spanish.checked).toBe(false);
+  });
+
+  it('shows and applies the current theme', () => {
+    const fixture = TestBed.createComponent(Settings);
+    fixture.detectChanges();
+
+    const system = fixture.nativeElement.querySelector(
+      'input[name="theme"][value="system"]',
+    ) as HTMLInputElement;
+    expect(system.checked).toBe(true);
+
+    const dark = fixture.nativeElement.querySelector(
+      'input[name="theme"][value="dark"]',
+    ) as HTMLInputElement;
+    dark.checked = true;
+    dark.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    TestBed.flushEffects();
+
+    expect(TestBed.inject(AppearanceService).themePreference()).toBe('dark');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
   });
 
   it('applies a text size chosen in settings', () => {
@@ -115,9 +144,7 @@ describe('Settings', () => {
     const fixture = TestBed.createComponent(Settings);
     fixture.detectChanges();
 
-    const checkbox = fixture.nativeElement.querySelector(
-      '.source__label input',
-    ) as HTMLInputElement;
+    const checkbox = fixture.nativeElement.querySelector('.source__row input') as HTMLInputElement;
     checkbox.checked = false;
     checkbox.dispatchEvent(new Event('change'));
     fixture.detectChanges();
@@ -133,9 +160,7 @@ describe('Settings', () => {
     const fixture = TestBed.createComponent(Settings);
     fixture.detectChanges();
 
-    const checkbox = fixture.nativeElement.querySelector(
-      '.source__label input',
-    ) as HTMLInputElement;
+    const checkbox = fixture.nativeElement.querySelector('.source__row input') as HTMLInputElement;
 
     expect(checkbox.disabled).toBe(true);
   });
@@ -148,9 +173,7 @@ describe('Settings', () => {
     const fixture = TestBed.createComponent(Settings);
     fixture.detectChanges();
 
-    const checkbox = fixture.nativeElement.querySelector(
-      '.source__label input',
-    ) as HTMLInputElement;
+    const checkbox = fixture.nativeElement.querySelector('.source__row input') as HTMLInputElement;
     checkbox.checked = false;
     checkbox.dispatchEvent(new Event('change'));
     await fixture.whenStable();

@@ -5,7 +5,12 @@ import type { Language } from '../../core/i18n/language';
 import { isMetadataProviderEnabled } from '../../core/models';
 import { MetadataService } from '../../core/metadata/metadata.service';
 import { AppearanceService } from '../../core/preferences/appearance.service';
-import { TEXT_SIZES, type TextSize } from '../../core/preferences/preferences';
+import {
+  TEXT_SIZES,
+  THEME_PREFERENCES,
+  type TextSize,
+  type ThemePreference,
+} from '../../core/preferences/preferences';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 
 @Component({
@@ -22,6 +27,7 @@ export class Settings {
   readonly language = inject(LanguageService);
   readonly providers = this.metadata.providers;
   readonly textSizes = TEXT_SIZES;
+  readonly themes = THEME_PREFERENCES;
   readonly ready = this.repository.ready;
   readonly saving = signal<string | null>(null);
   readonly error = signal(false);
@@ -31,6 +37,10 @@ export class Settings {
 
   isEnabled(providerId: string): boolean {
     return isMetadataProviderEnabled(this.repository.settings(), providerId);
+  }
+
+  setTheme(theme: ThemePreference): void {
+    this.appearance.setTheme(theme);
   }
 
   setTextSize(size: TextSize): void {

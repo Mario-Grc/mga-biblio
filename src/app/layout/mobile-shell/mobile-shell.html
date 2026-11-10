@@ -1,42 +1,59 @@
 <header class="mobile-header">
   <a class="mobile-header__brand" routerLink="/library">{{ appName }}</a>
 
-  <details #mobileMenu class="mobile-menu">
-    <summary class="mobile-menu__summary">{{ 'nav.more' | transloco }}</summary>
+  <div class="mobile-header__end">
+    @if (sectionTitle(); as section) {
+      <span class="mobile-header__section">
+        @if (section.kind === 'key') {
+          {{ section.key | transloco }}
+        } @else {
+          {{ section.text }}
+        }
+      </span>
+    }
 
-    <div class="mobile-menu__panel">
-      <section class="mobile-menu__section">
-        <h2>{{ 'nav.shelves' | transloco }}</h2>
-        <nav [attr.aria-label]="'nav.shelves' | transloco">
-          @for (shelf of state.shelves(); track shelf.id) {
-            <a class="mobile-menu__shelf" [routerLink]="['/shelf', shelf.id]" (click)="closeMenu()">
-              <span class="mobile-menu__shelf-name">
-                <span
-                  class="mobile-menu__shelf-color"
-                  [style.background]="'var(--shelf-' + shelf.color + ')'"
-                  aria-hidden="true"
-                ></span>
-                @if (shelf.kind === 'favorites') {
-                  {{ 'shelf.favorites' | transloco }}
-                } @else {
-                  {{ shelf.name }}
-                }
-              </span>
-              <span class="mobile-menu__count">{{ state.shelfCount(shelf.id) }}</span>
-            </a>
-          }
-        </nav>
+    <details #mobileMenu class="mobile-menu">
+      <summary class="mobile-menu__summary">{{ 'nav.more' | transloco }}</summary>
 
-        <button class="mobile-menu__new-shelf" type="button" disabled>
-          {{ 'nav.newShelf' | transloco }}
-        </button>
-      </section>
+      <div class="mobile-menu__panel">
+        <section class="mobile-menu__section">
+          <h2>{{ 'nav.shelves' | transloco }}</h2>
+          <nav [attr.aria-label]="'nav.shelves' | transloco">
+            @for (shelf of state.shelves(); track shelf.id) {
+              <a
+                class="mobile-menu__shelf"
+                [routerLink]="['/shelf', shelf.id]"
+                (click)="closeMenu()"
+              >
+                <span class="mobile-menu__shelf-name">
+                  <span
+                    class="mobile-menu__shelf-color"
+                    [style.background]="'var(--shelf-' + shelf.color + ')'"
+                    aria-hidden="true"
+                  ></span>
+                  @if (shelf.kind === 'favorites') {
+                    {{ 'shelf.favorites' | transloco }}
+                  } @else {
+                    {{ shelf.name }}
+                  }
+                </span>
+                <span class="mobile-menu__count">{{ state.shelfCount(shelf.id) }}</span>
+              </a>
+            }
+          </nav>
 
-      <a class="mobile-menu__settings" routerLink="/settings" (click)="closeMenu()">
-        {{ 'nav.settings' | transloco }}
-      </a>
-    </div>
-  </details>
+          <button class="mobile-menu__new-shelf" type="button" disabled>
+            {{ 'nav.newShelf' | transloco }}
+          </button>
+        </section>
+
+        <a class="mobile-menu__settings" routerLink="/settings" (click)="closeMenu()">
+          <app-icon name="gear-six" />
+          <span>{{ 'nav.settings' | transloco }}</span>
+        </a>
+      </div>
+    </details>
+  </div>
 </header>
 
 <div class="mobile-content">
@@ -50,7 +67,10 @@
     [class.mobile-tabs__tab--active]="isLibraryActive()"
     [attr.aria-current]="isLibraryActive() ? 'page' : null"
   >
-    {{ 'nav.library' | transloco }}
+    <app-icon name="books" />
+    <span class="mobile-tabs__label" [class.visually-hidden]="hideTabLabels()">{{
+      'nav.library' | transloco
+    }}</span>
   </a>
 
   <a
@@ -59,10 +79,16 @@
     routerLinkActive="mobile-tabs__tab--active"
     ariaCurrentWhenActive="page"
   >
-    {{ 'nav.wishlist' | transloco }}
+    <app-icon name="heart" />
+    <span class="mobile-tabs__label" [class.visually-hidden]="hideTabLabels()">{{
+      'nav.mobileWishlist' | transloco
+    }}</span>
   </a>
 
-  <a class="mobile-tabs__add" routerLink="/add">{{ 'nav.addBook' | transloco }}</a>
+  <a class="mobile-tabs__add" routerLink="/add">
+    <app-icon name="plus" />
+    <span class="visually-hidden">{{ 'nav.addBook' | transloco }}</span>
+  </a>
 
   <a
     class="mobile-tabs__tab"
@@ -70,9 +96,22 @@
     routerLinkActive="mobile-tabs__tab--active"
     ariaCurrentWhenActive="page"
   >
-    {{ 'nav.loans' | transloco }}
+    <span class="mobile-tabs__icon">
+      <app-icon name="arrows-left-right" />
+      @if (state.overdueCount() > 0) {
+        <span class="mobile-tabs__overdue" aria-hidden="true">*</span>
+      }
+    </span>
+    <span class="mobile-tabs__label" [class.visually-hidden]="hideTabLabels()">{{
+      'nav.loans' | transloco
+    }}</span>
     @if (state.overdueCount() > 0) {
-      <span class="mobile-tabs__overdue">({{ state.overdueCount() }})</span>
+      <span class="visually-hidden">
+        {{
+          (state.overdueCount() === 1 ? 'nav.overdueOne' : 'nav.overdueMany')
+            | transloco: { count: state.overdueCount() }
+        }}
+      </span>
     }
   </a>
 
@@ -82,6 +121,9 @@
     routerLinkActive="mobile-tabs__tab--active"
     ariaCurrentWhenActive="page"
   >
-    {{ 'nav.stats' | transloco }}
+    <app-icon name="chart-bar" />
+    <span class="mobile-tabs__label" [class.visually-hidden]="hideTabLabels()">{{
+      'nav.stats' | transloco
+    }}</span>
   </a>
 </nav>
