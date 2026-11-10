@@ -30,6 +30,7 @@
     "bookDetail": "Detalle del libro",
     "settings": "Ajustes",
     "more": "Más",
+    "openMenu": "Abrir menú",
     "overdueOne": "1 vencido",
     "overdueMany": "{{ count }} vencidos"
   },
@@ -205,7 +206,7 @@
     "format": "Formato",
     "genre": "Género",
     "noGenre": "Sin género",
-    "customGenre": "Otro género",
+    "customGenre": "Género personalizado",
     "genreCustom": "Escribe el género",
     "location": "Ubicación",
     "synopsis": "Sinopsis",

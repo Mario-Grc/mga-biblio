@@ -69,11 +69,10 @@ describe('Library', () => {
 
     expect(heading).not.toBeNull();
     expect(heading!.classList.contains('visually-hidden')).toBe(true);
-    expect(element.querySelector('.library__shelf-actions')).toBeNull();
     expect(element.querySelector('.library__count')).toBeNull();
   });
 
-  it('opens a shelf and links back to the whole library', async () => {
+  it('opens a shelf without repeating its title or count', async () => {
     const sample = createSampleLibrary(new Date('2026-01-01T00:00:00.000Z'));
     repository.books.set(
       sample.books.map((book) => ({ ...book, cover: { kind: 'none' as const } })),
@@ -86,7 +85,7 @@ describe('Library', () => {
 
     const element = harness.routeNativeElement;
     expect(element).not.toBeNull();
-    expect(element!.querySelector('.library__view-all')).not.toBeNull();
+    expect(element!.querySelector('.library__view-all')).toBeNull();
     expect(element!.querySelectorAll('.book').length).toBeGreaterThan(0);
     expect(element!.querySelector('h1')!.classList.contains('visually-hidden')).toBe(true);
     expect(element!.querySelector('.library__count')).toBeNull();

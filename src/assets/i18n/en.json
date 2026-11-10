@@ -30,6 +30,7 @@
     "bookDetail": "Book details",
     "settings": "Settings",
     "more": "More",
+    "openMenu": "Open menu",
     "overdueOne": "1 overdue",
     "overdueMany": "{{ count }} overdue"
   },
@@ -205,7 +206,7 @@
     "format": "Format",
     "genre": "Genre",
     "noGenre": "No genre",
-    "customGenre": "Other genre",
+    "customGenre": "Custom genre",
     "genreCustom": "Type the genre",
     "location": "Location",
     "synopsis": "Synopsis",

@@ -7,6 +7,7 @@ export const ICON_NAMES = [
   'arrows-left-right',
   'chart-bar',
   'gear-six',
+  'caret-down',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

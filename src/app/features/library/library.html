@@ -7,12 +7,6 @@
     }
   </h1>
 
-  @if (id() && shelf()) {
-    <div class="library__shelf-actions">
-      <a class="library__view-all" routerLink="/library">{{ 'shelf.viewAll' | transloco }}</a>
-    </div>
-  }
-
   @if (ready() && !id()) {
     @if (reviewOnly()) {
       <div class="library__review">

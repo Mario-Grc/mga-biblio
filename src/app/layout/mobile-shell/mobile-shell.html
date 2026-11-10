@@ -1,59 +1,63 @@
 <header class="mobile-header">
   <a class="mobile-header__brand" routerLink="/library">{{ appName }}</a>
 
-  <div class="mobile-header__end">
-    @if (sectionTitle(); as section) {
-      <span class="mobile-header__section">
-        @if (section.kind === 'key') {
-          {{ section.key | transloco }}
-        } @else {
-          {{ section.text }}
-        }
-      </span>
-    }
+  <details #mobileMenu class="mobile-menu">
+    <summary class="mobile-menu__summary">
+      @if (currentShelf(); as shelf) {
+        <span class="mobile-menu__summary-label">
+          @if (shelf.kind === 'favorites') {
+            {{ 'shelf.favorites' | transloco }}
+          } @else {
+            {{ shelf.name }}
+          }
+        </span>
+        <span class="visually-hidden">{{ 'nav.openMenu' | transloco }}</span>
+        <app-icon name="caret-down" />
+      } @else {
+        <span class="mobile-menu__summary-label">{{ 'nav.more' | transloco }}</span>
+      }
+    </summary>
 
-    <details #mobileMenu class="mobile-menu">
-      <summary class="mobile-menu__summary">{{ 'nav.more' | transloco }}</summary>
+    <div class="mobile-menu__panel">
+      <section class="mobile-menu__section">
+        <h2>{{ 'nav.shelves' | transloco }}</h2>
+        <nav [attr.aria-label]="'nav.shelves' | transloco">
+          @for (shelf of state.shelves(); track shelf.id) {
+            <a
+              class="mobile-menu__shelf"
+              [class.mobile-menu__shelf--active]="currentShelf()?.id === shelf.id"
+              [attr.aria-current]="currentShelf()?.id === shelf.id ? 'page' : null"
+              [routerLink]="['/shelf', shelf.id]"
+              (click)="closeMenu()"
+            >
+              <span class="mobile-menu__shelf-name">
+                <span
+                  class="mobile-menu__shelf-color"
+                  [style.background]="'var(--shelf-' + shelf.color + ')'"
+                  aria-hidden="true"
+                ></span>
+                @if (shelf.kind === 'favorites') {
+                  {{ 'shelf.favorites' | transloco }}
+                } @else {
+                  {{ shelf.name }}
+                }
+              </span>
+              <span class="mobile-menu__count">{{ state.shelfCount(shelf.id) }}</span>
+            </a>
+          }
+        </nav>
 
-      <div class="mobile-menu__panel">
-        <section class="mobile-menu__section">
-          <h2>{{ 'nav.shelves' | transloco }}</h2>
-          <nav [attr.aria-label]="'nav.shelves' | transloco">
-            @for (shelf of state.shelves(); track shelf.id) {
-              <a
-                class="mobile-menu__shelf"
-                [routerLink]="['/shelf', shelf.id]"
-                (click)="closeMenu()"
-              >
-                <span class="mobile-menu__shelf-name">
-                  <span
-                    class="mobile-menu__shelf-color"
-                    [style.background]="'var(--shelf-' + shelf.color + ')'"
-                    aria-hidden="true"
-                  ></span>
-                  @if (shelf.kind === 'favorites') {
-                    {{ 'shelf.favorites' | transloco }}
-                  } @else {
-                    {{ shelf.name }}
-                  }
-                </span>
-                <span class="mobile-menu__count">{{ state.shelfCount(shelf.id) }}</span>
-              </a>
-            }
-          </nav>
+        <button class="mobile-menu__new-shelf" type="button" disabled>
+          {{ 'nav.newShelf' | transloco }}
+        </button>
+      </section>
 
-          <button class="mobile-menu__new-shelf" type="button" disabled>
-            {{ 'nav.newShelf' | transloco }}
-          </button>
-        </section>
-
-        <a class="mobile-menu__settings" routerLink="/settings" (click)="closeMenu()">
-          <app-icon name="gear-six" />
-          <span>{{ 'nav.settings' | transloco }}</span>
-        </a>
-      </div>
-    </details>
-  </div>
+      <a class="mobile-menu__settings" routerLink="/settings" (click)="closeMenu()">
+        <app-icon name="gear-six" />
+        <span>{{ 'nav.settings' | transloco }}</span>
+      </a>
+    </div>
+  </details>
 </header>
 
 <div class="mobile-content">

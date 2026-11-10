@@ -19,25 +19,6 @@
   padding: var(--space-lg);
 }
 
-.library__shelf-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: var(--space-md);
-}
-
-.library__view-all {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  text-decoration: underline;
-  text-underline-offset: 0.125em;
-}
-
-@media (hover: hover) {
-  .library__view-all:hover {
-    color: var(--text);
-  }
-}
-
 .library__review {
   display: flex;
   flex-wrap: wrap;

@@ -7,7 +7,7 @@ import { APP_NAME } from '../../core/app.config';
 import { AppearanceService } from '../../core/preferences/appearance.service';
 import { Icon } from '../../shared/icon/icon';
 import { ShellStateService } from '../shell-state.service';
-import { sectionTitleFor } from './section-title';
+import { currentShelfFor } from './current-shelf';
 
 @Component({
   imports: [Icon, RouterLink, RouterLinkActive, RouterOutlet, TranslocoPipe],
@@ -32,7 +32,7 @@ export class MobileShell {
     ),
     { initialValue: this.router.url },
   );
-  readonly sectionTitle = computed(() => sectionTitleFor(this.url(), this.state.shelves()));
+  readonly currentShelf = computed(() => currentShelfFor(this.url(), this.state.shelves()));
 
   private readonly menu = viewChild<ElementRef<HTMLDetailsElement>>('mobileMenu');
   private readonly activeOptions = {
