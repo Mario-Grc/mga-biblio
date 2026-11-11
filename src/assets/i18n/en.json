@@ -157,7 +157,6 @@
   },
   "addBook": {
     "title": "Add book",
-    "description": "Scan the ISBN, search the sources or type the details by hand.",
     "close": "Close",
     "added": "Book added: {{ title }}",
     "viewLibrary": "See it in the library",
@@ -189,7 +188,8 @@
     "add": "Add",
     "noResults": "It does not appear in the enabled sources.",
     "noResultsAction": "Try another title or add it by hand.",
-    "cancel": "Cancel",
+    "reviewTitle": "Review book",
+    "backToResults": "Back to results",
     "destination": "Where to add it",
     "toLibrary": "To the library",
     "toWishlist": "To the wishlist",

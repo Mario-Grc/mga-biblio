@@ -1,11 +1,7 @@
+import type { BookDraft } from './book-draft';
+import { bookDraftFromMetadata, emptyBookDraft, isBookDraftComplete } from './book-draft';
 import type { BookMetadata } from '../metadata/metadata';
-import {
-  createBook,
-  newBookFromManual,
-  newBookFromMetadata,
-  parseAuthors,
-  parseIsbn,
-} from './book-factory';
+import { createBook, newBookFromDraft, parseAuthors, parseIsbn } from './book-factory';
 
 function metadata(overrides: Partial<BookMetadata> = {}): BookMetadata {
   return {
@@ -23,8 +19,9 @@ function metadata(overrides: Partial<BookMetadata> = {}): BookMetadata {
   };
 }
 
-function manualInput(overrides: Partial<Parameters<typeof newBookFromManual>[0]> = {}) {
+function draft(overrides: Partial<BookDraft> = {}): BookDraft {
   return {
+    ...emptyBookDraft(),
     title: 'Cien años de soledad',
     authors: 'Gabriel García Márquez\n',
     isbn: '84-9759-220-4',
@@ -32,14 +29,9 @@ function manualInput(overrides: Partial<Parameters<typeof newBookFromManual>[0]>
     publishedYear: 1967,
     pages: 471,
     language: 'es',
-    format: 'paperback' as const,
+    format: 'paperback',
     genre: 'magical-realism',
-    genreCustom: '',
     location: 'Salón',
-    synopsis: '',
-    ownership: 'owned' as const,
-    readingStatus: 'pending' as const,
-    shelfIds: ['favorites'],
     ...overrides,
   };
 }
@@ -64,16 +56,17 @@ describe('book-factory', () => {
     expect(parseIsbn('123')).toEqual({});
   });
 
-  it('creates a complete book from metadata', () => {
-    const input = newBookFromMetadata(metadata(), {
-      ownership: 'owned',
-      readingStatus: 'reading',
-      shelfIds: ['favorites', 'favorites'],
-    });
-    const book = createBook(input, {
-      id: 'book-1',
-      now: new Date('2026-01-01T00:00:00.000Z'),
-    });
+  it('creates a complete book from a metadata draft', () => {
+    const book = createBook(
+      newBookFromDraft(bookDraftFromMetadata(metadata()), {
+        shelfIds: ['favorites', 'favorites'],
+        source: 'search',
+      }),
+      {
+        id: 'book-1',
+        now: new Date('2026-01-01T00:00:00.000Z'),
+      },
+    );
 
     expect(book).toMatchObject({
       id: 'book-1',
@@ -84,7 +77,7 @@ describe('book-factory', () => {
       cover: { kind: 'remote', url: 'https://example.com/cover.jpg' },
       genre: { kind: 'key', key: 'magical-realism' },
       ownership: 'owned',
-      readingStatus: 'reading',
+      readingStatus: 'pending',
       shelfIds: ['favorites'],
       source: 'search',
       addedAt: '2026-01-01T00:00:00.000Z',
@@ -93,22 +86,23 @@ describe('book-factory', () => {
     expect(book.review).toBeUndefined();
   });
 
-  it('marks metadata without a cover as incomplete', () => {
-    const input = newBookFromMetadata(metadata({ coverUrl: undefined }), {
-      ownership: 'owned',
-      readingStatus: 'pending',
-      shelfIds: [],
-    });
+  it('passes the incomplete review flag to the stored book', () => {
+    const metadataDraft = bookDraftFromMetadata(metadata({ coverUrl: undefined }));
 
-    expect(input.review).toBe('incomplete');
-    expect(input.cover).toEqual({ kind: 'none' });
+    expect(isBookDraftComplete(metadataDraft)).toBe(false);
+    expect(
+      newBookFromDraft(metadataDraft, {
+        shelfIds: [],
+        source: 'search',
+        review: isBookDraftComplete(metadataDraft) ? undefined : 'incomplete',
+      }).review,
+    ).toBe('incomplete');
   });
 
   it('clears shelves and status for wishlist books', () => {
-    const input = newBookFromMetadata(metadata(), {
-      ownership: 'wishlist',
-      readingStatus: 'reading',
+    const input = newBookFromDraft(draft({ ownership: 'wishlist', readingStatus: 'reading' }), {
       shelfIds: ['favorites'],
+      source: 'manual',
     });
 
     expect(input.ownership).toBe('wishlist');
@@ -116,11 +110,14 @@ describe('book-factory', () => {
     expect(input.shelfIds).toEqual([]);
   });
 
-  it('creates a manual book with parsed data and a generated cover', () => {
-    const book = createBook(newBookFromManual(manualInput()), {
-      id: 'book-2',
-      now: new Date('2026-01-01T00:00:00.000Z'),
-    });
+  it('creates a manual book with parsed data and no cover', () => {
+    const book = createBook(
+      newBookFromDraft(draft(), { shelfIds: ['favorites'], source: 'manual' }),
+      {
+        id: 'book-2',
+        now: new Date('2026-01-01T00:00:00.000Z'),
+      },
+    );
 
     expect(book).toMatchObject({
       id: 'book-2',
@@ -145,10 +142,14 @@ describe('book-factory', () => {
   });
 
   it('uses a custom genre only when text is provided', () => {
-    const withText = newBookFromManual(
-      manualInput({ genre: 'custom', genreCustom: 'Novela rusa' }),
-    );
-    const withoutText = newBookFromManual(manualInput({ genre: 'custom', genreCustom: '  ' }));
+    const withText = newBookFromDraft(draft({ genre: 'custom', genreCustom: 'Novela rusa' }), {
+      shelfIds: [],
+      source: 'manual',
+    });
+    const withoutText = newBookFromDraft(draft({ genre: 'custom', genreCustom: '  ' }), {
+      shelfIds: [],
+      source: 'manual',
+    });
 
     expect(withText.genre).toEqual({ kind: 'custom', text: 'Novela rusa' });
     expect(withoutText.genre).toBeUndefined();

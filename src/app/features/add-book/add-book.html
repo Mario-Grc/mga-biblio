@@ -5,11 +5,10 @@
   (close)="onDialogClosed()"
   (click)="onBackdrop($event)"
 >
-  <div class="add__panel">
+  <div #panel class="add__panel">
     <header class="add__header">
       <div>
         <h1 id="add-title">{{ 'addBook.title' | transloco }}</h1>
-        <p class="add__description">{{ 'addBook.description' | transloco }}</p>
       </div>
 
       <button
@@ -23,7 +22,7 @@
     </header>
 
     @if (added(); as book) {
-      <section class="notice" role="status">
+      <section #addedNotice class="notice" role="status" tabindex="-1">
         <p>{{ 'addBook.added' | transloco: { title: book.title } }}</p>
         <div class="notice__actions">
           <a
@@ -43,441 +42,231 @@
       </section>
     }
 
-    <div class="tabs" role="group" [attr.aria-label]="'addBook.tabsLabel' | transloco">
-      <button
-        class="tabs__tab"
-        type="button"
-        [class.tabs__tab--active]="tab() === 'scan'"
-        [attr.aria-pressed]="tab() === 'scan'"
-        (click)="selectTab('scan')"
-      >
-        {{ 'addBook.scan' | transloco }}
-      </button>
-      <button
-        class="tabs__tab"
-        type="button"
-        [class.tabs__tab--active]="tab() === 'search'"
-        [attr.aria-pressed]="tab() === 'search'"
-        (click)="selectTab('search')"
-      >
-        {{ 'addBook.search' | transloco }}
-      </button>
-      <button
-        class="tabs__tab"
-        type="button"
-        [class.tabs__tab--active]="tab() === 'manual'"
-        [attr.aria-pressed]="tab() === 'manual'"
-        (click)="selectTab('manual')"
-      >
-        {{ 'addBook.manual' | transloco }}
-      </button>
-    </div>
+    @if (reviewing()) {
+      <section class="review">
+        <header class="review__header">
+          <button
+            class="link-button link-button--muted"
+            type="button"
+            [disabled]="reviewSubmitting()"
+            (click)="backToResults()"
+          >
+            {{ 'addBook.backToResults' | transloco }}
+          </button>
+          <h2 #reviewTitle class="review__title" tabindex="-1">
+            {{ 'addBook.reviewTitle' | transloco }}
+          </h2>
+        </header>
 
-    @switch (tab()) {
-      @case ('scan') {
-        <section class="panel">
-          <p class="panel__text">{{ 'addBook.scanComingSoon' | transloco }}</p>
-          @if (!sourcesEnabled()) {
-            <p class="panel__text">{{ 'addBook.scanNoSources' | transloco }}</p>
-          }
+        <app-book-form
+          [form]="reviewForm"
+          [shelves]="shelfOptions()"
+          [shelfIds]="reviewShelfIds()"
+          (shelfToggled)="toggleReviewShelf($event)"
+          [coverPreview]="reviewCover.preview()"
+          [coverLoading]="reviewCover.loading()"
+          [coverError]="reviewCover.error()"
+          (coverSelected)="onReviewCoverSelected($event)"
+          (coverCleared)="clearReviewCover()"
+          [noticeKey]="reviewNotice()"
+          [error]="reviewError()"
+          [submitLabelKey]="reviewSubmitLabel()"
+        />
+      </section>
+    } @else {
+      <div class="tabs" role="group" [attr.aria-label]="'addBook.tabsLabel' | transloco">
+        <button
+          class="tabs__tab"
+          type="button"
+          [class.tabs__tab--active]="tab() === 'scan'"
+          [attr.aria-pressed]="tab() === 'scan'"
+          (click)="selectTab('scan')"
+        >
+          {{ 'addBook.scan' | transloco }}
+        </button>
+        <button
+          class="tabs__tab"
+          type="button"
+          [class.tabs__tab--active]="tab() === 'search'"
+          [attr.aria-pressed]="tab() === 'search'"
+          (click)="selectTab('search')"
+        >
+          {{ 'addBook.search' | transloco }}
+        </button>
+        <button
+          class="tabs__tab"
+          type="button"
+          [class.tabs__tab--active]="tab() === 'manual'"
+          [attr.aria-pressed]="tab() === 'manual'"
+          (click)="selectTab('manual')"
+        >
+          {{ 'addBook.manual' | transloco }}
+        </button>
+      </div>
 
-          <label class="field">
-            <span class="field__label">{{ 'addBook.isbnLabel' | transloco }}</span>
-            <input
-              type="text"
-              inputmode="numeric"
-              autocomplete="off"
-              [value]="scanIsbn()"
-              [placeholder]="'addBook.isbnPlaceholder' | transloco"
-              (input)="setScanIsbn($event)"
-            />
-          </label>
-
-          @if (scanError()) {
-            <p class="field__error" role="alert">{{ 'addBook.invalidIsbn' | transloco }}</p>
-          }
-
-          <div class="actions">
-            <button class="button button--primary" type="button" (click)="submitScanIsbn()">
-              {{ 'addBook.searchIsbn' | transloco }}
-            </button>
-            <button class="button button--secondary" type="button" (click)="openManual('scan')">
-              {{ 'addBook.manual' | transloco }}
-            </button>
-          </div>
-        </section>
-      }
-
-      @case ('search') {
-        <section class="panel">
-          <label class="field">
-            <span class="field__label">{{ 'addBook.searchLabel' | transloco }}</span>
-            <input
-              type="search"
-              autocomplete="off"
-              [value]="searchQuery()"
-              [placeholder]="'addBook.searchPlaceholder' | transloco"
-              (input)="setSearchQuery($event)"
-            />
-          </label>
-
-          @if (!sourcesEnabled()) {
-            <div class="notice">
-              <p>{{ 'addBook.noSources' | transloco }}</p>
-              <p class="notice__text">{{ 'addBook.noSourcesAction' | transloco }}</p>
-              <div class="notice__actions">
-                <a class="button button--secondary" routerLink="/settings">
-                  {{ 'addBook.openSettings' | transloco }}
-                </a>
-                <button class="button button--primary" type="button" (click)="openManual()">
-                  {{ 'addBook.manual' | transloco }}
-                </button>
-              </div>
-            </div>
-          } @else {
-            @if (isSearching()) {
-              <p class="panel__status" role="status">{{ 'addBook.searching' | transloco }}</p>
-            } @else if (searchFailed()) {
-              <p class="panel__warning" role="status">
-                {{ 'addBook.sourcesFailed' | transloco }}
-              </p>
+      @switch (tab()) {
+        @case ('scan') {
+          <section class="panel">
+            <p class="panel__text">{{ 'addBook.scanComingSoon' | transloco }}</p>
+            @if (!sourcesEnabled()) {
+              <p class="panel__text">{{ 'addBook.scanNoSources' | transloco }}</p>
             }
 
-            @if (results().length > 0) {
-              <ul class="results" role="list">
-                @for (result of results(); track result.key) {
-                  <li class="result">
-                    <app-cover class="result__cover" [book]="result.coverBook" />
-
-                    <div class="result__body">
-                      <h2 class="result__title">{{ result.metadata.title }}</h2>
-                      @if (result.metadata.authors.length > 0) {
-                        <p class="result__authors">{{ result.metadata.authors.join(', ') }}</p>
-                      }
-
-                      @if (
-                        result.metadata.publisher ||
-                        result.metadata.publishedYear ||
-                        result.metadata.pages
-                      ) {
-                        <dl class="result__facts">
-                          @if (result.metadata.publisher; as publisher) {
-                            <div>
-                              <dt>{{ 'addBook.publisher' | transloco }}</dt>
-                              <dd>{{ publisher }}</dd>
-                            </div>
-                          }
-                          @if (result.metadata.publishedYear; as year) {
-                            <div>
-                              <dt>{{ 'addBook.year' | transloco }}</dt>
-                              <dd>{{ year }}</dd>
-                            </div>
-                          }
-                          @if (result.metadata.pages; as pages) {
-                            <div>
-                              <dt>{{ 'addBook.pages' | transloco }}</dt>
-                              <dd>{{ pages }}</dd>
-                            </div>
-                          }
-                        </dl>
-                      }
-
-                      @if (duplicateLabel(result.duplicates); as label) {
-                        <p class="result__duplicate">{{ label | transloco }}</p>
-                      }
-
-                      <button
-                        class="button button--primary result__add"
-                        type="button"
-                        (click)="selectResult(result.metadata)"
-                      >
-                        {{
-                          (duplicateLabel(result.duplicates)
-                            ? 'addBook.addAnotherCopy'
-                            : 'addBook.add'
-                          ) | transloco
-                        }}
-                      </button>
-                    </div>
-                  </li>
-                }
-              </ul>
-            } @else if (noResults()) {
-              <div class="empty">
-                <p>{{ 'addBook.noResults' | transloco }}</p>
-                <p class="empty__text">{{ 'addBook.noResultsAction' | transloco }}</p>
-                <button class="button button--secondary" type="button" (click)="openManual()">
-                  {{ 'addBook.manual' | transloco }}
-                </button>
-              </div>
-            }
-
-            @if (selectedResult(); as selected) {
-              <section class="add-panel" aria-labelledby="selected-title">
-                <header class="add-panel__header">
-                  <div>
-                    <h2 id="selected-title">{{ selected.title }}</h2>
-                    @if (selected.authors.length > 0) {
-                      <p class="add-panel__authors">{{ selected.authors.join(', ') }}</p>
-                    }
-                  </div>
-                  <button
-                    class="link-button link-button--muted"
-                    type="button"
-                    (click)="cancelSelection()"
-                  >
-                    {{ 'addBook.cancel' | transloco }}
-                  </button>
-                </header>
-
-                @if (selectedCoverBook(); as coverBook) {
-                  <app-cover class="add-panel__cover" [book]="coverBook" />
-                }
-
-                @if (duplicateLabel(selectedDuplicates()); as label) {
-                  <p class="add-panel__notice">{{ label | transloco }}</p>
-                }
-
-                <label class="field">
-                  <span class="field__label">{{ 'addBook.destination' | transloco }}</span>
-                  <select [value]="addOwnership()" (change)="setAddOwnership($event)">
-                    <option value="owned">{{ 'addBook.toLibrary' | transloco }}</option>
-                    <option value="wishlist">{{ 'addBook.toWishlist' | transloco }}</option>
-                  </select>
-                </label>
-
-                @if (addOwnership() === 'owned') {
-                  <label class="field">
-                    <span class="field__label">{{ 'addBook.status' | transloco }}</span>
-                    <select [value]="addStatus()" (change)="setAddStatus($event)">
-                      @for (status of statuses; track status) {
-                        <option [value]="status">{{ 'status.' + status | transloco }}</option>
-                      }
-                    </select>
-                  </label>
-
-                  <fieldset class="field field--group">
-                    <legend class="field__label">{{ 'addBook.shelves' | transloco }}</legend>
-                    <app-shelf-picker
-                      [shelves]="shelfOptions()"
-                      [selectedIds]="addShelfIds()"
-                      (toggled)="toggleAddShelf($event)"
-                    />
-                  </fieldset>
-                }
-
-                @if (addError()) {
-                  <p class="field__error" role="alert">{{ 'addBook.error' | transloco }}</p>
-                }
-
-                <button
-                  class="button button--primary"
-                  type="button"
-                  [disabled]="adding()"
-                  (click)="addSelected()"
-                >
-                  {{ (adding() ? 'addBook.saving' : 'addBook.add') | transloco }}
-                </button>
-              </section>
-            }
-          }
-        </section>
-      }
-
-      @case ('manual') {
-        <section class="panel">
-          <form [formRoot]="manualForm" novalidate>
-            <div class="form-grid">
-              <label class="field field--wide">
-                <span class="field__label">{{ 'addBook.titleField' | transloco }}</span>
-                <input type="text" [formField]="manualForm.title" />
-                @if (titleError(); as errorKey) {
-                  <span class="field__error" role="alert">{{ errorKey | transloco }}</span>
-                }
-              </label>
-
-              <label class="field field--wide">
-                <span class="field__label">{{ 'addBook.authorsField' | transloco }}</span>
-                <textarea rows="2" [formField]="manualForm.authors"></textarea>
-                <span class="field__hint">{{ 'addBook.authorsHint' | transloco }}</span>
-                @if (authorsError(); as errorKey) {
-                  <span class="field__error" role="alert">{{ errorKey | transloco }}</span>
-                }
-              </label>
-
-              <label class="field">
-                <span class="field__label">{{ 'addBook.isbnField' | transloco }}</span>
-                <input
-                  type="text"
-                  inputmode="numeric"
-                  autocomplete="off"
-                  [formField]="manualForm.isbn"
-                />
-                @if (isbnError(); as errorKey) {
-                  <span class="field__error" role="alert">{{ errorKey | transloco }}</span>
-                }
-              </label>
-
-              <label class="field">
-                <span class="field__label">{{ 'addBook.publisher' | transloco }}</span>
-                <input type="text" [formField]="manualForm.publisher" />
-              </label>
-
-              <div class="form-grid form-grid--pair">
-                <label class="field">
-                  <span class="field__label">{{ 'addBook.year' | transloco }}</span>
-                  <input type="number" [formField]="manualForm.publishedYear" />
-                  @if (yearError(); as errorKey) {
-                    <span class="field__error" role="alert">{{ errorKey | transloco }}</span>
-                  }
-                </label>
-
-                <label class="field">
-                  <span class="field__label">{{ 'addBook.pages' | transloco }}</span>
-                  <input type="number" [formField]="manualForm.pages" />
-                  @if (pagesError(); as errorKey) {
-                    <span class="field__error" role="alert">{{ errorKey | transloco }}</span>
-                  }
-                </label>
-              </div>
-
-              <label class="field">
-                <span class="field__label">{{ 'addBook.bookLanguage' | transloco }}</span>
-                <select [formField]="manualForm.language">
-                  <option value="">{{ 'addBook.unspecified' | transloco }}</option>
-                  <option value="es">{{ 'language.es' | transloco }}</option>
-                  <option value="en">{{ 'language.en' | transloco }}</option>
-                </select>
-              </label>
-
-              <label class="field">
-                <span class="field__label">{{ 'addBook.format' | transloco }}</span>
-                <select [formField]="manualForm.format">
-                  <option value="">{{ 'addBook.unspecified' | transloco }}</option>
-                  @for (format of formats; track format) {
-                    <option [value]="format">{{ 'format.' + format | transloco }}</option>
-                  }
-                </select>
-              </label>
-
-              <label class="field">
-                <span class="field__label">{{ 'addBook.genre' | transloco }}</span>
-                <select [formField]="manualForm.genre">
-                  <option value="">{{ 'addBook.noGenre' | transloco }}</option>
-                  @for (genre of genreKeys; track genre) {
-                    <option [value]="genre">{{ 'genre.' + genre | transloco }}</option>
-                  }
-                  <option value="custom">{{ 'addBook.customGenre' | transloco }}</option>
-                </select>
-              </label>
-
-              @if (manualModel().genre === 'custom') {
-                <label class="field">
-                  <span class="field__label">{{ 'addBook.genreCustom' | transloco }}</span>
-                  <input type="text" [formField]="manualForm.genreCustom" />
-                </label>
-              }
-
-              <label class="field field--wide">
-                <span class="field__label">{{ 'addBook.location' | transloco }}</span>
-                <input type="text" [formField]="manualForm.location" />
-              </label>
-
-              <label class="field field--wide">
-                <span class="field__label">{{ 'addBook.synopsis' | transloco }}</span>
-                <textarea rows="4" [formField]="manualForm.synopsis"></textarea>
-              </label>
-            </div>
-
-            <fieldset class="field field--group">
-              <legend class="field__label">{{ 'addBook.destination' | transloco }}</legend>
-              <div class="segmented">
-                <label class="segmented__option">
-                  <input type="radio" value="owned" [formField]="manualForm.ownership" />
-                  <span>{{ 'addBook.toLibrary' | transloco }}</span>
-                </label>
-                <label class="segmented__option">
-                  <input type="radio" value="wishlist" [formField]="manualForm.ownership" />
-                  <span>{{ 'addBook.toWishlist' | transloco }}</span>
-                </label>
-              </div>
-            </fieldset>
-
-            @if (manualModel().ownership === 'owned') {
-              <fieldset class="field field--group">
-                <legend class="field__label">{{ 'addBook.status' | transloco }}</legend>
-                <div class="segmented">
-                  @for (status of statuses; track status) {
-                    <label class="segmented__option">
-                      <input
-                        type="radio"
-                        [value]="status"
-                        [formField]="manualForm.readingStatus"
-                      />
-                      <span>{{ 'status.' + status | transloco }}</span>
-                    </label>
-                  }
-                </div>
-              </fieldset>
-
-              <fieldset class="field field--group">
-                <legend class="field__label">{{ 'addBook.shelves' | transloco }}</legend>
-                <app-shelf-picker
-                  [shelves]="shelfOptions()"
-                  [selectedIds]="manualShelfIds()"
-                  (toggled)="toggleManualShelf($event)"
-                />
-              </fieldset>
-            }
-
-            <div class="cover-field">
-              <span class="field__label">{{ 'addBook.cover' | transloco }}</span>
-              @if (coverPreview(); as preview) {
-                <img
-                  class="cover-field__preview"
-                  [src]="preview"
-                  [alt]="'addBook.coverPreview' | transloco"
-                />
-                <button
-                  class="cover-field__remove link-button link-button--muted"
-                  type="button"
-                  (click)="clearCover()"
-                >
-                  {{ 'addBook.coverRemove' | transloco }}
-                </button>
-              }
+            <label class="field">
+              <span class="field__label">{{ 'addBook.isbnLabel' | transloco }}</span>
               <input
-                type="file"
-                accept="image/*"
-                [attr.aria-label]="'addBook.cover' | transloco"
-                (change)="onCoverSelected($event)"
+                type="text"
+                autocomplete="off"
+                [value]="scanIsbn()"
+                [placeholder]="'addBook.isbnPlaceholder' | transloco"
+                (input)="setScanIsbn($event)"
               />
-              <span class="field__hint">{{ 'addBook.coverHint' | transloco }}</span>
-              @if (coverLoading()) {
-                <span class="field__hint" role="status">{{
-                  'addBook.coverProcessing' | transloco
-                }}</span>
-              }
-              @if (coverError()) {
-                <span class="field__error" role="alert">{{
-                  'addBook.coverError' | transloco
-                }}</span>
-              }
+            </label>
+
+            @if (scanError()) {
+              <p class="field__error" role="alert">{{ 'addBook.invalidIsbn' | transloco }}</p>
+            }
+
+            <div class="actions">
+              <button class="button button--primary" type="button" (click)="submitScanIsbn()">
+                {{ 'addBook.searchIsbn' | transloco }}
+              </button>
+              <button class="button button--secondary" type="button" (click)="openManual('scan')">
+                {{ 'addBook.manual' | transloco }}
+              </button>
             </div>
+          </section>
+        }
 
-            @if (duplicateLabel(manualDuplicate()); as label) {
-              <p class="manual__notice">{{ label | transloco }}</p>
+        @case ('search') {
+          <section class="panel">
+            <label class="field">
+              <span class="field__label">{{ 'addBook.searchLabel' | transloco }}</span>
+              <input
+                #searchInput
+                type="search"
+                autocomplete="off"
+                [value]="searchQuery()"
+                [placeholder]="'addBook.searchPlaceholder' | transloco"
+                (input)="setSearchQuery($event)"
+              />
+            </label>
+
+            @if (!sourcesEnabled()) {
+              <div class="notice">
+                <p>{{ 'addBook.noSources' | transloco }}</p>
+                <p class="notice__text">{{ 'addBook.noSourcesAction' | transloco }}</p>
+                <div class="notice__actions">
+                  <a class="button button--secondary" routerLink="/settings">
+                    {{ 'addBook.openSettings' | transloco }}
+                  </a>
+                  <button class="button button--primary" type="button" (click)="openManual()">
+                    {{ 'addBook.manual' | transloco }}
+                  </button>
+                </div>
+              </div>
+            } @else {
+              @if (isSearching()) {
+                <p class="panel__status" role="status">{{ 'addBook.searching' | transloco }}</p>
+              } @else if (searchFailed()) {
+                <p class="panel__warning" role="status">
+                  {{ 'addBook.sourcesFailed' | transloco }}
+                </p>
+              }
+
+              @if (results().length > 0) {
+                <ul class="results" role="list">
+                  @for (result of results(); track result.key) {
+                    <li class="result">
+                      <app-cover class="result__cover" [book]="result.coverBook" />
+
+                      <div class="result__body">
+                        <h2 class="result__title" [id]="'result-title-' + result.key">
+                          {{ result.metadata.title }}
+                        </h2>
+                        @if (result.metadata.authors.length > 0) {
+                          <p class="result__authors">{{ result.metadata.authors.join(', ') }}</p>
+                        }
+
+                        @if (
+                          result.metadata.publisher ||
+                          result.metadata.publishedYear ||
+                          result.metadata.pages
+                        ) {
+                          <dl class="result__facts">
+                            @if (result.metadata.publisher; as publisher) {
+                              <div>
+                                <dt>{{ 'addBook.publisher' | transloco }}</dt>
+                                <dd>{{ publisher }}</dd>
+                              </div>
+                            }
+                            @if (result.metadata.publishedYear; as year) {
+                              <div>
+                                <dt>{{ 'addBook.year' | transloco }}</dt>
+                                <dd>{{ year }}</dd>
+                              </div>
+                            }
+                            @if (result.metadata.pages; as pages) {
+                              <div>
+                                <dt>{{ 'addBook.pages' | transloco }}</dt>
+                                <dd>{{ pages }}</dd>
+                              </div>
+                            }
+                          </dl>
+                        }
+
+                        @if (duplicateLabel(result.duplicates); as label) {
+                          <p class="result__duplicate">{{ label | transloco }}</p>
+                        }
+
+                        <button
+                          class="button button--primary result__add"
+                          type="button"
+                          [attr.aria-describedby]="'result-title-' + result.key"
+                          (click)="openReview(result.metadata)"
+                        >
+                          {{
+                            (duplicateLabel(result.duplicates)
+                              ? 'addBook.addAnotherCopy'
+                              : 'addBook.add'
+                            ) | transloco
+                          }}
+                        </button>
+                      </div>
+                    </li>
+                  }
+                </ul>
+              } @else if (noResults()) {
+                <div class="empty">
+                  <p>{{ 'addBook.noResults' | transloco }}</p>
+                  <p class="empty__text">{{ 'addBook.noResultsAction' | transloco }}</p>
+                  <button class="button button--secondary" type="button" (click)="openManual()">
+                    {{ 'addBook.manual' | transloco }}
+                  </button>
+                </div>
+              }
             }
+          </section>
+        }
 
-            @if (manualError()) {
-              <p class="field__error" role="alert">{{ 'addBook.error' | transloco }}</p>
-            }
-
-            <button class="button button--primary" type="submit" [disabled]="savingManual()">
-              {{ (savingManual() ? 'addBook.saving' : 'addBook.save') | transloco }}
-            </button>
-          </form>
-        </section>
+        @case ('manual') {
+          <section class="panel">
+            <app-book-form
+              [form]="manualForm"
+              [shelves]="shelfOptions()"
+              [shelfIds]="manualShelfIds()"
+              (shelfToggled)="toggleManualShelf($event)"
+              [coverPreview]="manualCover.preview()"
+              [coverLoading]="manualCover.loading()"
+              [coverError]="manualCover.error()"
+              (coverSelected)="onManualCoverSelected($event)"
+              (coverCleared)="clearManualCover()"
+              [noticeKey]="manualNotice()"
+              [error]="manualError()"
+              submitLabelKey="addBook.save"
+            />
+          </section>
+        }
       }
     }
   </div>

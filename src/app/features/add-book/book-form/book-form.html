@@ -1,0 +1,177 @@
+<form [formRoot]="form()" novalidate>
+  @if (noticeKey(); as notice) {
+    <p class="form-notice">{{ notice | transloco }}</p>
+  }
+
+  <div class="form-grid">
+    <label class="field field--wide">
+      <span class="field__label">{{ 'addBook.titleField' | transloco }}</span>
+      <input type="text" [formField]="form().title" />
+      @if (titleError(); as errorKey) {
+        <span class="field__error" role="alert">{{ errorKey | transloco }}</span>
+      }
+    </label>
+
+    <label class="field field--wide">
+      <span class="field__label">{{ 'addBook.authorsField' | transloco }}</span>
+      <textarea rows="2" [formField]="form().authors"></textarea>
+      <span class="field__hint">{{ 'addBook.authorsHint' | transloco }}</span>
+      @if (authorsError(); as errorKey) {
+        <span class="field__error" role="alert">{{ errorKey | transloco }}</span>
+      }
+    </label>
+
+    <label class="field">
+      <span class="field__label">{{ 'addBook.isbnField' | transloco }}</span>
+      <input type="text" autocomplete="off" [formField]="form().isbn" />
+      @if (isbnError(); as errorKey) {
+        <span class="field__error" role="alert">{{ errorKey | transloco }}</span>
+      }
+    </label>
+
+    <label class="field">
+      <span class="field__label">{{ 'addBook.publisher' | transloco }}</span>
+      <input type="text" [formField]="form().publisher" />
+    </label>
+
+    <label class="field">
+      <span class="field__label">{{ 'addBook.year' | transloco }}</span>
+      <input type="number" [formField]="form().publishedYear" />
+      @if (yearError(); as errorKey) {
+        <span class="field__error" role="alert">{{ errorKey | transloco }}</span>
+      }
+    </label>
+
+    <label class="field">
+      <span class="field__label">{{ 'addBook.pages' | transloco }}</span>
+      <input type="number" [formField]="form().pages" />
+      @if (pagesError(); as errorKey) {
+        <span class="field__error" role="alert">{{ errorKey | transloco }}</span>
+      }
+    </label>
+
+    <label class="field">
+      <span class="field__label">{{ 'addBook.bookLanguage' | transloco }}</span>
+      <select [formField]="form().language">
+        <option value="">{{ 'addBook.unspecified' | transloco }}</option>
+        <option value="es">{{ 'language.es' | transloco }}</option>
+        <option value="en">{{ 'language.en' | transloco }}</option>
+        @if (extraLanguage(); as code) {
+          <option [value]="code">{{ code }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="field">
+      <span class="field__label">{{ 'addBook.format' | transloco }}</span>
+      <select [formField]="form().format">
+        <option value="">{{ 'addBook.unspecified' | transloco }}</option>
+        @for (format of formats; track format) {
+          <option [value]="format">{{ 'format.' + format | transloco }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="field">
+      <span class="field__label">{{ 'addBook.genre' | transloco }}</span>
+      <select [formField]="form().genre">
+        <option value="">{{ 'addBook.noGenre' | transloco }}</option>
+        @for (genre of genreKeys; track genre) {
+          <option [value]="genre">{{ 'genre.' + genre | transloco }}</option>
+        }
+        <option value="custom">{{ 'addBook.customGenre' | transloco }}</option>
+      </select>
+    </label>
+
+    @if (isCustomGenre()) {
+      <label class="field">
+        <span class="field__label">{{ 'addBook.genreCustom' | transloco }}</span>
+        <input type="text" [formField]="form().genreCustom" />
+      </label>
+    }
+
+    <label class="field field--wide">
+      <span class="field__label">{{ 'addBook.location' | transloco }}</span>
+      <input type="text" [formField]="form().location" />
+    </label>
+
+    <label class="field field--wide">
+      <span class="field__label">{{ 'addBook.synopsis' | transloco }}</span>
+      <textarea rows="4" [formField]="form().synopsis"></textarea>
+    </label>
+  </div>
+
+  <fieldset class="field field--group">
+    <legend class="field__label">{{ 'addBook.destination' | transloco }}</legend>
+    <div class="segmented">
+      <label class="segmented__option">
+        <input type="radio" value="owned" [formField]="form().ownership" />
+        <span>{{ 'addBook.toLibrary' | transloco }}</span>
+      </label>
+      <label class="segmented__option">
+        <input type="radio" value="wishlist" [formField]="form().ownership" />
+        <span>{{ 'addBook.toWishlist' | transloco }}</span>
+      </label>
+    </div>
+  </fieldset>
+
+  @if (isOwned()) {
+    <fieldset class="field field--group">
+      <legend class="field__label">{{ 'addBook.status' | transloco }}</legend>
+      <div class="segmented">
+        @for (status of statuses; track status) {
+          <label class="segmented__option">
+            <input type="radio" [value]="status" [formField]="form().readingStatus" />
+            <span>{{ 'status.' + status | transloco }}</span>
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    <fieldset class="field field--group">
+      <legend class="field__label">{{ 'addBook.shelves' | transloco }}</legend>
+      <app-shelf-picker
+        [shelves]="shelves()"
+        [selectedIds]="shelfIds()"
+        (toggled)="shelfToggled.emit($event)"
+      />
+    </fieldset>
+  }
+
+  <div class="cover-field">
+    <label class="field__label" for="book-cover">{{ 'addBook.cover' | transloco }}</label>
+    @if (coverPreview(); as preview) {
+      @if (!coverFailed()) {
+        <img
+          class="cover-field__preview"
+          [src]="preview"
+          [alt]="'addBook.coverPreview' | transloco"
+          (error)="coverFailed.set(true)"
+        />
+      }
+      <button
+        class="cover-field__remove link-button link-button--muted"
+        type="button"
+        (click)="coverCleared.emit()"
+      >
+        {{ 'addBook.coverRemove' | transloco }}
+      </button>
+    }
+    <input id="book-cover" type="file" accept="image/*" (change)="onCoverSelected($event)" />
+    <span class="field__hint">{{ 'addBook.coverHint' | transloco }}</span>
+    @if (coverLoading()) {
+      <span class="field__hint" role="status">{{ 'addBook.coverProcessing' | transloco }}</span>
+    }
+    @if (coverError()) {
+      <span class="field__error" role="alert">{{ 'addBook.coverError' | transloco }}</span>
+    }
+  </div>
+
+  @if (error()) {
+    <p class="field__error" role="alert">{{ 'addBook.error' | transloco }}</p>
+  }
+
+  <button class="button button--primary" type="submit" [disabled]="submitting()">
+    {{ (submitting() ? 'addBook.saving' : submitLabelKey()) | transloco }}
+  </button>
+</form>

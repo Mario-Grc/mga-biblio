@@ -118,11 +118,12 @@ function parseOpenLibrarySearchDoc(value: unknown): BookMetadata | null {
     publishedYear: parsePublishedYear(asNumber(value['first_publish_year'])),
     pages: parsePages(asNumber(value['number_of_pages_median'])),
     language: normalizeLanguageCode(languages[0]),
-    coverUrl: isbn13
-      ? COVER_URL(isbn13)
-      : coverId
-        ? `https://covers.openlibrary.org/b/id/${coverId}-L.jpg`
-        : undefined,
+    coverUrl:
+      coverId && coverId > 0
+        ? `https://covers.openlibrary.org/b/id/${coverId}-L.jpg?default=false`
+        : isbn13
+          ? COVER_URL(isbn13)
+          : undefined,
     subjects,
   };
 }

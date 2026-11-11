@@ -9,9 +9,7 @@ import {
   type ReadingStatus,
   type ReviewReason,
 } from '../models';
-import { genreFromSubjects } from '../metadata/genres';
-import type { BookMetadata } from '../metadata/metadata';
-import { classifyLookup } from '../metadata/metadata';
+import type { BookDraft } from './book-draft';
 
 export interface NewBookInput {
   title: string;
@@ -40,25 +38,10 @@ export interface NewBookOptions {
   now?: Date;
 }
 
-export interface BookSelection {
-  ownership: Ownership;
-  readingStatus: ReadingStatus;
+export interface DraftBookOptions {
   shelfIds: readonly string[];
-}
-
-export interface ManualBookInput extends BookSelection {
-  title: string;
-  authors: string;
-  isbn: string;
-  publisher: string;
-  publishedYear: number | null;
-  pages: number | null;
-  language: string;
-  format: BookFormat | '';
-  genre: string;
-  genreCustom: string;
-  location: string;
-  synopsis: string;
+  source: BookSource;
+  review?: ReviewReason;
 }
 
 export function createBook(input: NewBookInput, options: NewBookOptions = {}): Book {
@@ -91,54 +74,28 @@ export function createBook(input: NewBookInput, options: NewBookOptions = {}): B
   };
 }
 
-export function newBookFromMetadata(
-  metadata: BookMetadata,
-  selection: BookSelection,
-): NewBookInput {
-  const genre = genreFromSubjects(metadata.subjects ?? []);
+export function newBookFromDraft(draft: BookDraft, options: DraftBookOptions): NewBookInput {
+  const isbn = parseIsbn(draft.isbn);
 
   return {
-    title: metadata.title,
-    authors: metadata.authors,
-    isbn13: metadata.isbn13,
-    isbn10: metadata.isbn10,
-    publisher: metadata.publisher,
-    publishedYear: metadata.publishedYear,
-    pages: metadata.pages,
-    language: metadata.language,
-    synopsis: metadata.synopsis,
-    cover: metadata.coverUrl ? { kind: 'remote', url: metadata.coverUrl } : { kind: 'none' },
-    genre: genre ? { kind: 'key', key: genre } : undefined,
-    ownership: selection.ownership,
-    readingStatus: selection.ownership === 'owned' ? selection.readingStatus : 'pending',
-    shelfIds: selection.ownership === 'owned' ? selection.shelfIds : [],
-    review: classifyLookup(metadata) === 'incomplete' ? 'incomplete' : undefined,
-    source: 'search',
-  };
-}
-
-export function newBookFromManual(input: ManualBookInput): NewBookInput {
-  const isbn = parseIsbn(input.isbn);
-  const genre = manualGenre(input.genre, input.genreCustom);
-
-  return {
-    title: input.title,
-    authors: parseAuthors(input.authors),
+    title: draft.title,
+    authors: parseAuthors(draft.authors),
     isbn13: isbn.isbn13,
     isbn10: isbn.isbn10,
-    publisher: input.publisher,
-    publishedYear: input.publishedYear ?? undefined,
-    pages: input.pages ?? undefined,
-    language: input.language || undefined,
-    format: input.format || undefined,
-    genre,
-    synopsis: input.synopsis,
-    cover: { kind: 'none' },
-    ownership: input.ownership,
-    readingStatus: input.ownership === 'owned' ? input.readingStatus : 'pending',
-    shelfIds: input.ownership === 'owned' ? input.shelfIds : [],
-    location: input.location,
-    source: 'manual',
+    publisher: draft.publisher,
+    publishedYear: draft.publishedYear ?? undefined,
+    pages: draft.pages ?? undefined,
+    language: draft.language || undefined,
+    format: draft.format || undefined,
+    genre: manualGenre(draft.genre, draft.genreCustom),
+    synopsis: draft.synopsis,
+    cover: draft.cover,
+    ownership: draft.ownership,
+    readingStatus: draft.ownership === 'owned' ? draft.readingStatus : 'pending',
+    shelfIds: draft.ownership === 'owned' ? options.shelfIds : [],
+    location: draft.location,
+    review: options.review,
+    source: options.source,
   };
 }
 

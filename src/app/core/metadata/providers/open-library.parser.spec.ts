@@ -88,6 +88,19 @@ describe('Open Library parser', () => {
       language: 'es',
       publisher: 'Sudamericana',
     });
+    expect(results[0].coverUrl).toBe(
+      'https://covers.openlibrary.org/b/id/12345-L.jpg?default=false',
+    );
     expect(results[1].title).toBe('Sin datos');
+  });
+
+  it('falls back to the ISBN cover when a search result has no cover id', () => {
+    const results = parseOpenLibrarySearch({
+      docs: [{ title: 'Cien años de soledad', isbn: ['9788497592208'], cover_i: 0 }],
+    });
+
+    expect(results[0].coverUrl).toBe(
+      'https://covers.openlibrary.org/b/isbn/9788497592208-L.jpg?default=false',
+    );
   });
 });

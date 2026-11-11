@@ -1,63 +1,42 @@
 import {
   afterNextRender,
+  afterRenderEffect,
   Component,
   computed,
   debounced,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   resource,
   signal,
   viewChild,
+  type WritableSignal,
 } from '@angular/core';
-import {
-  FormField,
-  form,
-  FormRoot,
-  min,
-  required,
-  validate,
-  type ReadonlyFieldState,
-} from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { CoverImageService } from '../../core/covers/cover-image.service';
 import { CoverService } from '../../core/covers/cover.service';
 import { isValidIsbn, normalizeIsbn } from '../../core/isbn/isbn';
 import {
-  createBook,
-  newBookFromManual,
-  newBookFromMetadata,
-  parseIsbn,
-} from '../../core/library/book-factory';
-import { BOOK_FORMATS, findBooksByIsbn } from '../../core/library/book-query';
-import { GENRE_KEYS } from '../../core/metadata/genres';
-import type { Book, BookFormat, Ownership, ReadingStatus } from '../../core/models';
+  bookDraftFromMetadata,
+  emptyBookDraft,
+  isBookDraftComplete,
+  type BookDraft,
+} from '../../core/library/book-draft';
+import { createBook, newBookFromDraft, parseIsbn } from '../../core/library/book-factory';
+import { findBooksByIsbn } from '../../core/library/book-query';
+import type { Book, BookSource, CoverRef } from '../../core/models';
 import type { BookMetadata } from '../../core/metadata/metadata';
 import { MetadataService } from '../../core/metadata/metadata.service';
 import { LibraryRepository } from '../../core/repositories/library.repository';
+import { BookForm, createBookForm } from './book-form/book-form';
 import { Cover, type CoverSubject } from '../../shared/cover/cover';
 import { Icon } from '../../shared/icon/icon';
-import { ShelfPicker, type ShelfToggle } from './shelf-picker/shelf-picker';
+import type { ShelfToggle } from './shelf-picker/shelf-picker';
 
 type AddTab = 'scan' | 'search' | 'manual';
-
-interface ManualBookModel {
-  title: string;
-  authors: string;
-  isbn: string;
-  publisher: string;
-  publishedYear: number | null;
-  pages: number | null;
-  language: string;
-  format: BookFormat | '';
-  genre: string;
-  genreCustom: string;
-  location: string;
-  synopsis: string;
-  ownership: Ownership;
-  readingStatus: ReadingStatus;
-}
+type FocusTarget = 'review' | 'search' | 'added';
 
 interface SearchResultView {
   key: string;
@@ -66,10 +45,16 @@ interface SearchResultView {
   duplicates: Book[];
 }
 
-const READING_STATUSES: readonly ReadingStatus[] = ['pending', 'reading', 'read', 'abandoned'];
+interface PersistOptions {
+  shelfIds: readonly string[];
+  source: BookSource;
+  review?: 'incomplete';
+  coverBlob: Blob | null;
+  coverOriginal?: CoverRef;
+}
 
 @Component({
-  imports: [Cover, FormField, FormRoot, Icon, RouterLink, ShelfPicker, TranslocoPipe],
+  imports: [BookForm, Cover, Icon, RouterLink, TranslocoPipe],
   selector: 'app-add-book',
   styleUrl: './add-book.scss',
   templateUrl: './add-book.html',
@@ -78,10 +63,14 @@ export class AddBook {
   private readonly repository = inject(LibraryRepository);
   private readonly metadata = inject(MetadataService);
   private readonly router = inject(Router);
-  private readonly transloco = inject(TranslocoService);
   private readonly covers = inject(CoverService);
   private readonly image = inject(CoverImageService);
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly panelRef = viewChild<ElementRef<HTMLElement>>('panel');
+  private readonly reviewTitleRef = viewChild<ElementRef<HTMLElement>>('reviewTitle');
+  private readonly searchInputRef = viewChild<ElementRef<HTMLInputElement>>('searchInput');
+  private readonly addedNoticeRef = viewChild<ElementRef<HTMLElement>>('addedNotice');
+  private readonly focusTarget = signal<FocusTarget | null>(null);
 
   readonly tab = signal<AddTab>('search');
   readonly shelfOptions = this.repository.shelves;
@@ -118,76 +107,31 @@ export class AddBook {
   );
 
   readonly selectedResult = signal<BookMetadata | null>(null);
-  readonly selectedCoverBook = computed(() => {
-    const metadata = this.selectedResult();
-    return metadata ? this.previewOf(metadata) : null;
-  });
-  readonly selectedDuplicates = computed(() => {
-    const isbn = this.selectedResult()?.isbn13;
-    return isbn ? findBooksByIsbn(this.repository.books(), isbn) : [];
-  });
-  readonly addOwnership = signal<Ownership>('owned');
-  readonly addStatus = signal<ReadingStatus>('pending');
-  readonly addShelfIds = signal<readonly string[]>([]);
-  readonly adding = signal(false);
-  readonly addError = signal(false);
+  readonly reviewing = computed(() => this.selectedResult() !== null);
+  readonly reviewModel = signal<BookDraft>(emptyBookDraft());
+  readonly reviewForm = createBookForm(this.reviewModel, () => this.saveReview());
+  readonly reviewShelfIds = signal<readonly string[]>([]);
+  readonly reviewCover = new CoverSlot();
+  readonly reviewError = signal(false);
+  readonly reviewDuplicates = computed(() => this.duplicatesFor(this.reviewModel().isbn));
+  readonly reviewNotice = computed(() => this.duplicateLabel(this.reviewDuplicates()));
+  readonly reviewSubmitLabel = computed(() =>
+    this.reviewNotice() ? 'addBook.addAnotherCopy' : 'addBook.add',
+  );
+  readonly reviewSubmitting = computed(() => this.reviewForm().submitting());
+  private reviewOriginalCover: CoverRef = { kind: 'none' };
+  private reviewCoverTask: Promise<void> | null = null;
+  private savingReview = false;
 
-  readonly manualModel = signal<ManualBookModel>(emptyManualModel());
-  readonly manualForm = form(
-    this.manualModel,
-    (path) => {
-      required(path.title);
-      required(path.authors);
-      min(path.publishedYear, 1);
-      min(path.pages, 1);
-      validate(path.authors, ({ value }) => (value().trim() ? undefined : { kind: 'required' }));
-      validate(path.isbn, ({ value }) => {
-        const isbn = value().trim();
-        return isbn && !isValidIsbn(isbn) ? { kind: 'isbn' } : undefined;
-      });
-    },
-    {
-      submission: {
-        action: async () => {
-          await this.saveManualBook();
-          return undefined;
-        },
-        onInvalid: () => {
-          this.manualForm().markAsTouched();
-        },
-      },
-    },
-  );
-  readonly titleError = computed(() =>
-    this.manualForm.title().touched() ? this.fieldError(this.manualForm.title()) : null,
-  );
-  readonly authorsError = computed(() =>
-    this.manualForm.authors().touched() ? this.fieldError(this.manualForm.authors()) : null,
-  );
-  readonly isbnError = computed(() =>
-    this.manualForm.isbn().touched() ? this.fieldError(this.manualForm.isbn()) : null,
-  );
-  readonly yearError = computed(() =>
-    this.manualForm.publishedYear().touched()
-      ? this.fieldError(this.manualForm.publishedYear())
-      : null,
-  );
-  readonly pagesError = computed(() =>
-    this.manualForm.pages().touched() ? this.fieldError(this.manualForm.pages()) : null,
-  );
+  readonly manualModel = signal<BookDraft>(emptyBookDraft());
+  readonly manualForm = createBookForm(this.manualModel, () => this.saveManual());
   readonly manualShelfIds = signal<readonly string[]>([]);
-  readonly manualDuplicate = computed(() => {
-    const isbn = parseIsbn(this.manualModel().isbn).isbn13;
-    return isbn ? findBooksByIsbn(this.repository.books(), isbn) : [];
-  });
-  readonly savingManual = signal(false);
+  readonly manualCover = new CoverSlot();
   readonly manualError = signal(false);
-
-  readonly coverPreview = signal<string | null>(null);
-  readonly coverLoading = signal(false);
-  readonly coverError = signal(false);
-  private readonly coverBlob = signal<Blob | null>(null);
-  private coverPreviewUrl: string | null = null;
+  readonly manualDuplicates = computed(() => this.duplicatesFor(this.manualModel().isbn));
+  readonly manualNotice = computed(() => this.duplicateLabel(this.manualDuplicates()));
+  private manualCoverTask: Promise<void> | null = null;
+  private savingManual = false;
 
   readonly added = signal<Book | null>(null);
   readonly addedQuery = computed(() => {
@@ -195,15 +139,32 @@ export class AddBook {
     return book ? { q: book.isbn13 ?? book.title } : {};
   });
 
-  readonly genreKeys = GENRE_KEYS;
-  readonly formats = BOOK_FORMATS;
-  readonly statuses = READING_STATUSES;
-
   constructor() {
     inject(DestroyRef).onDestroy(() => {
-      if (this.coverPreviewUrl) {
-        URL.revokeObjectURL(this.coverPreviewUrl);
+      this.manualCover.dispose();
+      this.reviewCover.dispose();
+    });
+
+    effect(() => {
+      this.reviewing();
+      const panel = this.panelRef()?.nativeElement;
+
+      if (panel) {
+        panel.scrollTop = 0;
       }
+    });
+
+    afterRenderEffect({
+      write: () => {
+        const target = this.focusTarget();
+
+        if (!target) {
+          return;
+        }
+
+        this.focusTarget.set(null);
+        this.focusElement(target);
+      },
     });
 
     afterNextRender(() => {
@@ -223,7 +184,6 @@ export class AddBook {
 
   selectTab(tab: AddTab): void {
     this.tab.set(tab);
-    this.addError.set(false);
     this.scanError.set(false);
   }
 
@@ -278,129 +238,80 @@ export class AddBook {
     this.selectedResult.set(null);
   }
 
-  selectResult(metadata: BookMetadata): void {
+  openReview(metadata: BookMetadata): void {
+    const draft = bookDraftFromMetadata(metadata);
+
+    this.added.set(null);
     this.selectedResult.set(metadata);
-    this.addError.set(false);
+    this.reviewModel.set(draft);
+    this.reviewForm().reset();
+    this.reviewShelfIds.set([]);
+    this.reviewOriginalCover = draft.cover;
+    this.reviewCoverTask = null;
+    this.reviewCover.setRemote(draft.cover.kind === 'remote' ? draft.cover.url : null);
+    this.reviewError.set(false);
+    this.focusTarget.set('review');
   }
 
-  cancelSelection(): void {
+  backToResults(): void {
     this.selectedResult.set(null);
+    this.reviewModel.set(emptyBookDraft());
+    this.reviewForm().reset();
+    this.reviewShelfIds.set([]);
+    this.reviewCoverTask = null;
+    this.reviewCover.clear();
+    this.reviewOriginalCover = { kind: 'none' };
+    this.reviewError.set(false);
+    this.focusTarget.set('search');
   }
 
-  toggleAddShelf({ id, checked }: ShelfToggle): void {
-    this.addShelfIds.update((ids) => toggleValue(ids, id, checked));
-  }
-
-  setAddOwnership(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-
-    if (value === 'owned' || value === 'wishlist') {
-      this.addOwnership.set(value);
-    }
-  }
-
-  setAddStatus(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value as ReadingStatus;
-
-    if (READING_STATUSES.includes(value)) {
-      this.addStatus.set(value);
-    }
+  toggleReviewShelf({ id, checked }: ShelfToggle): void {
+    this.reviewShelfIds.update((ids) => toggleValue(ids, id, checked));
   }
 
   toggleManualShelf({ id, checked }: ShelfToggle): void {
     this.manualShelfIds.update((ids) => toggleValue(ids, id, checked));
   }
 
-  async addSelected(): Promise<void> {
-    const metadata = this.selectedResult();
+  onReviewCoverSelected(file: File): void {
+    this.reviewCoverTask = this.prepareCover(file, this.reviewCover, this.reviewModel);
+  }
 
-    if (!metadata || this.adding()) {
-      return;
-    }
+  clearReviewCover(): void {
+    this.reviewCoverTask = null;
+    this.reviewCover.clear();
+    this.reviewOriginalCover = { kind: 'none' };
+    this.reviewModel.update((draft) => ({ ...draft, cover: { kind: 'none' } }));
+  }
 
-    this.adding.set(true);
-    this.addError.set(false);
+  onManualCoverSelected(file: File): void {
+    this.manualCoverTask = this.prepareCover(file, this.manualCover, this.manualModel);
+  }
 
-    try {
-      const book = createBook(
-        newBookFromMetadata(metadata, {
-          ownership: this.addOwnership(),
-          readingStatus: this.addStatus(),
-          shelfIds: this.addShelfIds(),
-        }),
-      );
-      await this.repository.createBook(book);
-      this.selectedResult.set(null);
-      this.added.set(book);
-    } catch {
-      this.addError.set(true);
-    } finally {
-      this.adding.set(false);
-    }
+  clearManualCover(): void {
+    this.manualCoverTask = null;
+    this.manualCover.clear();
+    this.manualModel.update((draft) => ({ ...draft, cover: { kind: 'none' } }));
   }
 
   openManual(source: 'scan' | 'search' = 'search'): void {
     const value = source === 'scan' ? this.scanIsbn() : this.searchQuery();
     const isbn = normalizeIsbn(value);
-    const prefill: Partial<ManualBookModel> = isValidIsbn(isbn)
+    const prefill: Partial<BookDraft> = isValidIsbn(isbn)
       ? { isbn }
       : value.trim()
         ? { title: value.trim() }
         : {};
 
+    this.added.set(null);
     this.manualModel.update((model) => ({ ...model, ...prefill }));
     this.tab.set('manual');
-    this.addError.set(false);
-  }
-
-  async onCoverSelected(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-
-    if (!file) {
-      return;
-    }
-
-    this.coverLoading.set(true);
-    this.coverError.set(false);
-
-    try {
-      this.setCover(await this.image.prepareCover(file));
-    } catch {
-      this.coverError.set(true);
-    } finally {
-      this.coverLoading.set(false);
-      input.value = '';
-    }
-  }
-
-  clearCover(): void {
-    this.setCover(null);
   }
 
   continueAdding(): void {
     this.added.set(null);
-    this.addError.set(false);
-  }
-
-  fieldError(state: ReadonlyFieldState<unknown>): string | null {
-    const error = state.errors()[0];
-
-    if (!error) {
-      return null;
-    }
-
-    switch (error.kind) {
-      case 'required':
-        return 'addBook.errors.required';
-      case 'isbn':
-        return 'addBook.errors.isbn';
-      case 'min':
-      case 'max':
-        return 'addBook.errors.number';
-      default:
-        return 'addBook.errors.invalid';
-    }
+    this.manualError.set(false);
+    this.reviewError.set(false);
   }
 
   duplicateLabel(duplicates: readonly Book[]): string | null {
@@ -411,57 +322,139 @@ export class AddBook {
     return duplicates.length > 0 ? 'addBook.alreadyWishlist' : null;
   }
 
-  genreLabel(key: string): string {
-    return this.transloco.translate(`genre.${key}`);
-  }
-
-  private async saveManualBook(): Promise<void> {
-    if (this.savingManual()) {
+  private async saveReview(): Promise<void> {
+    if (this.savingReview) {
       return;
     }
 
-    this.savingManual.set(true);
-    this.manualError.set(false);
+    this.savingReview = true;
+    this.reviewError.set(false);
 
     try {
-      const book = createBook(
-        newBookFromManual({
-          ...this.manualModel(),
-          shelfIds: this.manualShelfIds(),
-        }),
-      );
-      await this.repository.createBook(book);
-      const cover = this.coverBlob();
+      await this.reviewCoverTask;
 
-      if (cover) {
-        await this.repository.saveCover(book.id, cover);
-        await this.repository.patchBook(book.id, {
-          cover: { kind: 'custom' },
-          coverOriginal: { kind: 'none' },
-        });
-        this.covers.invalidate(book.id);
-      }
+      const book = await this.persistDraft(this.reviewModel(), {
+        shelfIds: this.reviewShelfIds(),
+        source: 'search',
+        review: isBookDraftComplete(this.reviewModel()) ? undefined : 'incomplete',
+        coverBlob: this.reviewCover.blob(),
+        coverOriginal: this.reviewOriginalCover,
+      });
 
       this.added.set(book);
-      this.manualModel.set(emptyManualModel());
-      this.manualShelfIds.set([]);
-      this.clearCover();
+      this.backToResults();
+      this.focusTarget.set('added');
     } catch {
-      this.manualError.set(true);
+      this.reviewError.set(true);
     } finally {
-      this.savingManual.set(false);
+      this.savingReview = false;
     }
   }
 
-  private setCover(blob: Blob | null): void {
-    if (this.coverPreviewUrl) {
-      URL.revokeObjectURL(this.coverPreviewUrl);
-      this.coverPreviewUrl = null;
+  private async saveManual(): Promise<void> {
+    if (this.savingManual) {
+      return;
     }
 
-    this.coverBlob.set(blob);
-    this.coverPreview.set(blob ? URL.createObjectURL(blob) : null);
-    this.coverPreviewUrl = this.coverPreview();
+    this.savingManual = true;
+    this.manualError.set(false);
+
+    try {
+      await this.manualCoverTask;
+
+      const book = await this.persistDraft(this.manualModel(), {
+        shelfIds: this.manualShelfIds(),
+        source: 'manual',
+        coverBlob: this.manualCover.blob(),
+        coverOriginal: { kind: 'none' },
+      });
+
+      this.added.set(book);
+      this.resetManual();
+    } catch {
+      this.manualError.set(true);
+    } finally {
+      this.savingManual = false;
+    }
+  }
+
+  private async persistDraft(draft: BookDraft, options: PersistOptions): Promise<Book> {
+    const book = createBook(
+      newBookFromDraft(draft, {
+        shelfIds: options.shelfIds,
+        source: options.source,
+        review: options.review,
+      }),
+    );
+    await this.repository.createBook(book);
+
+    if (!options.coverBlob) {
+      return book;
+    }
+
+    try {
+      await this.repository.saveCover(book.id, options.coverBlob);
+      await this.repository.patchBook(book.id, {
+        cover: { kind: 'custom' },
+        coverOriginal: options.coverOriginal ?? { kind: 'none' },
+      });
+    } catch (error) {
+      await this.repository.deleteBook(book.id).catch(() => undefined);
+      throw error;
+    }
+
+    this.covers.invalidate(book.id);
+    return this.repository.books().find((item) => item.id === book.id) ?? book;
+  }
+
+  private resetManual(): void {
+    this.manualModel.set(emptyBookDraft());
+    this.manualForm().reset();
+    this.manualShelfIds.set([]);
+    this.manualCoverTask = null;
+    this.manualCover.clear();
+  }
+
+  private async prepareCover(
+    file: File,
+    slot: CoverSlot,
+    model: WritableSignal<BookDraft>,
+  ): Promise<void> {
+    const token = slot.begin();
+
+    try {
+      const blob = await this.image.prepareCover(file);
+
+      if (!slot.isCurrent(token)) {
+        return;
+      }
+
+      slot.setBlob(blob);
+      model.update((draft) => ({ ...draft, cover: { kind: 'custom' } }));
+    } catch {
+      slot.fail(token);
+    } finally {
+      slot.settle(token);
+    }
+  }
+
+  private focusElement(target: FocusTarget): void {
+    switch (target) {
+      case 'review':
+        this.reviewTitleRef()?.nativeElement.focus();
+        break;
+      case 'search':
+        this.searchInputRef()?.nativeElement.focus();
+        break;
+      case 'added':
+        this.addedNoticeRef()?.nativeElement.focus();
+        break;
+    }
+  }
+
+  private duplicatesFor(value: string): Book[] {
+    const isbn = parseIsbn(value).isbn13;
+    return isbn ? findBooksByIsbn(this.repository.books(), isbn) : [];
   }
 
   private previewOf(metadata: BookMetadata): CoverSubject {
@@ -474,23 +467,75 @@ export class AddBook {
   }
 }
 
-function emptyManualModel(): ManualBookModel {
-  return {
-    title: '',
-    authors: '',
-    isbn: '',
-    publisher: '',
-    publishedYear: null,
-    pages: null,
-    language: '',
-    format: '',
-    genre: '',
-    genreCustom: '',
-    location: '',
-    synopsis: '',
-    ownership: 'owned',
-    readingStatus: 'pending',
-  };
+class CoverSlot {
+  readonly preview = signal<string | null>(null);
+  readonly blob = signal<Blob | null>(null);
+  readonly loading = signal(false);
+  readonly error = signal(false);
+  private previewUrl: string | null = null;
+  private generation = 0;
+
+  begin(): number {
+    this.generation += 1;
+    this.loading.set(true);
+    this.error.set(false);
+    return this.generation;
+  }
+
+  isCurrent(token: number): boolean {
+    return token === this.generation;
+  }
+
+  fail(token: number): void {
+    if (this.isCurrent(token)) {
+      this.error.set(true);
+    }
+  }
+
+  settle(token: number): void {
+    if (this.isCurrent(token)) {
+      this.loading.set(false);
+    }
+  }
+
+  setBlob(blob: Blob): void {
+    this.release();
+    this.blob.set(blob);
+    this.previewUrl = URL.createObjectURL(blob);
+    this.preview.set(this.previewUrl);
+  }
+
+  setRemote(url: string | null): void {
+    this.invalidate();
+    this.release();
+    this.blob.set(null);
+    this.preview.set(url);
+  }
+
+  clear(): void {
+    this.invalidate();
+    this.release();
+    this.blob.set(null);
+    this.preview.set(null);
+  }
+
+  dispose(): void {
+    this.invalidate();
+    this.release();
+  }
+
+  private invalidate(): void {
+    this.generation += 1;
+    this.loading.set(false);
+    this.error.set(false);
+  }
+
+  private release(): void {
+    if (this.previewUrl) {
+      URL.revokeObjectURL(this.previewUrl);
+      this.previewUrl = null;
+    }
+  }
 }
 
 function toggleValue(ids: readonly string[], value: string, checked: boolean): string[] {

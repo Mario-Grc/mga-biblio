@@ -157,7 +157,6 @@
   },
   "addBook": {
     "title": "Añadir libro",
-    "description": "Escanea el ISBN, busca en las fuentes o escribe los datos a mano.",
     "close": "Cerrar",
     "added": "Libro añadido: {{ title }}",
     "viewLibrary": "Ver en la biblioteca",
@@ -189,7 +188,8 @@
     "add": "Añadir",
     "noResults": "No aparece en las fuentes activas.",
     "noResultsAction": "Prueba con otro título o añádelo a mano.",
-    "cancel": "Cancelar",
+    "reviewTitle": "Revisar libro",
+    "backToResults": "Volver a resultados",
     "destination": "Dónde añadirlo",
     "toLibrary": "A la biblioteca",
     "toWishlist": "A la lista de deseos",
