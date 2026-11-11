@@ -62,90 +62,95 @@
         </label>
 
         <details #filtersPanel class="filters">
-          <summary class="filters__summary">
-            {{ 'library.filters' | transloco }}
-            @if (activeFilterCount() > 0) {
-              <span class="filters__count">({{ activeFilterCount() }})</span>
-            }
-          </summary>
+            <summary class="filters__summary">
+              {{ 'library.filters' | transloco }}
+              @if (activeFilterCount() > 0) {
+                <span class="filters__count">({{ activeFilterCount() }})</span>
+              }
+            </summary>
 
-          <div class="filters__panel">
-            <div class="filters__head">
-              <h2>{{ 'library.filters' | transloco }}</h2>
-              <button class="filters__close" type="button" (click)="closeFilters(filtersPanel)">
-                {{ 'library.close' | transloco }}
+            <div class="filters__panel">
+              <div class="filters__head">
+                <h2>{{ 'library.filters' | transloco }}</h2>
+                <button
+                  class="button button--secondary filters__close"
+                  type="button"
+                  [attr.aria-label]="'library.close' | transloco"
+                  (click)="closeFilters(filtersPanel)"
+                >
+                  <app-icon name="x" />
+                </button>
+              </div>
+
+              <label class="library__sort">
+                <span class="library__sort-label">{{ 'library.sort' | transloco }}</span>
+                <select [value]="sort()" (change)="setSort($event)">
+                  @for (option of sortOptions; track option.value) {
+                    <option [value]="option.value" [selected]="option.value === sort()">
+                      {{ option.labelKey | transloco }}
+                    </option>
+                  }
+                </select>
+              </label>
+
+              @if (genreOptions().length > 0) {
+                <fieldset class="filters__group">
+                  <legend>{{ 'library.genre' | transloco }}</legend>
+                  @for (option of genreOptions(); track option.value) {
+                    <label class="filters__option">
+                      <input
+                        type="checkbox"
+                        [checked]="genres().includes(option.value)"
+                        (change)="toggleGenre(option.value, $event)"
+                      />
+                      <span>{{ option.label }}</span>
+                    </label>
+                  }
+                </fieldset>
+              }
+
+              @if (formatOptions().length > 0) {
+                <fieldset class="filters__group">
+                  <legend>{{ 'library.format' | transloco }}</legend>
+                  @for (format of formatOptions(); track format) {
+                    <label class="filters__option">
+                      <input
+                        type="checkbox"
+                        [checked]="formats().includes(format)"
+                        (change)="toggleFormat(format, $event)"
+                      />
+                      <span>{{ 'format.' + format | transloco }}</span>
+                    </label>
+                  }
+                </fieldset>
+              }
+
+              @if (languageOptions().length > 0) {
+                <fieldset class="filters__group">
+                  <legend>{{ 'library.bookLanguage' | transloco }}</legend>
+                  @for (option of languageOptions(); track option.value) {
+                    <label class="filters__option">
+                      <input
+                        type="checkbox"
+                        [checked]="languages().includes(option.value)"
+                        (change)="toggleLanguage(option.value, $event)"
+                      />
+                      <span>{{ option.label }}</span>
+                    </label>
+                  }
+                </fieldset>
+              }
+
+              <button
+                class="filters__clear"
+                type="button"
+                [disabled]="activeFilterCount() === 0"
+                (click)="clearFilters()"
+              >
+                {{ 'library.clearFilters' | transloco }}
               </button>
             </div>
-
-            @if (genreOptions().length > 0) {
-              <fieldset class="filters__group">
-                <legend>{{ 'library.genre' | transloco }}</legend>
-                @for (option of genreOptions(); track option.value) {
-                  <label class="filters__option">
-                    <input
-                      type="checkbox"
-                      [checked]="genres().includes(option.value)"
-                      (change)="toggleGenre(option.value, $event)"
-                    />
-                    <span>{{ option.label }}</span>
-                  </label>
-                }
-              </fieldset>
-            }
-
-            @if (formatOptions().length > 0) {
-              <fieldset class="filters__group">
-                <legend>{{ 'library.format' | transloco }}</legend>
-                @for (format of formatOptions(); track format) {
-                  <label class="filters__option">
-                    <input
-                      type="checkbox"
-                      [checked]="formats().includes(format)"
-                      (change)="toggleFormat(format, $event)"
-                    />
-                    <span>{{ 'format.' + format | transloco }}</span>
-                  </label>
-                }
-              </fieldset>
-            }
-
-            @if (languageOptions().length > 0) {
-              <fieldset class="filters__group">
-                <legend>{{ 'library.bookLanguage' | transloco }}</legend>
-                @for (option of languageOptions(); track option.value) {
-                  <label class="filters__option">
-                    <input
-                      type="checkbox"
-                      [checked]="languages().includes(option.value)"
-                      (change)="toggleLanguage(option.value, $event)"
-                    />
-                    <span>{{ option.label }}</span>
-                  </label>
-                }
-              </fieldset>
-            }
-
-            <button
-              class="filters__clear"
-              type="button"
-              [disabled]="activeFilterCount() === 0"
-              (click)="clearFilters()"
-            >
-              {{ 'library.clearFilters' | transloco }}
-            </button>
-          </div>
         </details>
-
-        <label class="library__sort">
-          <span class="visually-hidden">{{ 'library.sort' | transloco }}</span>
-          <select [value]="sort()" (change)="setSort($event)">
-            @for (option of sortOptions; track option.value) {
-              <option [value]="option.value" [selected]="option.value === sort()">
-                {{ option.labelKey | transloco }}
-              </option>
-            }
-          </select>
-        </label>
       </div>
 
       <div class="status-tabs" role="group" [attr.aria-label]="'library.statusFilter' | transloco">
