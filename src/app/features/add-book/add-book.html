@@ -215,10 +215,6 @@
                           </dl>
                         }
 
-                        @if (duplicateLabel(result.duplicates); as label) {
-                          <p class="result__duplicate">{{ label | transloco }}</p>
-                        }
-
                         <button
                           class="button button--primary result__add"
                           type="button"
@@ -227,11 +223,16 @@
                         >
                           {{
                             (duplicateLabel(result.duplicates)
-                              ? 'addBook.addAnotherCopy'
-                              : 'addBook.add'
-                            ) | transloco
+                            ? 'addBook.addAnotherCopy'
+                            : 'addBook.add'
+                          ) | transloco
                           }}
                         </button>
+
+                        @if (duplicateLabel(result.duplicates); as label) {
+                          <p class="result__duplicate">{{ label | transloco }}</p>
+                        }
+
                       </div>
                     </li>
                   }

@@ -68,8 +68,7 @@
   },
   "welcome": {
     "title": "Your personal library",
-    "description": "Gather your books, organize shelves and keep track of what you are reading.",
-    "localNotice": "Your books are stored only in this browser. They are not shared between browsers or between the installed app and the browser.",
+    "description": "Gather your books, organize shelves and keep track of what you are reading. Without an account, your data stays in your browser.",
     "exportNotice": "You can export and import them whenever you want.",
     "actionsTitle": "Get started",
     "try": "Try without an account",

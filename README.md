@@ -1,59 +1,56 @@
-# mga-biblio
+# mgaBiblio
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.6.
+A personal library PWA. Scan a book's ISBN, fill in its details, and organize your shelves, reading progress, loans and stats. It works without an account, your data stays in the browser, and the interface is available in Spanish and English.
 
-## Development server
+The project is still in development.
 
-To start a local development server, run:
+## Current state
+
+The app works in local mode without an account.
+
+- Welcome screen where you choose the language and start with a sample library or an empty one.
+- Library with grid view, search, status tabs, filters, sorting and shelf view.
+- Add books by ISBN or title, edit the fetched data before saving, or enter a book manually with your own cover.
+- Duplicate warnings and books marked as incomplete when some data is missing.
+- Metadata from Open Library and Google Books. You can enable or disable each source in Settings.
+- Shelves.
+- Light and dark theme.
+- Text size setting.
+- Data saved in IndexedDB, so it survives a reload.
+
+## Planned features
+
+- Barcode scanner for ISBNs, with a manual field as fallback.
+- Book detail page and shelf management.
+- Wishlist.
+- Loans with return dates and overdue highlighting.
+- Export and import of the library in JSON and CSV.
+- Reading statistics.
+- Optional account with Google or email and password, cloud sync, and migration from local mode.
+- Installable PWA that works offline.
+
+## Stack
+
+The app is built with Angular 22 and TypeScript 6, using standalone components, signals, zoneless change detection and Signal Forms.
+
+Translations use Transloco. Local data lives in IndexedDB through Dexie. Firebase and Firestore are planned for the account mode but are not integrated yet.
+
+Tests use Vitest and formatting uses Prettier.
+
+All data access goes through a `LibraryRepository` interface, so local mode and account mode can be swapped without changing the components.
+
+## Running the project
+
+You need Node.js 26 or newer (tested with 26.13) and npm.
 
 ```bash
+npm install
 ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
 ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
 ng test
+npm run design-check
 ```
 
-## Running end-to-end tests
+If `ng` is not available in your terminal, add `npx` in front of those commands. `design-check` is not an Angular CLI command, so it always runs through npm.
 
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Open the app and choose "Try without an account" on the welcome screen. You do not need an account or any credentials.

@@ -173,7 +173,15 @@
 }
 
 .result__duplicate {
-  margin-top: var(--space-xs);
+  display: inline-block;
+  max-width: 100%;
+  margin: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+  background: var(--surface-sunken);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-control);
 }
 
 .result__add {

@@ -31,12 +31,17 @@
 }
 
 .form-notice {
+  display: inline-block;
+  max-width: 100%;
   margin-bottom: var(--space-md);
-  padding-left: var(--space-sm);
+  padding: var(--space-xs) var(--space-sm);
   color: var(--text);
   font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
   line-height: var(--leading-snug);
-  border-left: var(--space-3xs) solid var(--accent);
+  background: var(--surface-sunken);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-control);
 }
 
 @include from($breakpoint-md) {

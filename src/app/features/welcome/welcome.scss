@@ -57,17 +57,12 @@
   overflow-wrap: anywhere;
 }
 
-.welcome__description {
-  max-width: 34rem;
-  font-size: var(--text-lg);
-  line-height: var(--leading-relaxed);
-}
-
+.welcome__description,
 .welcome__note {
-  max-width: 34rem;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  line-height: var(--leading-snug);
+  max-width: 40rem;
+  color: var(--text);
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
 }
 
 .welcome__panel {
