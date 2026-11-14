@@ -1,3 +1,5 @@
+<img src="public/favicon.svg" alt="mgaBiblio logo" width="100">
+
 # mgaBiblio
 
 A personal library PWA and an experimentation project for exploring different LLMs, AI-powered development tools, and agent-based programming workflows. Scan a book's ISBN, fill in its details, and organize your shelves, reading progress, loans and stats. It works without an account, your data stays in the browser. The interface is available in Spanish and English.
