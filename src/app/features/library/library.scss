@@ -16,7 +16,7 @@
 .library {
   max-width: 75rem;
   margin: 0 auto;
-  padding: var(--space-lg);
+  padding: var(--page-gutter);
 }
 
 .library__review {
@@ -97,7 +97,8 @@
 .filters__panel {
   position: absolute;
   top: calc(100% + var(--space-xs));
-  left: 0;
+  right: 0;
+  left: auto;
   z-index: 1;
   width: min(20rem, calc(100vw - var(--space-2xl)));
   max-height: 70dvh;
@@ -280,6 +281,7 @@
     right: var(--space-sm);
     bottom: calc(4.5rem + env(safe-area-inset-bottom));
     left: var(--space-sm);
+    z-index: 3;
     width: auto;
     max-height: 75dvh;
   }

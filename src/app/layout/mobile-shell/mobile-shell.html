@@ -1,7 +1,7 @@
 <header class="mobile-header">
   <a class="mobile-header__brand" routerLink="/library">{{ appName }}</a>
 
-  <details #mobileMenu class="mobile-menu">
+  <details #mobileMenu appDetailsDismiss class="mobile-menu">
     <summary class="mobile-menu__summary">
       @if (currentShelf(); as shelf) {
         <span class="mobile-menu__summary-label">

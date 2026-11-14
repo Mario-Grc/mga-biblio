@@ -5,12 +5,13 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { filter, map } from 'rxjs';
 import { APP_NAME } from '../../core/app.config';
 import { AppearanceService } from '../../core/preferences/appearance.service';
+import { DetailsDismiss } from '../../shared/details-dismiss/details-dismiss';
 import { Icon } from '../../shared/icon/icon';
 import { ShellStateService } from '../shell-state.service';
 import { currentShelfFor } from './current-shelf';
 
 @Component({
-  imports: [Icon, RouterLink, RouterLinkActive, RouterOutlet, TranslocoPipe],
+  imports: [DetailsDismiss, Icon, RouterLink, RouterLinkActive, RouterOutlet, TranslocoPipe],
   selector: 'app-mobile-shell',
   styleUrl: './mobile-shell.scss',
   templateUrl: './mobile-shell.html',

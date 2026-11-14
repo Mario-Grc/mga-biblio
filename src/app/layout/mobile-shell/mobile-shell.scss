@@ -9,7 +9,7 @@
   display: flex;
   gap: var(--space-sm);
   align-items: center;
-  padding: calc(var(--space-sm) + env(safe-area-inset-top)) var(--space-lg) var(--space-sm);
+  padding: calc(var(--space-sm) + env(safe-area-inset-top)) var(--page-gutter) var(--space-sm);
   background: var(--background);
   border-bottom: var(--border-width) solid var(--line);
 }

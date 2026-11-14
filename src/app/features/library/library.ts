@@ -30,6 +30,7 @@ import {
 import type { Book, BookFormat, GenreRef } from '../../core/models';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { Cover } from '../../shared/cover/cover';
+import { DetailsDismiss } from '../../shared/details-dismiss/details-dismiss';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { Icon } from '../../shared/icon/icon';
 import { ProgressBar } from '../../shared/progress-bar/progress-bar';
@@ -46,7 +47,7 @@ type QueryChanges = {
 };
 
 @Component({
-  imports: [Cover, EmptyState, Icon, ProgressBar, RouterLink, Stars, TranslocoPipe],
+  imports: [Cover, DetailsDismiss, EmptyState, Icon, ProgressBar, RouterLink, Stars, TranslocoPipe],
   selector: 'app-library',
   styleUrl: './library.scss',
   templateUrl: './library.html',

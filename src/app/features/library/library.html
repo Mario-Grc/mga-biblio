@@ -61,7 +61,7 @@
           />
         </label>
 
-        <details #filtersPanel class="filters">
+        <details #filtersPanel appDetailsDismiss class="filters">
             <summary class="filters__summary">
               {{ 'library.filters' | transloco }}
               @if (activeFilterCount() > 0) {
