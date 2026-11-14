@@ -16,7 +16,8 @@ export type CoverSubject = Pick<Book, 'id' | 'title' | 'authors' | 'cover'>;
         <img
           [src]="src"
           [alt]="book().title"
-          loading="lazy"
+          [loading]="priority() ? 'eager' : 'lazy'"
+          [attr.fetchpriority]="priority() ? 'high' : null"
           decoding="async"
           (error)="failed.set(true)"
         />
@@ -38,6 +39,8 @@ export type CoverSubject = Pick<Book, 'id' | 'title' | 'authors' | 'cover'>;
 export class Cover {
   readonly book = input.required<CoverSubject>();
   readonly lent = input(false);
+  // The first cover of a list is usually the LCP image, so it must not be lazy (NG0913).
+  readonly priority = input(false);
   readonly failed = signal(false);
 
   private readonly covers = inject(CoverService);

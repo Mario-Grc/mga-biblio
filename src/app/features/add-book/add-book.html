@@ -178,7 +178,11 @@
                 <ul class="results" role="list">
                   @for (result of results(); track result.key) {
                     <li class="result">
-                      <app-cover class="result__cover" [book]="result.coverBook" />
+                      <app-cover
+                        class="result__cover"
+                        [book]="result.coverBook"
+                        [priority]="$first"
+                      />
 
                       <div class="result__body">
                         <h2 class="result__title" [id]="'result-title-' + result.key">

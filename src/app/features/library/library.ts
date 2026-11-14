@@ -28,6 +28,8 @@ import {
   sortBooks,
 } from '../../core/library/book-query';
 import type { Book, BookFormat, GenreRef } from '../../core/models';
+import { GRID_SIZES, type GridSize } from '../../core/preferences/library-view';
+import { LibraryViewService } from '../../core/preferences/library-view.service';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { Cover } from '../../shared/cover/cover';
 import { DetailsDismiss } from '../../shared/details-dismiss/details-dismiss';
@@ -46,6 +48,12 @@ type QueryChanges = {
   review?: string | null;
 };
 
+const GRID_SIZE_LABEL_KEYS: Record<GridSize, string> = {
+  small: 'library.coverSizeSmall',
+  medium: 'library.coverSizeMedium',
+  large: 'library.coverSizeLarge',
+};
+
 @Component({
   imports: [Cover, DetailsDismiss, EmptyState, Icon, ProgressBar, RouterLink, Stars, TranslocoPipe],
   selector: 'app-library',
@@ -61,6 +69,7 @@ export class Library {
   private readonly languageService = inject(LanguageService);
   private readonly formatService = inject(FormatService);
   private readonly transloco = inject(TranslocoService);
+  readonly view = inject(LibraryViewService);
   private readonly queryParams = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,
   });
@@ -109,6 +118,9 @@ export class Library {
       this.sort(),
       this.languageService.language(),
     ),
+  );
+  readonly firstCoverId = computed(
+    () => this.filteredBooks().find((book) => book.cover.kind !== 'none')?.id ?? null,
   );
   readonly statusCounts = computed(() =>
     countByStatus(filterBooks(this.visibleBooks(), { ...this.filters(), status: 'all' })),
@@ -165,6 +177,10 @@ export class Library {
     { value: 'rating', labelKey: 'library.sortRating' },
     { value: 'publishedYear', labelKey: 'library.sortPublishedYear' },
   ] as const;
+  readonly gridSizeOptions = GRID_SIZES.map((value) => ({
+    value,
+    labelKey: GRID_SIZE_LABEL_KEYS[value],
+  }));
   readonly shelfTitleKey = computed(() => {
     const id = this.id();
     const shelf = this.shelf();
@@ -231,6 +247,14 @@ export class Library {
     }
   }
 
+  setGridSize(size: GridSize): void {
+    this.view.setGridSize(size);
+  }
+
+  setCoverOnly(event: Event): void {
+    this.view.setCoverOnly((event.target as HTMLInputElement).checked);
+  }
+
   toggleGenre(value: string, event: Event): void {
     const checked = (event.target as HTMLInputElement).checked;
     const next = checked
@@ -294,7 +318,7 @@ export class Library {
     void this.repository.init().catch(() => undefined);
   }
 
-  closeFilters(details: HTMLDetailsElement): void {
+  closePanel(details: HTMLDetailsElement): void {
     details.open = false;
   }
 
