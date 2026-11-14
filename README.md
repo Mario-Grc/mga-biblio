@@ -1,8 +1,16 @@
 # mgaBiblio
 
-A personal library PWA. Scan a book's ISBN, fill in its details, and organize your shelves, reading progress, loans and stats. It works without an account, your data stays in the browser, and the interface is available in Spanish and English.
+A personal library PWA and an experimentation project for exploring different LLMs, AI-powered development tools, and agent-based programming workflows. Scan a book's ISBN, fill in its details, and organize your shelves, reading progress, loans and stats. It works without an account, your data stays in the browser. The interface is available in Spanish and English.
 
 The project is still in development.
+
+## Screenshots
+<img src="assets/biblioteca-pc.png" alt="Main screen of the app on a PC" width="800">
+
+<div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+  <img src="assets/biblioteca-movil.png" alt="Main screen of the app on a phone" width="350">
+  <img src="assets/busqueda-movil.png" alt="Search view on a phone" width="350">
+</div>
 
 ## Current state
 
@@ -20,13 +28,13 @@ The app works in local mode without an account.
 
 ## Planned features
 
-- Barcode scanner for ISBNs, with a manual field as fallback.
+- Barcode scanner for ISBNs.
 - Book detail page and shelf management.
 - Wishlist.
-- Loans with return dates and overdue highlighting.
+- Loans with return dates.
 - Export and import of the library in JSON and CSV.
 - Reading statistics.
-- Optional account with Google or email and password, cloud sync, and migration from local mode.
+- Optional account, cloud sync, and migration from local mode.
 - Installable PWA that works offline.
 
 ## Stack
