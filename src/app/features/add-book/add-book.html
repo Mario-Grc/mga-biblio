@@ -51,7 +51,7 @@
             [disabled]="reviewSubmitting()"
             (click)="backToResults()"
           >
-            {{ 'addBook.backToResults' | transloco }}
+            {{ reviewBackLabel() | transloco }}
           </button>
           <h2 #reviewTitle class="review__title" tabindex="-1">
             {{ 'addBook.reviewTitle' | transloco }}
@@ -76,6 +76,7 @@
     } @else {
       <div class="tabs" role="group" [attr.aria-label]="'addBook.tabsLabel' | transloco">
         <button
+          #scanTab
           class="tabs__tab"
           type="button"
           [class.tabs__tab--active]="tab() === 'scan'"
@@ -106,36 +107,9 @@
 
       @switch (tab()) {
         @case ('scan') {
-          <section class="panel">
-            <p class="panel__text">{{ 'addBook.scanComingSoon' | transloco }}</p>
-            @if (!sourcesEnabled()) {
-              <p class="panel__text">{{ 'addBook.scanNoSources' | transloco }}</p>
-            }
-
-            <label class="field">
-              <span class="field__label">{{ 'addBook.isbnLabel' | transloco }}</span>
-              <input
-                type="text"
-                autocomplete="off"
-                [value]="scanIsbn()"
-                [placeholder]="'addBook.isbnPlaceholder' | transloco"
-                (input)="setScanIsbn($event)"
-              />
-            </label>
-
-            @if (scanError()) {
-              <p class="field__error" role="alert">{{ 'addBook.invalidIsbn' | transloco }}</p>
-            }
-
-            <div class="actions">
-              <button class="button button--primary" type="button" (click)="submitScanIsbn()">
-                {{ 'addBook.searchIsbn' | transloco }}
-              </button>
-              <button class="button button--secondary" type="button" (click)="openManual('scan')">
-                {{ 'addBook.manual' | transloco }}
-              </button>
-            </div>
-          </section>
+          @if (!added()) {
+            <app-scan-panel (review)="openReview($event, 'scan')" (manual)="onScanManual($event)" />
+          }
         }
 
         @case ('search') {
@@ -227,16 +201,15 @@
                         >
                           {{
                             (duplicateLabel(result.duplicates)
-                            ? 'addBook.addAnotherCopy'
-                            : 'addBook.add'
-                          ) | transloco
+                              ? 'addBook.addAnotherCopy'
+                              : 'addBook.add'
+                            ) | transloco
                           }}
                         </button>
 
                         @if (duplicateLabel(result.duplicates); as label) {
                           <p class="result__duplicate">{{ label | transloco }}</p>
                         }
-
                       </div>
                     </li>
                   }
@@ -256,6 +229,9 @@
 
         @case ('manual') {
           <section class="panel">
+            <h2 #manualHeading class="visually-hidden" tabindex="-1">
+              {{ 'addBook.manual' | transloco }}
+            </h2>
             <app-book-form
               [form]="manualForm"
               [shelves]="shelfOptions()"

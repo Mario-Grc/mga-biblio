@@ -10,6 +10,7 @@ import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideTransloco, translocoConfig } from '@jsverse/transloco';
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from './core/i18n/language';
 import { provideMetadataProviders } from './core/metadata/metadata.providers';
+import { provideScanner } from './core/scanner/scanner.providers';
 import { LanguageService } from './core/i18n/language.service';
 import { TranslocoHttpLoader } from './core/i18n/transloco-loader';
 import { AppearanceService } from './core/preferences/appearance.service';
@@ -23,6 +24,7 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(),
     provideLibraryRepository(),
     provideMetadataProviders(),
+    provideScanner(),
     provideTransloco({
       config: translocoConfig({
         availableLangs: [...SUPPORTED_LANGUAGES],

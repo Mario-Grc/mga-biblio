@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import type { BookMetadata } from '../../core/metadata/metadata';
+import type { BookMetadata, MetadataProvider } from '../../core/metadata/metadata';
 import { METADATA_PROVIDERS } from '../../core/metadata/metadata.providers';
 import { LibraryRepository } from '../../core/repositories/library.repository';
+import { ScannerService } from '../../core/scanner/scanner';
 import { FakeLibraryRepository } from '../../testing/fake-library.repository';
+import { FakeScannerService } from '../../testing/fake-scanner.service';
 import { AddBook } from './add-book';
 
 function metadata(overrides: Partial<BookMetadata> = {}): BookMetadata {
@@ -22,8 +24,20 @@ function metadata(overrides: Partial<BookMetadata> = {}): BookMetadata {
   };
 }
 
+function provider(book: BookMetadata): MetadataProvider {
+  return {
+    id: 'openLibrary',
+    labelKey: 'settings.sources.openLibrary',
+    descriptionKey: 'settings.sources.openLibraryDescription',
+    proprietary: false,
+    lookupByIsbn: async () => book,
+    search: async () => [],
+  };
+}
+
 describe('AddBook', () => {
   let repository: FakeLibraryRepository;
+  let metadataProviders: MetadataProvider[];
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -38,7 +52,8 @@ describe('AddBook', () => {
       providers: [
         provideRouter([]),
         { provide: LibraryRepository, useClass: FakeLibraryRepository },
-        { provide: METADATA_PROVIDERS, useValue: [] },
+        { provide: ScannerService, useClass: FakeScannerService },
+        { provide: METADATA_PROVIDERS, useValue: (metadataProviders = []) },
       ],
     }).compileComponents();
 
@@ -56,6 +71,95 @@ describe('AddBook', () => {
     expect(fixture.nativeElement.querySelector('.add')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.tabs')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.notice')).not.toBeNull();
+  });
+
+  it('mounts the scan panel only on the scan tab and moves a scanned ISBN to manual without sources', async () => {
+    const fixture = TestBed.createComponent(AddBook);
+    fixture.detectChanges();
+
+    const scanner = TestBed.inject(ScannerService) as FakeScannerService;
+    expect(scanner.started()).toBe(false);
+    expect(fixture.nativeElement.querySelector('app-scan-panel')).toBeNull();
+
+    fixture.componentInstance.selectTab('scan');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(scanner.started()).toBe(true);
+    expect(fixture.nativeElement.querySelector('.scan__viewport')).not.toBeNull();
+
+    scanner.emit('9788497592208');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(scanner.started()).toBe(false);
+    expect(fixture.componentInstance.tab()).toBe('manual');
+    expect(fixture.componentInstance.manualModel().isbn).toBe('9788497592208');
+    expect(fixture.componentInstance.manualNotice()).toBe('addBook.noSources');
+
+    const heading = fixture.nativeElement.querySelector('.panel h2') as HTMLElement;
+    expect(document.activeElement).toBe(heading);
+  });
+
+  it('looks up a scanned ISBN and opens the full review form', async () => {
+    metadataProviders.push(provider(metadata()));
+
+    const fixture = TestBed.createComponent(AddBook);
+    fixture.detectChanges();
+
+    const scanner = TestBed.inject(ScannerService) as FakeScannerService;
+    fixture.componentInstance.selectTab('scan');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    scanner.emit('9788497592208');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.reviewing()).toBe(true);
+    expect(fixture.componentInstance.reviewSource()).toBe('scan');
+    expect(fixture.componentInstance.reviewModel().title).toBe('Cien años de soledad');
+    expect(fixture.componentInstance.reviewBackLabel()).toBe('addBook.backToScan');
+    expect(scanner.started()).toBe(false);
+
+    fixture.componentInstance.backToResults();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.reviewing()).toBe(false);
+    expect(fixture.componentInstance.tab()).toBe('scan');
+    expect(scanner.started()).toBe(true);
+  });
+
+  it('stops the camera while the added notice is visible and resumes afterwards', async () => {
+    metadataProviders.push(provider(metadata()));
+
+    const fixture = TestBed.createComponent(AddBook);
+    fixture.detectChanges();
+
+    const scanner = TestBed.inject(ScannerService) as FakeScannerService;
+    fixture.componentInstance.selectTab('scan');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    scanner.emit('9788497592208');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+    form.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.added()).not.toBeNull();
+    expect(scanner.started()).toBe(false);
+    expect(fixture.nativeElement.querySelector('app-scan-panel')).toBeNull();
+
+    fixture.componentInstance.continueAdding();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(scanner.started()).toBe(true);
   });
 
   it('saves a manual book with the typed data', async () => {

@@ -1,0 +1,46 @@
+:host {
+  display: block;
+}
+
+.scan__viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 60vh;
+  margin-bottom: var(--space-sm);
+  overflow: hidden;
+  background: var(--surface-sunken);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+.scan__video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.scan__frame {
+  position: absolute;
+  inset: 30% 10%;
+  border: 0.125rem solid var(--accent);
+  border-radius: var(--radius-control);
+  pointer-events: none;
+}
+
+.scan__status {
+  position: absolute;
+  inset: auto var(--space-sm) var(--space-sm);
+  padding: var(--space-xs) var(--space-sm);
+  color: var(--text);
+  font-size: var(--text-sm);
+  text-align: center;
+  background: var(--surface);
+  border-radius: var(--radius-control);
+}
+
+.scan__text {
+  margin-bottom: var(--space-md);
+  color: var(--text-muted);
+  line-height: var(--leading-relaxed);
+}

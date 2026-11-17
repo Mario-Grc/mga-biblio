@@ -33,10 +33,13 @@ import { LibraryRepository } from '../../core/repositories/library.repository';
 import { BookForm, createBookForm } from './book-form/book-form';
 import { Cover, type CoverSubject } from '../../shared/cover/cover';
 import { Icon } from '../../shared/icon/icon';
+import { CoverSlot } from './cover-slot';
+import { ScanPanel, type ScanManualRequest } from './scan-panel/scan-panel';
 import type { ShelfToggle } from './shelf-picker/shelf-picker';
 
 type AddTab = 'scan' | 'search' | 'manual';
-type FocusTarget = 'review' | 'search' | 'added';
+type FocusTarget = 'review' | 'search' | 'scan' | 'manual' | 'added';
+type ManualLookupOutcome = 'not-found' | 'no-sources' | null;
 
 interface SearchResultView {
   key: string;
@@ -54,7 +57,7 @@ interface PersistOptions {
 }
 
 @Component({
-  imports: [BookForm, Cover, Icon, RouterLink, TranslocoPipe],
+  imports: [BookForm, Cover, Icon, RouterLink, ScanPanel, TranslocoPipe],
   selector: 'app-add-book',
   styleUrl: './add-book.scss',
   templateUrl: './add-book.html',
@@ -70,13 +73,12 @@ export class AddBook {
   private readonly reviewTitleRef = viewChild<ElementRef<HTMLElement>>('reviewTitle');
   private readonly searchInputRef = viewChild<ElementRef<HTMLInputElement>>('searchInput');
   private readonly addedNoticeRef = viewChild<ElementRef<HTMLElement>>('addedNotice');
+  private readonly scanTabRef = viewChild<ElementRef<HTMLButtonElement>>('scanTab');
+  private readonly manualHeadingRef = viewChild<ElementRef<HTMLElement>>('manualHeading');
   private readonly focusTarget = signal<FocusTarget | null>(null);
 
   readonly tab = signal<AddTab>('search');
   readonly shelfOptions = this.repository.shelves;
-
-  readonly scanIsbn = signal('');
-  readonly scanError = signal(false);
 
   readonly searchQuery = signal('');
   private readonly debouncedQuery = debounced(() => this.searchQuery(), 350);
@@ -108,6 +110,10 @@ export class AddBook {
 
   readonly selectedResult = signal<BookMetadata | null>(null);
   readonly reviewing = computed(() => this.selectedResult() !== null);
+  readonly reviewSource = signal<BookSource>('search');
+  readonly reviewBackLabel = computed(() =>
+    this.reviewSource() === 'scan' ? 'addBook.backToScan' : 'addBook.backToResults',
+  );
   readonly reviewModel = signal<BookDraft>(emptyBookDraft());
   readonly reviewForm = createBookForm(this.reviewModel, () => this.saveReview());
   readonly reviewShelfIds = signal<readonly string[]>([]);
@@ -128,8 +134,24 @@ export class AddBook {
   readonly manualShelfIds = signal<readonly string[]>([]);
   readonly manualCover = new CoverSlot();
   readonly manualError = signal(false);
+  readonly manualLookupOutcome = signal<ManualLookupOutcome>(null);
   readonly manualDuplicates = computed(() => this.duplicatesFor(this.manualModel().isbn));
-  readonly manualNotice = computed(() => this.duplicateLabel(this.manualDuplicates()));
+  readonly manualNotice = computed(() => {
+    const duplicate = this.duplicateLabel(this.manualDuplicates());
+
+    if (duplicate) {
+      return duplicate;
+    }
+
+    switch (this.manualLookupOutcome()) {
+      case 'not-found':
+        return 'addBook.noResults';
+      case 'no-sources':
+        return 'addBook.noSources';
+      default:
+        return null;
+    }
+  });
   private manualCoverTask: Promise<void> | null = null;
   private savingManual = false;
 
@@ -184,7 +206,6 @@ export class AddBook {
 
   selectTab(tab: AddTab): void {
     this.tab.set(tab);
-    this.scanError.set(false);
   }
 
   close(): void {
@@ -210,38 +231,16 @@ export class AddBook {
     }
   }
 
-  setScanIsbn(event: Event): void {
-    this.scanIsbn.set((event.target as HTMLInputElement).value);
-    this.scanError.set(false);
-  }
-
-  submitScanIsbn(): void {
-    const isbn = normalizeIsbn(this.scanIsbn());
-
-    if (!isValidIsbn(isbn)) {
-      this.scanError.set(true);
-      return;
-    }
-
-    if (!this.sourcesEnabled()) {
-      this.manualModel.update((model) => ({ ...model, isbn }));
-      this.tab.set('manual');
-      return;
-    }
-
-    this.searchQuery.set(isbn);
-    this.tab.set('search');
-  }
-
   setSearchQuery(event: Event): void {
     this.searchQuery.set((event.target as HTMLInputElement).value);
     this.selectedResult.set(null);
   }
 
-  openReview(metadata: BookMetadata): void {
+  openReview(metadata: BookMetadata, source: BookSource = 'search'): void {
     const draft = bookDraftFromMetadata(metadata);
 
     this.added.set(null);
+    this.reviewSource.set(source);
     this.selectedResult.set(metadata);
     this.reviewModel.set(draft);
     this.reviewForm().reset();
@@ -254,7 +253,10 @@ export class AddBook {
   }
 
   backToResults(): void {
+    const fromScan = this.reviewSource() === 'scan';
+
     this.selectedResult.set(null);
+    this.reviewSource.set('search');
     this.reviewModel.set(emptyBookDraft());
     this.reviewForm().reset();
     this.reviewShelfIds.set([]);
@@ -262,7 +264,7 @@ export class AddBook {
     this.reviewCover.clear();
     this.reviewOriginalCover = { kind: 'none' };
     this.reviewError.set(false);
-    this.focusTarget.set('search');
+    this.focusTarget.set(fromScan ? 'scan' : 'search');
   }
 
   toggleReviewShelf({ id, checked }: ShelfToggle): void {
@@ -294,8 +296,15 @@ export class AddBook {
     this.manualModel.update((draft) => ({ ...draft, cover: { kind: 'none' } }));
   }
 
-  openManual(source: 'scan' | 'search' = 'search'): void {
-    const value = source === 'scan' ? this.scanIsbn() : this.searchQuery();
+  openManual(): void {
+    this.openManualWith(this.searchQuery(), null);
+  }
+
+  onScanManual({ isbn, outcome }: ScanManualRequest): void {
+    this.openManualWith(isbn, outcome);
+  }
+
+  private openManualWith(value: string, outcome: ManualLookupOutcome): void {
     const isbn = normalizeIsbn(value);
     const prefill: Partial<BookDraft> = isValidIsbn(isbn)
       ? { isbn }
@@ -304,8 +313,10 @@ export class AddBook {
         : {};
 
     this.added.set(null);
+    this.manualLookupOutcome.set(outcome);
     this.manualModel.update((model) => ({ ...model, ...prefill }));
     this.tab.set('manual');
+    this.focusTarget.set('manual');
   }
 
   continueAdding(): void {
@@ -335,7 +346,7 @@ export class AddBook {
 
       const book = await this.persistDraft(this.reviewModel(), {
         shelfIds: this.reviewShelfIds(),
-        source: 'search',
+        source: this.reviewSource(),
         review: isBookDraftComplete(this.reviewModel()) ? undefined : 'incomplete',
         coverBlob: this.reviewCover.blob(),
         coverOriginal: this.reviewOriginalCover,
@@ -411,6 +422,7 @@ export class AddBook {
     this.manualModel.set(emptyBookDraft());
     this.manualForm().reset();
     this.manualShelfIds.set([]);
+    this.manualLookupOutcome.set(null);
     this.manualCoverTask = null;
     this.manualCover.clear();
   }
@@ -446,6 +458,12 @@ export class AddBook {
       case 'search':
         this.searchInputRef()?.nativeElement.focus();
         break;
+      case 'scan':
+        this.scanTabRef()?.nativeElement.focus();
+        break;
+      case 'manual':
+        this.manualHeadingRef()?.nativeElement.focus();
+        break;
       case 'added':
         this.addedNoticeRef()?.nativeElement.focus();
         break;
@@ -464,77 +482,6 @@ export class AddBook {
       authors: metadata.authors,
       cover: metadata.coverUrl ? { kind: 'remote', url: metadata.coverUrl } : { kind: 'none' },
     };
-  }
-}
-
-class CoverSlot {
-  readonly preview = signal<string | null>(null);
-  readonly blob = signal<Blob | null>(null);
-  readonly loading = signal(false);
-  readonly error = signal(false);
-  private previewUrl: string | null = null;
-  private generation = 0;
-
-  begin(): number {
-    this.generation += 1;
-    this.loading.set(true);
-    this.error.set(false);
-    return this.generation;
-  }
-
-  isCurrent(token: number): boolean {
-    return token === this.generation;
-  }
-
-  fail(token: number): void {
-    if (this.isCurrent(token)) {
-      this.error.set(true);
-    }
-  }
-
-  settle(token: number): void {
-    if (this.isCurrent(token)) {
-      this.loading.set(false);
-    }
-  }
-
-  setBlob(blob: Blob): void {
-    this.release();
-    this.blob.set(blob);
-    this.previewUrl = URL.createObjectURL(blob);
-    this.preview.set(this.previewUrl);
-  }
-
-  setRemote(url: string | null): void {
-    this.invalidate();
-    this.release();
-    this.blob.set(null);
-    this.preview.set(url);
-  }
-
-  clear(): void {
-    this.invalidate();
-    this.release();
-    this.blob.set(null);
-    this.preview.set(null);
-  }
-
-  dispose(): void {
-    this.invalidate();
-    this.release();
-  }
-
-  private invalidate(): void {
-    this.generation += 1;
-    this.loading.set(false);
-    this.error.set(false);
-  }
-
-  private release(): void {
-    if (this.previewUrl) {
-      URL.revokeObjectURL(this.previewUrl);
-      this.previewUrl = null;
-    }
   }
 }
 

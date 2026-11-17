@@ -1,0 +1,85 @@
+<section class="panel">
+  @switch (state()) {
+    @case ('searching') {
+      <div class="notice" role="status">
+        <p>{{ 'addBook.scanSearching' | transloco }}</p>
+        <p class="notice__text">{{ isbn() }}</p>
+      </div>
+    }
+    @case ('lookup-failed') {
+      <div class="notice" role="alert">
+        <p>{{ 'addBook.scanLookupFailed' | transloco }}</p>
+        <div class="notice__actions">
+          <button class="button button--primary" type="button" (click)="retryLookup()">
+            {{ 'addBook.scanRetry' | transloco }}
+          </button>
+          <button class="button button--secondary" type="button" (click)="retryScan()">
+            {{ 'addBook.scanAgain' | transloco }}
+          </button>
+        </div>
+      </div>
+    }
+    @case ('error') {
+      <div class="notice" role="alert">
+        <p>{{ errorKey() | transloco }}</p>
+        <div class="notice__actions">
+          <button class="button button--secondary" type="button" (click)="retryScan()">
+            {{ 'addBook.scanRetry' | transloco }}
+          </button>
+        </div>
+      </div>
+    }
+    @default {
+      @if (supported) {
+        <div class="scan__viewport">
+          <video
+            #scanVideo
+            class="scan__video"
+            autoplay
+            muted
+            playsinline
+            aria-hidden="true"
+            (playing)="onPlaying()"
+          ></video>
+          <div class="scan__frame" aria-hidden="true"></div>
+          @if (state() === 'starting') {
+            <p class="scan__status" role="status">
+              {{ 'addBook.scanStarting' | transloco }}
+            </p>
+          }
+        </div>
+        <p class="scan__text">{{ 'addBook.scanHint' | transloco }}</p>
+      } @else {
+        <p class="scan__text">{{ 'addBook.scanUnsupported' | transloco }}</p>
+      }
+    }
+  }
+
+  @if (!sourcesEnabled()) {
+    <p class="scan__text">{{ 'addBook.scanNoSources' | transloco }}</p>
+  }
+
+  <label class="field">
+    <span class="field__label">{{ 'addBook.isbnLabel' | transloco }}</span>
+    <input
+      type="text"
+      autocomplete="off"
+      [value]="isbn()"
+      [placeholder]="'addBook.isbnPlaceholder' | transloco"
+      (input)="setIsbn($event)"
+    />
+  </label>
+
+  @if (invalidIsbn()) {
+    <p class="field__error" role="alert">{{ 'addBook.invalidIsbn' | transloco }}</p>
+  }
+
+  <div class="actions">
+    <button class="button button--primary" type="button" (click)="submitIsbn()">
+      {{ 'addBook.searchIsbn' | transloco }}
+    </button>
+    <button class="button button--secondary" type="button" (click)="requestManual()">
+      {{ 'addBook.manual' | transloco }}
+    </button>
+  </div>
+</section>

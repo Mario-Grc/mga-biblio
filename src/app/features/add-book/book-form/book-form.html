@@ -1,6 +1,6 @@
 <form [formRoot]="form()" novalidate>
   @if (noticeKey(); as notice) {
-    <p class="form-notice">{{ notice | transloco }}</p>
+    <p class="form-notice" role="status">{{ notice | transloco }}</p>
   }
 
   <div class="form-grid">
