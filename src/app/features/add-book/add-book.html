@@ -108,7 +108,11 @@
       @switch (tab()) {
         @case ('scan') {
           @if (!added()) {
-            <app-scan-panel (review)="openReview($event, 'scan')" (manual)="onScanManual($event)" />
+            <app-scan-panel
+              (review)="openReview($event, 'scan')"
+              (manual)="onScanManual($event)"
+              (search)="onScanSearch()"
+            />
           }
         }
 

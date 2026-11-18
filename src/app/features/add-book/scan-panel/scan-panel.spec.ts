@@ -61,6 +61,7 @@ describe('ScanPanel', () => {
     const scanner = TestBed.inject(ScannerService) as FakeScannerService;
     expect(scanner.started()).toBe(true);
     expect(fixture.nativeElement.querySelector('.scan__viewport')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('input')).toBeNull();
 
     scanner.emit('9788497592208');
     await fixture.whenStable();
@@ -112,31 +113,51 @@ describe('ScanPanel', () => {
     expect(fixture.nativeElement.querySelector('.notice')).not.toBeNull();
   });
 
-  it('does not show the camera viewport when the browser is unsupported', async () => {
+  it('offers search and manual when the camera cannot start', async () => {
+    const fixture = TestBed.createComponent(ScanPanel);
+    const search = vi.fn();
+    const manual = vi.fn();
+    fixture.componentInstance.search.subscribe(search);
+    fixture.componentInstance.manual.subscribe(manual);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const scanner = TestBed.inject(ScannerService) as FakeScannerService;
+    scanner.fail('permission-denied');
+    fixture.detectChanges();
+
+    const buttons = fixture.nativeElement.querySelectorAll(
+      '.notice__actions button',
+    ) as NodeListOf<HTMLButtonElement>;
+
+    expect(buttons).toHaveLength(3);
+    buttons[1].click();
+    buttons[2].click();
+
+    expect(search).toHaveBeenCalledOnce();
+    expect(manual).toHaveBeenCalledWith({ isbn: '', outcome: null });
+  });
+
+  it('offers search and manual when the browser is unsupported', async () => {
     const scanner = TestBed.inject(ScannerService) as FakeScannerService;
     scanner.supported.set(false);
 
     const fixture = TestBed.createComponent(ScanPanel);
+    const search = vi.fn();
+    fixture.componentInstance.search.subscribe(search);
     fixture.detectChanges();
     await fixture.whenStable();
 
     expect(scanner.started()).toBe(false);
     expect(fixture.nativeElement.querySelector('.scan__viewport')).toBeNull();
-  });
+    expect(fixture.nativeElement.querySelector('.notice')).not.toBeNull();
 
-  it('flags a manual ISBN that is not valid', () => {
-    const fixture = TestBed.createComponent(ScanPanel);
-    fixture.detectChanges();
+    const buttons = fixture.nativeElement.querySelectorAll(
+      '.notice__actions button',
+    ) as NodeListOf<HTMLButtonElement>;
 
-    const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
-    input.value = '123';
-    input.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-
-    fixture.componentInstance.submitIsbn();
-    fixture.detectChanges();
-
-    expect(fixture.componentInstance.invalidIsbn()).toBe(true);
-    expect(fixture.nativeElement.querySelector('.field__error')).not.toBeNull();
+    expect(buttons).toHaveLength(2);
+    buttons[0].click();
+    expect(search).toHaveBeenCalledOnce();
   });
 });

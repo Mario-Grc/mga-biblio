@@ -1,9 +1,8 @@
 .notice {
-  margin-top: var(--space-lg);
-  padding: var(--space-md);
-  background: var(--surface);
+  margin-bottom: var(--space-lg);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--surface-sunken);
   border: var(--border-width) solid var(--line);
-  border-left: var(--space-3xs) solid var(--accent);
   border-radius: var(--radius-control);
 }
 
@@ -19,11 +18,4 @@
   flex-wrap: wrap;
   gap: var(--space-sm);
   margin-top: var(--space-sm);
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-  margin-top: var(--space-md);
 }

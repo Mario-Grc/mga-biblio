@@ -304,6 +304,11 @@ export class AddBook {
     this.openManualWith(isbn, outcome);
   }
 
+  onScanSearch(): void {
+    this.selectTab('search');
+    this.focusTarget.set('search');
+  }
+
   private openManualWith(value: string, outcome: ManualLookupOutcome): void {
     const isbn = normalizeIsbn(value);
     const prefill: Partial<BookDraft> = isValidIsbn(isbn)

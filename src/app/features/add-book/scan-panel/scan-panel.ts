@@ -11,7 +11,6 @@ import {
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import type { Subscription } from 'rxjs';
-import { isValidIsbn, normalizeIsbn } from '../../../core/isbn/isbn';
 import type { BookMetadata } from '../../../core/metadata/metadata';
 import { MetadataService } from '../../../core/metadata/metadata.service';
 import { ScanError, ScannerService, type ScanErrorReason } from '../../../core/scanner/scanner';
@@ -46,12 +45,12 @@ export class ScanPanel {
 
   readonly review = output<BookMetadata>();
   readonly manual = output<ScanManualRequest>();
+  readonly search = output<void>();
 
   readonly supported = this.scanner.isSupported();
   readonly sourcesEnabled = computed(() => this.metadata.hasActiveSources());
   readonly state = signal<ScanState>('idle');
   readonly isbn = signal('');
-  readonly invalidIsbn = signal(false);
   private readonly reason = signal<ScanErrorReason | null>(null);
   readonly errorKey = computed(() => SCAN_ERROR_KEYS[this.reason() ?? 'failed']);
   private subscription: Subscription | null = null;
@@ -79,27 +78,9 @@ export class ScanPanel {
     }
   }
 
-  setIsbn(event: Event): void {
-    this.isbn.set((event.target as HTMLInputElement).value);
-    this.invalidIsbn.set(false);
-  }
-
-  submitIsbn(): void {
-    const isbn = normalizeIsbn(this.isbn());
-
-    if (!isValidIsbn(isbn)) {
-      this.invalidIsbn.set(true);
-      return;
-    }
-
-    void this.lookupIsbn(isbn);
-  }
-
   retryLookup(): void {
-    const isbn = normalizeIsbn(this.isbn());
-
-    if (isValidIsbn(isbn)) {
-      void this.lookupIsbn(isbn);
+    if (this.isbn()) {
+      void this.lookupIsbn(this.isbn());
     }
   }
 
@@ -107,6 +88,11 @@ export class ScanPanel {
     this.lookupGeneration += 1;
     this.reason.set(null);
     this.state.set('starting');
+  }
+
+  requestSearch(): void {
+    this.releaseCamera();
+    this.search.emit();
   }
 
   requestManual(): void {
@@ -132,7 +118,6 @@ export class ScanPanel {
 
   private handleScanned(isbn: string): void {
     this.isbn.set(isbn);
-    this.invalidIsbn.set(false);
     void this.lookupIsbn(isbn);
   }
 

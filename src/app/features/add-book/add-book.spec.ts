@@ -101,6 +101,32 @@ describe('AddBook', () => {
     expect(document.activeElement).toBe(heading);
   });
 
+  it('moves to search from the scanner fallback and focuses the search field', async () => {
+    const fixture = TestBed.createComponent(AddBook);
+    fixture.detectChanges();
+
+    const scanner = TestBed.inject(ScannerService) as FakeScannerService;
+    fixture.componentInstance.selectTab('scan');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    scanner.fail('permission-denied');
+    fixture.detectChanges();
+
+    const buttons = fixture.nativeElement.querySelectorAll(
+      '.notice__actions button',
+    ) as NodeListOf<HTMLButtonElement>;
+
+    buttons[1].click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.tab()).toBe('search');
+    expect(document.activeElement).toBe(
+      fixture.nativeElement.querySelector('input[type="search"]'),
+    );
+  });
+
   it('looks up a scanned ISBN and opens the full review form', async () => {
     metadataProviders.push(provider(metadata()));
 

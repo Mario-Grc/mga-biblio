@@ -1,4 +1,33 @@
 <form [formRoot]="form()" novalidate>
+  <div class="cover-field">
+    <label class="field__label" for="book-cover">{{ 'addBook.cover' | transloco }}</label>
+    @if (coverPreview(); as preview) {
+      @if (!coverFailed()) {
+        <img
+          class="cover-field__preview"
+          [src]="preview"
+          [alt]="'addBook.coverPreview' | transloco"
+          (error)="coverFailed.set(true)"
+        />
+      }
+      <button
+        class="cover-field__remove link-button link-button--muted"
+        type="button"
+        (click)="coverCleared.emit()"
+      >
+        {{ 'addBook.coverRemove' | transloco }}
+      </button>
+    }
+    <input id="book-cover" type="file" accept="image/*" (change)="onCoverSelected($event)" />
+    <span class="field__hint">{{ 'addBook.coverHint' | transloco }}</span>
+    @if (coverLoading()) {
+      <span class="field__hint" role="status">{{ 'addBook.coverProcessing' | transloco }}</span>
+    }
+    @if (coverError()) {
+      <span class="field__error" role="alert">{{ 'addBook.coverError' | transloco }}</span>
+    }
+  </div>
+
   @if (noticeKey(); as notice) {
     <p class="form-notice" role="status">{{ notice | transloco }}</p>
   }
@@ -34,21 +63,23 @@
       <input type="text" [formField]="form().publisher" />
     </label>
 
-    <label class="field">
-      <span class="field__label">{{ 'addBook.year' | transloco }}</span>
-      <input type="number" [formField]="form().publishedYear" />
-      @if (yearError(); as errorKey) {
-        <span class="field__error" role="alert">{{ errorKey | transloco }}</span>
-      }
-    </label>
+    <div class="form-row">
+      <label class="field">
+        <span class="field__label">{{ 'addBook.year' | transloco }}</span>
+        <input type="number" [formField]="form().publishedYear" />
+        @if (yearError(); as errorKey) {
+          <span class="field__error" role="alert">{{ errorKey | transloco }}</span>
+        }
+      </label>
 
-    <label class="field">
-      <span class="field__label">{{ 'addBook.pages' | transloco }}</span>
-      <input type="number" [formField]="form().pages" />
-      @if (pagesError(); as errorKey) {
-        <span class="field__error" role="alert">{{ errorKey | transloco }}</span>
-      }
-    </label>
+      <label class="field">
+        <span class="field__label">{{ 'addBook.pages' | transloco }}</span>
+        <input type="number" [formField]="form().pages" />
+        @if (pagesError(); as errorKey) {
+          <span class="field__error" role="alert">{{ errorKey | transloco }}</span>
+        }
+      </label>
+    </div>
 
     <label class="field">
       <span class="field__label">{{ 'addBook.bookLanguage' | transloco }}</span>
@@ -137,35 +168,6 @@
       />
     </fieldset>
   }
-
-  <div class="cover-field">
-    <label class="field__label" for="book-cover">{{ 'addBook.cover' | transloco }}</label>
-    @if (coverPreview(); as preview) {
-      @if (!coverFailed()) {
-        <img
-          class="cover-field__preview"
-          [src]="preview"
-          [alt]="'addBook.coverPreview' | transloco"
-          (error)="coverFailed.set(true)"
-        />
-      }
-      <button
-        class="cover-field__remove link-button link-button--muted"
-        type="button"
-        (click)="coverCleared.emit()"
-      >
-        {{ 'addBook.coverRemove' | transloco }}
-      </button>
-    }
-    <input id="book-cover" type="file" accept="image/*" (change)="onCoverSelected($event)" />
-    <span class="field__hint">{{ 'addBook.coverHint' | transloco }}</span>
-    @if (coverLoading()) {
-      <span class="field__hint" role="status">{{ 'addBook.coverProcessing' | transloco }}</span>
-    }
-    @if (coverError()) {
-      <span class="field__error" role="alert">{{ 'addBook.coverError' | transloco }}</span>
-    }
-  </div>
 
   @if (error()) {
     <p class="field__error" role="alert">{{ 'addBook.error' | transloco }}</p>
