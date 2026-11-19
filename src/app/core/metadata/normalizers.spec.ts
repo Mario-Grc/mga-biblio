@@ -1,4 +1,10 @@
-import { cleanText, normalizeLanguageCode, parsePages, parsePublishedYear } from './normalizers';
+import {
+  cleanText,
+  normalizeLanguageCode,
+  parseBookFormat,
+  parsePages,
+  parsePublishedYear,
+} from './normalizers';
 
 describe('metadata normalizers', () => {
   it('normalizes ISO 639-2, ISO 639-3 and Open Library language keys', () => {
@@ -27,5 +33,17 @@ describe('metadata normalizers', () => {
   it('collapses whitespace and discards empty text', () => {
     expect(cleanText('  Una   sinopsis  ')).toBe('Una sinopsis');
     expect(cleanText('   ')).toBeUndefined();
+  });
+
+  it('maps the physical format returned by sources to the supported formats', () => {
+    expect(parseBookFormat('Hardcover')).toBe('hardcover');
+    expect(parseBookFormat('Hard cover')).toBe('hardcover');
+    expect(parseBookFormat('Paperback')).toBe('paperback');
+    expect(parseBookFormat('Trade paperback')).toBe('paperback');
+    expect(parseBookFormat('Mass Market Paperback')).toBe('pocket');
+    expect(parseBookFormat('Pocket Book')).toBe('pocket');
+    expect(parseBookFormat('Kindle Edition')).toBe('ebook');
+    expect(parseBookFormat('Spiral-bound')).toBeUndefined();
+    expect(parseBookFormat('  ')).toBeUndefined();
   });
 });

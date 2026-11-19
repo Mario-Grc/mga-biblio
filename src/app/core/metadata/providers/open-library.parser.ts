@@ -6,7 +6,13 @@ import {
   normalizeIsbn,
 } from '../../isbn/isbn';
 import type { BookMetadata } from '../metadata';
-import { cleanText, normalizeLanguageCode, parsePages, parsePublishedYear } from '../normalizers';
+import {
+  cleanText,
+  normalizeLanguageCode,
+  parseBookFormat,
+  parsePages,
+  parsePublishedYear,
+} from '../normalizers';
 import { asArray, asNumber, asRecord, asString, isRecord, stringList } from './parse-utils';
 
 const COVER_URL = (isbn13: string): string =>
@@ -67,6 +73,7 @@ export function parseOpenLibraryBook(data: unknown, isbnHint: string): BookMetad
     publishedYear,
     pages,
     language,
+    format: parseBookFormat(asString(record['physical_format'])),
     coverUrl: coverUrl ?? (isbn13 ? COVER_URL(isbn13) : undefined),
     subjects,
   };

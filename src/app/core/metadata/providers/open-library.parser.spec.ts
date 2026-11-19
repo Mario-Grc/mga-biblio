@@ -10,6 +10,7 @@ describe('Open Library parser', () => {
           publishers: [{ name: 'Sudamericana' }],
           publish_date: '1967',
           number_of_pages: 471,
+          physical_format: 'Paperback',
           languages: [{ key: '/languages/spa' }],
           subjects: [{ name: 'Magical realism' }],
           cover: { large: 'https://covers.openlibrary.org/b/id/1-L.jpg' },
@@ -29,6 +30,7 @@ describe('Open Library parser', () => {
       publishedYear: 1967,
       pages: 471,
       language: 'es',
+      format: 'paperback',
       subjects: ['Magical realism'],
     });
   });

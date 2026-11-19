@@ -57,6 +57,7 @@ export function bookDraftFromMetadata(metadata: BookMetadata): BookDraft {
     publishedYear: metadata.publishedYear ?? null,
     pages: metadata.pages ?? null,
     language: metadata.language ?? '',
+    format: metadata.format ?? '',
     genre: genre ?? '',
     synopsis: metadata.synopsis ?? '',
     cover: metadata.coverUrl ? { kind: 'remote', url: metadata.coverUrl } : { kind: 'none' },

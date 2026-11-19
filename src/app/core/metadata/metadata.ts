@@ -1,4 +1,4 @@
-import { REQUIRED_FIELDS, type RequiredField } from '../models';
+import { REQUIRED_FIELDS, type BookFormat, type RequiredField } from '../models';
 
 export interface BookMetadata {
   title: string;
@@ -9,6 +9,7 @@ export interface BookMetadata {
   publishedYear?: number;
   pages?: number;
   language?: string;
+  format?: BookFormat;
   synopsis?: string;
   coverUrl?: string;
   subjects?: string[];
@@ -103,6 +104,7 @@ export function mergeMetadata(results: readonly BookMetadata[]): BookMetadata | 
     merged.publishedYear ??= result.publishedYear;
     merged.pages ??= result.pages;
     merged.language ??= result.language;
+    merged.format ??= result.format;
     merged.synopsis ??= result.synopsis;
     merged.coverUrl ??= result.coverUrl;
 

@@ -1,3 +1,5 @@
+import type { BookFormat } from '../models';
+
 const LANGUAGE_CODES: Readonly<Record<string, string>> = {
   eng: 'en',
   spa: 'es',
@@ -76,6 +78,27 @@ export function parsePages(value: string | number | undefined): number | undefin
 export function cleanText(value: string | undefined): string | undefined {
   const cleaned = value?.replace(/\s+/g, ' ').trim();
   return cleaned ? cleaned : undefined;
+}
+
+const FORMAT_PATTERNS: readonly [RegExp, BookFormat][] = [
+  [/\b(?:e-?books?|kindle|epub|electronic|digital)\b/i, 'ebook'],
+  [/\b(?:pocket|mass\s*-?\s*market)\b/i, 'pocket'],
+  [/\bhard\s*-?\s*(?:back|cover)\b/i, 'hardcover'],
+  [/\b(?:paper|soft)\s*-?\s*(?:back|cover)\b/i, 'paperback'],
+];
+
+/**
+ * Maps the free-text physical format returned by sources to the four formats
+ * the app supports. Values outside the list stay empty instead of guessing.
+ */
+export function parseBookFormat(value: string | undefined): BookFormat | undefined {
+  const cleaned = cleanText(value);
+
+  if (!cleaned) {
+    return undefined;
+  }
+
+  return FORMAT_PATTERNS.find(([pattern]) => pattern.test(cleaned))?.[1];
 }
 
 function isValidYear(year: number): boolean {

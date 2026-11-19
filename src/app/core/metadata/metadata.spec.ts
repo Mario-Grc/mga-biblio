@@ -50,6 +50,18 @@ describe('metadata', () => {
     expect(merged!.subjects).toEqual(['Classics', 'Magical realism']);
   });
 
+  it('keeps the format of the first provider that knows it', () => {
+    const merged = mergeMetadata([
+      metadata({ format: 'hardcover' }),
+      metadata({ format: 'paperback' }),
+    ]);
+
+    expect(merged!.format).toBe('hardcover');
+    expect(mergeMetadata([metadata(), metadata({ format: 'paperback' })])!.format).toBe(
+      'paperback',
+    );
+  });
+
   it('does not merge search results with different ISBNs', () => {
     const first = metadata({ isbn13: '9788497592208' });
     const second = metadata({ isbn13: '9780306406157' });

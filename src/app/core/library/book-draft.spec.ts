@@ -69,6 +69,10 @@ describe('book-draft', () => {
     expect(draft.isbn).toBe('8497592204');
   });
 
+  it('fills the format returned by the source', () => {
+    expect(bookDraftFromMetadata(metadata({ format: 'paperback' })).format).toBe('paperback');
+  });
+
   it('considers a draft complete only with title, authors and cover', () => {
     const complete = bookDraftFromMetadata(metadata());
 
