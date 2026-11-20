@@ -26,7 +26,11 @@ function httpsUrl(value: string | undefined): string | undefined {
   return value.startsWith('http://') ? `https://${value.slice('http://'.length)}` : value;
 }
 
-export function parseOpenLibraryBook(data: unknown, isbnHint: string): BookMetadata | null {
+export function parseOpenLibraryBook(
+  data: unknown,
+  isbnHint: string,
+  edition: unknown = null,
+): BookMetadata | null {
   if (!isRecord(data)) {
     return null;
   }
@@ -36,6 +40,8 @@ export function parseOpenLibraryBook(data: unknown, isbnHint: string): BookMetad
   if (!record) {
     return null;
   }
+
+  const editionRecord = isRecord(edition) ? edition : undefined;
 
   const title = cleanText(asString(record['title'])) ?? '';
   const authors = stringList(record['authors']);
@@ -73,7 +79,9 @@ export function parseOpenLibraryBook(data: unknown, isbnHint: string): BookMetad
     publishedYear,
     pages,
     language,
-    format: parseBookFormat(asString(record['physical_format'])),
+    format: parseBookFormat(
+      asString(editionRecord?.['physical_format']) ?? asString(record['physical_format']),
+    ),
     coverUrl: coverUrl ?? (isbn13 ? COVER_URL(isbn13) : undefined),
     subjects,
   };

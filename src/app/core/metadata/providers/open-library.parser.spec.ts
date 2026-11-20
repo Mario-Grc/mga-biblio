@@ -10,7 +10,6 @@ describe('Open Library parser', () => {
           publishers: [{ name: 'Sudamericana' }],
           publish_date: '1967',
           number_of_pages: 471,
-          physical_format: 'Paperback',
           languages: [{ key: '/languages/spa' }],
           subjects: [{ name: 'Magical realism' }],
           cover: { large: 'https://covers.openlibrary.org/b/id/1-L.jpg' },
@@ -18,6 +17,7 @@ describe('Open Library parser', () => {
         },
       },
       '9788497592208',
+      { physical_format: 'Paperback' },
     );
 
     expect(book).not.toBeNull();
@@ -45,6 +45,16 @@ describe('Open Library parser', () => {
       'https://covers.openlibrary.org/b/isbn/9788497592208-L.jpg?default=false',
     );
     expect(parseOpenLibraryBook({ 'ISBN:000': {} }, '9788497592208')).toBeNull();
+  });
+
+  it('leaves the format empty when the edition does not provide a known one', () => {
+    const book = parseOpenLibraryBook(
+      { 'ISBN:9788497592208': { title: 'Cien años de soledad' } },
+      '9788497592208',
+      { physical_format: 'Spiral-bound' },
+    );
+
+    expect(book?.format).toBeUndefined();
   });
 
   it('upgrades HTTP cover URLs to HTTPS', () => {

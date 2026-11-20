@@ -7,6 +7,10 @@ import { parseOpenLibraryBook, parseOpenLibrarySearch } from './open-library.par
 
 const REQUEST_TIMEOUT_MS = 8000;
 
+// The format lives in the edition record, not in the books API response.
+// It is optional: if this extra request fails, the lookup still succeeds.
+const EDITION_TIMEOUT_MS = 4000;
+
 @Service()
 export class OpenLibraryProvider implements MetadataProvider {
   readonly id = 'openLibrary';
@@ -24,10 +28,12 @@ export class OpenLibraryProvider implements MetadataProvider {
         jscmd: 'data',
       },
     });
+    const editionRequest = this.http.get<unknown>(`https://openlibrary.org/isbn/${isbn}.json`);
 
-    return firstValueFrom(request.pipe(timeout(REQUEST_TIMEOUT_MS))).then((data) =>
-      parseOpenLibraryBook(data, isbn),
-    );
+    return Promise.all([
+      firstValueFrom(request.pipe(timeout(REQUEST_TIMEOUT_MS))),
+      firstValueFrom(editionRequest.pipe(timeout(EDITION_TIMEOUT_MS))).catch(() => null),
+    ]).then(([data, edition]) => parseOpenLibraryBook(data, isbn, edition));
   }
 
   search(query: string): Promise<BookMetadata[]> {
