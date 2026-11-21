@@ -28,11 +28,6 @@ describe('App', () => {
     TestBed.resetTestingModule();
   });
 
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(App);
-    expect(fixture.componentInstance).toBeTruthy();
-  });
-
   it('should render the router outlet without a shell before selecting a mode', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();

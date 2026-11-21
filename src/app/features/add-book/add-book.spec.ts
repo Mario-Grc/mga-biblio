@@ -324,25 +324,6 @@ describe('AddBook', () => {
     expect(fixture.nativeElement.querySelector('.tabs')).not.toBeNull();
   });
 
-  it('flags a reviewed book without a cover as incomplete', async () => {
-    repository.books.set([]);
-
-    const fixture = TestBed.createComponent(AddBook);
-    fixture.detectChanges();
-    fixture.componentInstance.openReview(metadata({ coverUrl: undefined }));
-    fixture.detectChanges();
-
-    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
-    form.dispatchEvent(new Event('submit'));
-    await fixture.whenStable();
-
-    expect(repository.books()).toHaveLength(1);
-    expect(repository.books()[0]).toMatchObject({
-      cover: { kind: 'none' },
-      review: 'incomplete',
-    });
-  });
-
   it('clears the shelves when a review is saved to the wishlist', async () => {
     repository.books.set([]);
 

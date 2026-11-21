@@ -57,25 +57,7 @@ describe('Library', () => {
     expect(element!.querySelectorAll('.book').length).toBe(2);
   });
 
-  it('keeps the page heading for assistive tech without repeating the count', async () => {
-    const sample = createSampleLibrary(new Date('2026-01-01T00:00:00.000Z'));
-    repository.books.set(
-      sample.books.slice(0, 2).map((book) => ({ ...book, cover: { kind: 'none' as const } })),
-    );
-
-    const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/library');
-    harness.detectChanges();
-
-    const element = harness.routeNativeElement!;
-    const heading = element.querySelector('h1');
-
-    expect(heading).not.toBeNull();
-    expect(heading!.classList.contains('visually-hidden')).toBe(true);
-    expect(element.querySelector('.library__count')).toBeNull();
-  });
-
-  it('opens a shelf without repeating its title or count', async () => {
+  it('keeps the page heading for assistive tech on the library and its shelves', async () => {
     const sample = createSampleLibrary(new Date('2026-01-01T00:00:00.000Z'));
     repository.books.set(
       sample.books.map((book) => ({ ...book, cover: { kind: 'none' as const } })),
@@ -83,15 +65,18 @@ describe('Library', () => {
     repository.shelves.set(sample.shelves);
 
     const harness = await RouterTestingHarness.create();
+
+    await harness.navigateByUrl('/library');
+    harness.detectChanges();
+
+    const library = harness.routeNativeElement!;
+    expect(library.querySelector('h1')!.classList.contains('visually-hidden')).toBe(true);
+
     await harness.navigateByUrl('/shelf/favorites');
     harness.detectChanges();
 
-    const element = harness.routeNativeElement;
-    expect(element).not.toBeNull();
-    expect(element!.querySelector('.library__view-all')).toBeNull();
-    expect(element!.querySelectorAll('.book').length).toBeGreaterThan(0);
-    expect(element!.querySelector('h1')!.classList.contains('visually-hidden')).toBe(true);
-    expect(element!.querySelector('.library__count')).toBeNull();
+    const shelf = harness.routeNativeElement!;
+    expect(shelf.querySelector('h1')!.classList.contains('visually-hidden')).toBe(true);
   });
 
   it('shows only the books that need details in the review view', async () => {

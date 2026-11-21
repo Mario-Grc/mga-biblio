@@ -99,7 +99,7 @@ describe('WebScannerService', () => {
     });
   });
 
-  it('falls back to zxing-wasm when the native detector is missing', async () => {
+  it('loads the zxing decoder even when the camera cannot start', async () => {
     setMediaDevices({
       getUserMedia: vi.fn().mockRejectedValue(new DOMException('no camera', 'NotFoundError')),
     });

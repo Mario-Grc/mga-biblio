@@ -5,12 +5,16 @@ describe('device storage', () => {
     localStorage.clear();
   });
 
-  it('reads and writes values', () => {
+  it('reads, writes and removes values', () => {
     expect(readDeviceValue('mga-biblio:test')).toBeNull();
 
     writeDeviceValue('mga-biblio:test', 'value');
 
     expect(readDeviceValue('mga-biblio:test')).toBe('value');
+
+    removeDeviceValue('mga-biblio:test');
+
+    expect(readDeviceValue('mga-biblio:test')).toBeNull();
   });
 
   it('returns null when reading fails', () => {
@@ -31,14 +35,6 @@ describe('device storage', () => {
     expect(() => writeDeviceValue('mga-biblio:test', 'value')).not.toThrow();
 
     spy.mockRestore();
-  });
-
-  it('removes values', () => {
-    writeDeviceValue('mga-biblio:test', 'value');
-
-    removeDeviceValue('mga-biblio:test');
-
-    expect(readDeviceValue('mga-biblio:test')).toBeNull();
   });
 
   it('does not throw when removing fails', () => {
