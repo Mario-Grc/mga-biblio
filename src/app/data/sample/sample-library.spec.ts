@@ -14,13 +14,17 @@ describe('createSampleLibrary', () => {
     expect(new Set(library.books.map((book) => book.isbn13)).size).toBe(library.books.length);
   });
 
-  it('gives every book a title, authors, genre and cover', () => {
+  it('gives every book a title, authors, genres and cover', () => {
     for (const book of library.books) {
       expect(book.title.trim()).not.toBe('');
       expect(book.authors.length).toBeGreaterThan(0);
-      expect(book.genre).toBeTruthy();
+      expect(book.genres.length).toBeGreaterThan(0);
       expect(book.cover.kind).not.toBe('none');
     }
+  });
+
+  it('includes books with several genres', () => {
+    expect(library.books.filter((book) => book.genres.length > 1).length).toBeGreaterThanOrEqual(2);
   });
 
   it('keeps update dates after creation dates', () => {

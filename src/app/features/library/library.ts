@@ -21,13 +21,13 @@ import {
   booksInShelf,
   countByStatus,
   filterBooks,
-  genreValue,
   isBookFormat,
   isBookSort,
   isStatusFilter,
   sortBooks,
 } from '../../core/library/book-query';
-import type { Book, BookFormat, GenreRef } from '../../core/models';
+import { isGenreKey, type GenreKey } from '../../core/metadata/genres';
+import type { Book, BookFormat } from '../../core/models';
 import { GRID_SIZES, type GridSize } from '../../core/preferences/library-view';
 import { LibraryViewService } from '../../core/preferences/library-view.service';
 import { LibraryRepository } from '../../core/repositories/library.repository';
@@ -98,7 +98,7 @@ export class Library {
     const value = this.queryParams().get('status');
     return isStatusFilter(value) ? value : 'all';
   });
-  readonly genres = computed(() => this.queryParams().getAll('genre'));
+  readonly genres = computed(() => this.queryParams().getAll('genre').filter(isGenreKey));
   readonly formats = computed(() => this.queryParams().getAll('format').filter(isBookFormat));
   readonly languages = computed(() => this.queryParams().getAll('language'));
   readonly sort = computed<BookSort>(() => {
@@ -129,16 +129,17 @@ export class Library {
     () => this.genres().length + this.formats().length + this.languages().length,
   );
   readonly genreOptions = computed(() => {
-    const options = new Map<string, GenreRef>();
+    this.formatService.language();
+    const present = new Set<GenreKey>();
 
     for (const book of this.visibleBooks()) {
-      if (book.genre) {
-        options.set(genreValue(book.genre), book.genre);
+      for (const genre of book.genres) {
+        present.add(genre);
       }
     }
 
-    return [...options.entries()]
-      .map(([value, genre]) => ({ value, genre, label: this.genreLabel(genre) }))
+    return [...present]
+      .map((genre) => ({ value: genre, label: this.genreLabel(genre) }))
       .sort((a, b) => this.formatService.compareText(a.label, b.label));
   });
   readonly formatOptions = computed(() => {
@@ -255,7 +256,7 @@ export class Library {
     this.view.setCoverOnly((event.target as HTMLInputElement).checked);
   }
 
-  toggleGenre(value: string, event: Event): void {
+  toggleGenre(value: GenreKey, event: Event): void {
     const checked = (event.target as HTMLInputElement).checked;
     const next = checked
       ? [...this.genres(), value]
@@ -322,8 +323,8 @@ export class Library {
     details.open = false;
   }
 
-  private genreLabel(genre: GenreRef): string {
-    return genre.kind === 'key' ? this.transloco.translate(`genre.${genre.key}`) : genre.text;
+  private genreLabel(genre: GenreKey): string {
+    return this.transloco.translate(`genre.${genre}`);
   }
 
   private languageLabel(code: string): string {

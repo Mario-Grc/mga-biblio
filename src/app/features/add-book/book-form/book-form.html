@@ -103,23 +103,11 @@
       </select>
     </label>
 
-    <label class="field">
-      <span class="field__label">{{ 'addBook.genre' | transloco }}</span>
-      <select [formField]="form().genre">
-        <option value="">{{ 'addBook.noGenre' | transloco }}</option>
-        @for (genre of genreKeys; track genre) {
-          <option [value]="genre">{{ 'genre.' + genre | transloco }}</option>
-        }
-        <option value="custom">{{ 'addBook.customGenre' | transloco }}</option>
-      </select>
-    </label>
-
-    @if (isCustomGenre()) {
-      <label class="field">
-        <span class="field__label">{{ 'addBook.genreCustom' | transloco }}</span>
-        <input type="text" [formField]="form().genreCustom" />
-      </label>
-    }
+    <app-genre-picker
+      class="field--wide"
+      [selected]="form().genres().value()"
+      (toggled)="genreToggled.emit($event)"
+    />
 
     <label class="field field--wide">
       <span class="field__label">{{ 'addBook.location' | transloco }}</span>

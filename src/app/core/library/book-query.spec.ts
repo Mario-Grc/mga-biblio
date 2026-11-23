@@ -7,7 +7,6 @@ import {
   countByStatus,
   filterBooks,
   findBooksByIsbn,
-  genreValue,
   isBookFormat,
   isBookLent,
   isBookSort,
@@ -29,6 +28,7 @@ function createBook(overrides: Partial<Book> = {}): Book {
     readingStatus: 'read',
     shelfIds: ['favorites'],
     tags: [],
+    genres: [],
     source: 'manual',
     addedAt: '2024-01-01T00:00:00.000Z',
     updatedAt: '2024-01-01T00:00:00.000Z',
@@ -102,13 +102,13 @@ describe('book-query', () => {
     const books = [
       createBook({
         id: 'match',
-        genre: { kind: 'key', key: 'classic' },
+        genres: ['classic'],
         format: 'paperback',
         language: 'es',
       }),
       createBook({
         id: 'other',
-        genre: { kind: 'custom', text: 'Historia' },
+        genres: ['history'],
         format: 'ebook',
         language: 'en',
       }),
@@ -122,6 +122,21 @@ describe('book-query', () => {
     });
 
     expect(result.map((book) => book.id)).toEqual(['match']);
+  });
+
+  it('matches a book when it has any of the selected genres', () => {
+    const books = [
+      createBook({ id: 'both', genres: ['mystery', 'historical'] }),
+      createBook({ id: 'one', genres: ['mystery'] }),
+      createBook({ id: 'none', genres: ['poetry'] }),
+    ];
+
+    const result = filterBooks(books, {
+      ...emptyFilters(),
+      genres: ['historical', 'classic'],
+    });
+
+    expect(result.map((book) => book.id)).toEqual(['both']);
   });
 
   it('only includes owned books', () => {
@@ -233,12 +248,6 @@ describe('book-query', () => {
     expect(isLoanOverdue(loan, '2024-02-02')).toBe(true);
     expect(isLoanOverdue(loan, '2024-02-01')).toBe(false);
     expect(isLoanOverdue({ ...loan, returnedAt: '2024-02-02' }, '2024-03-01')).toBe(false);
-  });
-
-  it('builds stable genre values', () => {
-    expect(genreValue({ kind: 'key', key: 'classic' })).toBe('classic');
-    expect(genreValue({ kind: 'custom', text: 'Historia' })).toBe('custom:Historia');
-    expect(genreValue(undefined)).toBe('');
   });
 
   it('validates query values', () => {

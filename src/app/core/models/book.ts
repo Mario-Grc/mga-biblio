@@ -1,12 +1,12 @@
+import type { GenreKey } from '../metadata/genres';
+
+export type { GenreKey } from '../metadata/genres';
+
 export type ReadingStatus = 'pending' | 'reading' | 'read' | 'abandoned';
 export type Ownership = 'owned' | 'wishlist';
 export type BookFormat = 'hardcover' | 'paperback' | 'pocket' | 'ebook';
 export type BookSource = 'scan' | 'search' | 'manual' | 'import';
 export type ReviewReason = 'pending-lookup' | 'not-found' | 'incomplete';
-
-export type GenreKey = string;
-
-export type GenreRef = { kind: 'key'; key: GenreKey } | { kind: 'custom'; text: string };
 
 export type CoverRef = { kind: 'remote'; url: string } | { kind: 'custom' } | { kind: 'none' };
 
@@ -21,7 +21,7 @@ export interface Book {
   pages?: number;
   language?: string;
   format?: BookFormat;
-  genre?: GenreRef;
+  genres: GenreKey[];
   synopsis?: string;
 
   cover: CoverRef;

@@ -1,6 +1,5 @@
 import type { BookMetadata } from './metadata';
 import { classifyLookup, mergeMetadata, mergeSearchResults } from './metadata';
-import { genreFromSubjects } from './genres';
 
 function metadata(overrides: Partial<BookMetadata> = {}): BookMetadata {
   return {
@@ -88,12 +87,5 @@ describe('metadata', () => {
     ]);
 
     expect(results).toHaveLength(2);
-  });
-
-  it('maps source subjects to the translated genre list', () => {
-    expect(genreFromSubjects(['Fiction', 'Magical realism'])).toBe('magical-realism');
-    expect(genreFromSubjects(['Ciencia ficción'])).toBe('science-fiction');
-    expect(genreFromSubjects(['Poesía'])).toBe('poetry');
-    expect(genreFromSubjects(['Un tema que no existe'])).toBeUndefined();
   });
 });

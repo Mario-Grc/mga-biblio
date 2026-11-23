@@ -140,6 +140,55 @@ describe('Library', () => {
     expect(localStorage.getItem(COVER_ONLY_STORAGE_KEY)).toBe('true');
   });
 
+  it('filters by any of the selected genres', async () => {
+    const sample = createSampleLibrary(new Date('2026-01-01T00:00:00.000Z'));
+    repository.books.set([
+      { ...sample.books[0], genres: ['classic'], cover: { kind: 'none' } },
+      { ...sample.books[1], genres: ['mystery', 'historical'], cover: { kind: 'none' } },
+      { ...sample.books[2], genres: ['poetry'], cover: { kind: 'none' } },
+    ]);
+
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/library?genre=historical&genre=classic');
+    harness.detectChanges();
+
+    expect(harness.routeNativeElement!.querySelectorAll('.book').length).toBe(2);
+  });
+
+  it('ignores unknown genres in the URL', async () => {
+    const sample = createSampleLibrary(new Date('2026-01-01T00:00:00.000Z'));
+    repository.books.set([
+      { ...sample.books[0], genres: ['classic'], cover: { kind: 'none' } },
+      { ...sample.books[1], genres: ['mystery', 'historical'], cover: { kind: 'none' } },
+    ]);
+
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/library?genre=unknown&genre=classic');
+    harness.detectChanges();
+
+    expect(harness.routeNativeElement!.querySelectorAll('.book').length).toBe(1);
+  });
+
+  it('offers every genre present in the library', async () => {
+    const sample = createSampleLibrary(new Date('2026-01-01T00:00:00.000Z'));
+    repository.books.set([
+      { ...sample.books[0], genres: ['classic'], cover: { kind: 'none' } },
+      { ...sample.books[1], genres: ['mystery', 'historical'], cover: { kind: 'none' } },
+    ]);
+
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/library');
+    harness.detectChanges();
+
+    const element = harness.routeNativeElement!;
+    element.querySelectorAll<HTMLDetailsElement>('details')[1].open = true;
+    harness.detectChanges();
+
+    const genreGroup = element.querySelectorAll('.filters__group')[0];
+    const genreInputs = genreGroup.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
+    expect(genreInputs.length).toBe(3);
+  });
+
   it('shows the empty state when there are no books', async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/library');

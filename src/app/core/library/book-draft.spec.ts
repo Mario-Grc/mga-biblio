@@ -29,8 +29,7 @@ describe('book-draft', () => {
       pages: 471,
       language: 'es',
       format: '',
-      genre: 'magical-realism',
-      genreCustom: '',
+      genres: ['magical-realism'],
       location: '',
       synopsis: 'La historia de la familia Buendía.',
       ownership: 'owned',
@@ -58,9 +57,19 @@ describe('book-draft', () => {
       pages: null,
       language: '',
       synopsis: '',
-      genre: '',
+      genres: [],
       cover: { kind: 'none' },
     });
+  });
+
+  it('suggests up to three genres from the source subjects', () => {
+    const draft = bookDraftFromMetadata(
+      metadata({
+        subjects: ['Science fiction', 'Dystopian', 'Classics', 'Adventure stories', 'Fantasy'],
+      }),
+    );
+
+    expect(draft.genres).toEqual(['science-fiction', 'dystopia', 'classic']);
   });
 
   it('keeps an ISBN-10 when there is no ISBN-13', () => {

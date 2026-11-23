@@ -1,5 +1,5 @@
 import type { BookMetadata } from '../metadata/metadata';
-import { genreFromSubjects } from '../metadata/genres';
+import { genresFromSubjects, type GenreKey } from '../metadata/genres';
 import type { BookFormat, CoverRef, Ownership, ReadingStatus } from '../models';
 
 /**
@@ -16,8 +16,7 @@ export interface BookDraft {
   pages: number | null;
   language: string;
   format: BookFormat | '';
-  genre: string;
-  genreCustom: string;
+  genres: GenreKey[];
   location: string;
   synopsis: string;
   ownership: Ownership;
@@ -35,8 +34,7 @@ export function emptyBookDraft(): BookDraft {
     pages: null,
     language: '',
     format: '',
-    genre: '',
-    genreCustom: '',
+    genres: [],
     location: '',
     synopsis: '',
     ownership: 'owned',
@@ -46,8 +44,6 @@ export function emptyBookDraft(): BookDraft {
 }
 
 export function bookDraftFromMetadata(metadata: BookMetadata): BookDraft {
-  const genre = genreFromSubjects(metadata.subjects ?? []);
-
   return {
     ...emptyBookDraft(),
     title: metadata.title,
@@ -58,7 +54,7 @@ export function bookDraftFromMetadata(metadata: BookMetadata): BookDraft {
     pages: metadata.pages ?? null,
     language: metadata.language ?? '',
     format: metadata.format ?? '',
-    genre: genre ?? '',
+    genres: genresFromSubjects(metadata.subjects ?? []),
     synopsis: metadata.synopsis ?? '',
     cover: metadata.coverUrl ? { kind: 'remote', url: metadata.coverUrl } : { kind: 'none' },
   };

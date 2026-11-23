@@ -1,10 +1,10 @@
 import { isbn10To13, isbn13To10, isValidIsbn10, isValidIsbn13, normalizeIsbn } from '../isbn/isbn';
+import { normalizeGenres, type GenreKey } from '../metadata/genres';
 import {
   type Book,
   type BookFormat,
   type BookSource,
   type CoverRef,
-  type GenreRef,
   type Ownership,
   type ReadingStatus,
   type ReviewReason,
@@ -21,7 +21,7 @@ export interface NewBookInput {
   pages?: number;
   language?: string;
   format?: BookFormat;
-  genre?: GenreRef;
+  genres?: readonly GenreKey[];
   synopsis?: string;
   cover: CoverRef;
   ownership: Ownership;
@@ -58,7 +58,7 @@ export function createBook(input: NewBookInput, options: NewBookOptions = {}): B
     pages: input.pages,
     language: cleanOptional(input.language),
     format: input.format,
-    genre: input.genre,
+    genres: normalizeGenres(input.genres),
     synopsis: cleanOptional(input.synopsis),
     cover: input.cover,
     ownership: input.ownership,
@@ -87,7 +87,7 @@ export function newBookFromDraft(draft: BookDraft, options: DraftBookOptions): N
     pages: draft.pages ?? undefined,
     language: draft.language || undefined,
     format: draft.format || undefined,
-    genre: manualGenre(draft.genre, draft.genreCustom),
+    genres: draft.genres,
     synopsis: draft.synopsis,
     cover: draft.cover,
     ownership: draft.ownership,
@@ -118,15 +118,6 @@ export function parseIsbn(value: string): { isbn13?: string; isbn10?: string } {
   }
 
   return {};
-}
-
-function manualGenre(key: string, custom: string): GenreRef | undefined {
-  if (key === 'custom') {
-    const text = cleanOptional(custom);
-    return text ? { kind: 'custom', text } : undefined;
-  }
-
-  return key ? { kind: 'key', key } : undefined;
 }
 
 function cleanAuthors(authors: readonly string[]): string[] {

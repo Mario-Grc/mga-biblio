@@ -248,6 +248,7 @@ describe('AddBook', () => {
         readingStatus: 'read',
         shelfIds: [],
         tags: [],
+        genres: [],
         source: 'manual',
         addedAt: '2026-01-01T00:00:00.000Z',
         updatedAt: '2026-01-01T00:00:00.000Z',
@@ -286,10 +287,35 @@ describe('AddBook', () => {
       authors: ['Gabriel García Márquez'],
       isbn13: '9788497592208',
       cover: { kind: 'remote', url: 'https://example.com/cover.jpg' },
-      genre: { kind: 'key', key: 'magical-realism' },
+      genres: ['magical-realism'],
       source: 'search',
     });
     expect(fixture.componentInstance.reviewing()).toBe(false);
+  });
+
+  it('toggles the suggested genres in the review form', () => {
+    const fixture = TestBed.createComponent(AddBook);
+    fixture.detectChanges();
+    fixture.componentInstance.openReview(metadata());
+
+    expect(fixture.componentInstance.reviewModel().genres).toEqual(['magical-realism']);
+
+    fixture.componentInstance.toggleReviewGenre('classic');
+    fixture.componentInstance.toggleReviewGenre('magical-realism');
+
+    expect(fixture.componentInstance.reviewModel().genres).toEqual(['classic']);
+  });
+
+  it('toggles genres in the manual form', () => {
+    const fixture = TestBed.createComponent(AddBook);
+    fixture.detectChanges();
+    fixture.componentInstance.selectTab('manual');
+
+    fixture.componentInstance.toggleManualGenre('poetry');
+    expect(fixture.componentInstance.manualModel().genres).toEqual(['poetry']);
+
+    fixture.componentInstance.toggleManualGenre('poetry');
+    expect(fixture.componentInstance.manualModel().genres).toEqual([]);
   });
 
   it('does not save a review without authors', async () => {

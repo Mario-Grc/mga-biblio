@@ -1,5 +1,6 @@
 import type { BookDraft } from './book-draft';
 import { bookDraftFromMetadata, emptyBookDraft, isBookDraftComplete } from './book-draft';
+import type { GenreKey } from '../metadata/genres';
 import type { BookMetadata } from '../metadata/metadata';
 import { createBook, newBookFromDraft, parseAuthors, parseIsbn } from './book-factory';
 
@@ -30,7 +31,7 @@ function draft(overrides: Partial<BookDraft> = {}): BookDraft {
     pages: 471,
     language: 'es',
     format: 'paperback',
-    genre: 'magical-realism',
+    genres: ['magical-realism'],
     location: 'Salón',
     ...overrides,
   };
@@ -75,7 +76,7 @@ describe('book-factory', () => {
       isbn13: '9788497592208',
       isbn10: '8497592204',
       cover: { kind: 'remote', url: 'https://example.com/cover.jpg' },
-      genre: { kind: 'key', key: 'magical-realism' },
+      genres: ['magical-realism'],
       ownership: 'owned',
       readingStatus: 'pending',
       shelfIds: ['favorites'],
@@ -130,7 +131,7 @@ describe('book-factory', () => {
       pages: 471,
       language: 'es',
       format: 'paperback',
-      genre: { kind: 'key', key: 'magical-realism' },
+      genres: ['magical-realism'],
       location: 'Salón',
       cover: { kind: 'none' },
       ownership: 'owned',
@@ -141,17 +142,19 @@ describe('book-factory', () => {
     expect(book.review).toBeUndefined();
   });
 
-  it('uses a custom genre only when text is provided', () => {
-    const withText = newBookFromDraft(draft({ genre: 'custom', genreCustom: 'Novela rusa' }), {
-      shelfIds: [],
-      source: 'manual',
-    });
-    const withoutText = newBookFromDraft(draft({ genre: 'custom', genreCustom: '  ' }), {
-      shelfIds: [],
-      source: 'manual',
+  it('keeps only known genres and removes duplicates', () => {
+    const input = newBookFromDraft(
+      draft({ genres: ['classic', 'classic', 'unknown' as GenreKey] }),
+      {
+        shelfIds: [],
+        source: 'manual',
+      },
+    );
+    const book = createBook(input, {
+      id: 'book-3',
+      now: new Date('2026-01-01T00:00:00.000Z'),
     });
 
-    expect(withText.genre).toEqual({ kind: 'custom', text: 'Novela rusa' });
-    expect(withoutText.genre).toBeUndefined();
+    expect(book.genres).toEqual(['classic']);
   });
 });

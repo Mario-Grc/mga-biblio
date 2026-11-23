@@ -26,6 +26,7 @@ import {
 } from '../../core/library/book-draft';
 import { createBook, newBookFromDraft, parseIsbn } from '../../core/library/book-factory';
 import { findBooksByIsbn } from '../../core/library/book-query';
+import type { GenreKey } from '../../core/metadata/genres';
 import type { Book, BookSource, CoverRef } from '../../core/models';
 import type { BookMetadata } from '../../core/metadata/metadata';
 import { MetadataService } from '../../core/metadata/metadata.service';
@@ -271,8 +272,16 @@ export class AddBook {
     this.reviewShelfIds.update((ids) => toggleValue(ids, id, checked));
   }
 
+  toggleReviewGenre(key: GenreKey): void {
+    this.reviewModel.update((draft) => ({ ...draft, genres: toggleGenre(draft.genres, key) }));
+  }
+
   toggleManualShelf({ id, checked }: ShelfToggle): void {
     this.manualShelfIds.update((ids) => toggleValue(ids, id, checked));
+  }
+
+  toggleManualGenre(key: GenreKey): void {
+    this.manualModel.update((draft) => ({ ...draft, genres: toggleGenre(draft.genres, key) }));
   }
 
   onReviewCoverSelected(file: File): void {
@@ -492,4 +501,8 @@ export class AddBook {
 
 function toggleValue(ids: readonly string[], value: string, checked: boolean): string[] {
   return checked ? [...new Set([...ids, value])] : ids.filter((id) => id !== value);
+}
+
+function toggleGenre(genres: readonly GenreKey[], key: GenreKey): GenreKey[] {
+  return genres.includes(key) ? genres.filter((genre) => genre !== key) : [...genres, key];
 }

@@ -1,4 +1,5 @@
 import { signal } from '@angular/core';
+import { normalizeGenres } from '../../core/metadata/genres';
 import type { Book, LibraryExport, Loan, Shelf, UserSettings } from '../../core/models';
 import {
   LIBRARY_EXPORT_VERSION,
@@ -8,6 +9,18 @@ import {
 } from '../../core/models';
 import { LibraryRepository, type ImportMode } from '../../core/repositories/library.repository';
 import { MgaBiblioDatabase } from './local-database';
+
+/**
+ * Cleans records read from IndexedDB, exported or imported. Older records may
+ * still have a single `genre` field; it is removed and they simply end up
+ * without genres.
+ */
+export function normalizeStoredBook(book: Book): Book {
+  const normalized = { ...book } as Book & { genre?: unknown };
+  delete normalized.genre;
+  normalized.genres = normalizeGenres(normalized.genres);
+  return normalized;
+}
 
 export class LocalRepository extends LibraryRepository {
   private readonly db: MgaBiblioDatabase;
@@ -75,6 +88,10 @@ export class LocalRepository extends LibraryRepository {
     const previous = this.booksState();
     const safeChanges = { ...changes };
     delete safeChanges.id;
+
+    if (safeChanges.genres !== undefined) {
+      safeChanges.genres = normalizeGenres(safeChanges.genres);
+    }
 
     let updated: Book | undefined;
     const next = previous.map((book) => {
@@ -260,7 +277,7 @@ export class LocalRepository extends LibraryRepository {
     return {
       version: LIBRARY_EXPORT_VERSION,
       exportedAt: new Date().toISOString(),
-      books,
+      books: books.map(normalizeStoredBook),
       shelves,
       loans,
       settings: this.settingsState(),
@@ -287,7 +304,7 @@ export class LocalRepository extends LibraryRepository {
           ]);
         }
 
-        await this.db.books.bulkPut(data.books);
+        await this.db.books.bulkPut(data.books.map(normalizeStoredBook));
         await this.db.shelves.bulkPut(data.shelves);
         await this.db.loans.bulkPut(data.loans);
         await this.db.meta.put({ key: 'settings', value: data.settings });
@@ -355,7 +372,7 @@ export class LocalRepository extends LibraryRepository {
       this.db.meta.get('settings'),
     ]);
 
-    this.booksState.set(books);
+    this.booksState.set(books.map(normalizeStoredBook));
     this.shelvesState.set([...shelves].sort((a, b) => a.order - b.order));
     this.loansState.set(loans);
     this.settingsState.set(normalizeUserSettings(settings?.value));

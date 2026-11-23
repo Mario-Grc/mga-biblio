@@ -1,0 +1,24 @@
+<fieldset class="genre-picker">
+  <legend class="genre-picker__legend">{{ 'genre.legend' | transloco }}</legend>
+
+  <details class="genre-picker__details" appDetailsDismiss>
+    <summary class="genre-picker__summary">
+      <span class="genre-picker__value">{{ summary() }}</span>
+      <app-icon name="caret-down" />
+    </summary>
+
+    <div class="genre-picker__panel">
+      @for (option of options(); track option.key) {
+        <label class="genre-picker__option">
+          <input
+            type="checkbox"
+            [value]="option.key"
+            [checked]="option.checked"
+            (change)="toggle(option.key)"
+          />
+          <span>{{ option.label }}</span>
+        </label>
+      }
+    </div>
+  </details>
+</fieldset>

@@ -1,4 +1,4 @@
-import type { Book, BookFormat, GenreRef, Loan, ReadingStatus } from '../models';
+import type { Book, BookFormat, Loan, ReadingStatus } from '../models';
 
 export type StatusFilter = ReadingStatus | 'all';
 export type BookSort = 'recent' | 'title' | 'author' | 'rating' | 'publishedYear';
@@ -50,14 +50,6 @@ export function normalizeText(value: string): string {
     .replace(/\s+/g, ' ');
 }
 
-export function genreValue(genre: GenreRef | undefined): string {
-  if (!genre) {
-    return '';
-  }
-
-  return genre.kind === 'key' ? genre.key : `custom:${genre.text}`;
-}
-
 export function searchBooks(books: readonly Book[], query: string): Book[] {
   const normalizedQuery = normalizeText(query);
 
@@ -95,7 +87,7 @@ export function filterBooks(books: readonly Book[], filters: BookFilters): Book[
       return false;
     }
 
-    if (genres.size > 0 && !genres.has(genreValue(book.genre))) {
+    if (genres.size > 0 && !book.genres.some((genre) => genres.has(genre))) {
       return false;
     }
 

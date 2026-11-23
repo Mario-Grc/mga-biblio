@@ -21,8 +21,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { isValidIsbn } from '../../../core/isbn/isbn';
 import { BOOK_FORMATS } from '../../../core/library/book-query';
 import type { BookDraft } from '../../../core/library/book-draft';
-import { GENRE_KEYS } from '../../../core/metadata/genres';
+import type { GenreKey } from '../../../core/metadata/genres';
 import type { BookFormat, ReadingStatus, Shelf } from '../../../core/models';
+import { GenrePicker } from '../../../shared/genre-picker/genre-picker';
 import { ShelfPicker, type ShelfToggle } from '../shelf-picker/shelf-picker';
 
 const READING_STATUSES: readonly ReadingStatus[] = ['pending', 'reading', 'read', 'abandoned'];
@@ -33,7 +34,7 @@ const READING_STATUSES: readonly ReadingStatus[] = ['pending', 'reading', 'read'
  */
 @Component({
   selector: 'app-book-form',
-  imports: [FormField, FormRoot, ShelfPicker, TranslocoPipe],
+  imports: [FormField, FormRoot, GenrePicker, ShelfPicker, TranslocoPipe],
   styleUrl: './book-form.scss',
   templateUrl: './book-form.html',
 })
@@ -49,10 +50,10 @@ export class BookForm {
   readonly submitLabelKey = input.required<string>();
 
   readonly shelfToggled = output<ShelfToggle>();
+  readonly genreToggled = output<GenreKey>();
   readonly coverSelected = output<File>();
   readonly coverCleared = output<void>();
 
-  readonly genreKeys = GENRE_KEYS;
   readonly formats: readonly BookFormat[] = BOOK_FORMATS;
   readonly statuses = READING_STATUSES;
 
@@ -63,7 +64,6 @@ export class BookForm {
   readonly pagesError = computed(() => this.fieldError(this.form().pages()));
 
   readonly isOwned = computed(() => this.form().ownership().value() === 'owned');
-  readonly isCustomGenre = computed(() => this.form().genre().value() === 'custom');
   readonly submitting = computed(() => this.form()().submitting());
   readonly extraLanguage = computed(() => {
     const code = this.form().language().value();
