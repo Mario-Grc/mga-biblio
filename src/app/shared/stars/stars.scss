@@ -10,6 +10,37 @@
   line-height: 1;
 }
 
+.stars--interactive {
+  gap: 0;
+}
+
+.stars app-icon {
+  font-size: 1em;
+}
+
 .stars__star--filled {
   color: var(--text);
+}
+
+.stars__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0;
+  color: var(--star-empty);
+  font-size: var(--text-xl);
+  line-height: 1;
+  border-radius: var(--radius-control);
+}
+
+.stars__button.stars__star--filled {
+  color: var(--text);
+}
+
+@media (hover: hover) {
+  .stars__button:hover {
+    background: var(--surface-hover);
+  }
 }

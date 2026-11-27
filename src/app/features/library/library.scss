@@ -284,6 +284,16 @@
   min-width: 0;
 }
 
+.book__link {
+  display: block;
+  text-decoration: none;
+}
+
+.book__link:hover .book__title {
+  text-decoration: underline;
+  text-underline-offset: 0.125rem;
+}
+
 .book__title {
   @include line-clamp(2);
 

@@ -1,4 +1,4 @@
-<details class="shelf-picker">
+<details class="shelf-picker" appDetailsDismiss>
   <summary class="shelf-picker__summary">
     <span class="shelf-picker__value">{{ summary() }}</span>
     <app-icon name="caret-down" />
@@ -12,13 +12,12 @@
           [checked]="selectedIds().includes(shelf.id)"
           (change)="toggle(shelf.id, $event)"
         />
-        <span>
-          @if (shelf.kind === 'favorites') {
-            {{ 'shelf.favorites' | transloco }}
-          } @else {
-            {{ shelf.name }}
-          }
-        </span>
+        <span
+          class="shelf-picker__color"
+          [style.background]="'var(--shelf-' + shelf.color + ')'"
+          aria-hidden="true"
+        ></span>
+        <span>{{ shelfName(shelf) }}</span>
       </label>
     }
   </div>

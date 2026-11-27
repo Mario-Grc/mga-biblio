@@ -26,7 +26,8 @@ export class DesktopShell {
   isLibraryActive(): boolean {
     return (
       this.router.isActive('/library', this.activeOptions) ||
-      this.router.isActive('/shelf', this.activeOptions)
+      this.router.isActive('/shelf', this.activeOptions) ||
+      this.router.isActive('/book', this.activeOptions)
     );
   }
 }

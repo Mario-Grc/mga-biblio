@@ -69,6 +69,13 @@
   accent-color: var(--accent);
 }
 
+.shelf-picker__color {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: var(--radius-cover);
+}
+
 @media (hover: hover) {
   .shelf-picker__option:hover {
     background: var(--surface-hover);

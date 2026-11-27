@@ -261,32 +261,40 @@
         >
           @for (book of filteredBooks(); track book.id) {
             <li class="book">
-              <app-cover
-                [book]="book"
-                [lent]="isLent(book)"
-                [priority]="book.id === firstCoverId()"
-              />
+              <a
+                class="book__link"
+                [routerLink]="['/book', book.id]"
+                [attr.aria-label]="book.title + ', ' + book.authors.join(', ')"
+              >
+                <app-cover
+                  [book]="book"
+                  [lent]="isLent(book)"
+                  [priority]="book.id === firstCoverId()"
+                />
 
-              <div class="book__details" [class.visually-hidden]="view.coverOnly()">
-                <h2 class="book__title">{{ book.title }}</h2>
-                <p class="book__meta">{{ book.authors.join(', ') }}</p>
-                @if (status() !== 'all') {
-                  @if (book.readingStatus === 'read' && book.rating) {
-                    <app-stars [rating]="book.rating" />
-                  } @else if (book.readingStatus === 'reading' && book.pages && book.progressPage) {
-                    <app-progress-bar
-                      [value]="book.progressPage"
-                      [max]="book.pages"
-                      [label]="
-                        'library.progress'
-                          | transloco: { page: book.progressPage, pages: book.pages }
-                      "
-                    />
-                  } @else {
-                    <p class="book__meta">{{ 'status.' + book.readingStatus | transloco }}</p>
+                <div class="book__details" [class.visually-hidden]="view.coverOnly()">
+                  <h2 class="book__title">{{ book.title }}</h2>
+                  <p class="book__meta">{{ book.authors.join(', ') }}</p>
+                  @if (status() !== 'all') {
+                    @if (book.readingStatus === 'read' && book.rating) {
+                      <app-stars [rating]="book.rating" />
+                    } @else if (
+                      book.readingStatus === 'reading' && book.pages && book.progressPage
+                    ) {
+                      <app-progress-bar
+                        [value]="book.progressPage"
+                        [max]="book.pages"
+                        [label]="
+                          'library.progress'
+                            | transloco: { page: book.progressPage, pages: book.pages }
+                        "
+                      />
+                    } @else {
+                      <p class="book__meta">{{ 'status.' + book.readingStatus | transloco }}</p>
+                    }
                   }
-                }
-              </div>
+                </div>
+              </a>
             </li>
           }
         </ul>

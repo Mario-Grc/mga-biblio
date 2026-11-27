@@ -3,6 +3,9 @@ import { Component, input } from '@angular/core';
 export const ICON_NAMES = [
   'books',
   'heart',
+  'heart-fill',
+  'star',
+  'star-fill',
   'plus',
   'arrows-left-right',
   'chart-bar',

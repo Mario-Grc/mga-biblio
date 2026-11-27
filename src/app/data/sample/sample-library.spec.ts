@@ -57,4 +57,11 @@ describe('createSampleLibrary', () => {
       expect(bookIds.has(loan.bookId)).toBe(true);
     }
   });
+
+  it('includes books with synopsis, notes and price, and one without notes', () => {
+    expect(library.books.some((book) => !!book.synopsis)).toBe(true);
+    expect(library.books.some((book) => !!book.notes)).toBe(true);
+    expect(library.books.some((book) => book.price !== undefined)).toBe(true);
+    expect(library.books.some((book) => !book.notes)).toBe(true);
+  });
 });

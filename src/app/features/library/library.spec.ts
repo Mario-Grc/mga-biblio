@@ -55,6 +55,9 @@ describe('Library', () => {
     const element = harness.routeNativeElement;
     expect(element).not.toBeNull();
     expect(element!.querySelectorAll('.book').length).toBe(2);
+    expect(element!.querySelector<HTMLAnchorElement>('.book__link')!.getAttribute('href')).toBe(
+      `/book/${sample.books[0].id}`,
+    );
   });
 
   it('keeps the page heading for assistive tech on the library and its shelves', async () => {

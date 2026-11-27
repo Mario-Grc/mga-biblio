@@ -81,6 +81,8 @@
     "ebook": "Ebook"
   },
   "shelf": {
+    "label": "Shelves",
+    "none": "No shelves",
     "favorites": "Favorites",
     "viewAll": "View the whole library"
   },
@@ -150,6 +152,45 @@
     "lent": "On loan",
     "rating": "{{ rating }} out of {{ max }} stars",
     "progress": "Page {{ page }} of {{ pages }}"
+  },
+  "book": {
+    "loading": "Loading book",
+    "errorTitle": "Couldn't load the book",
+    "errorDescription": "Check that your browser allows local storage and try again.",
+    "retry": "Try again",
+    "notFoundTitle": "Book not found",
+    "notFoundDescription": "It may have been removed from your library.",
+    "backToLibrary": "Back to library",
+    "status": "Status",
+    "startedAt": "Started",
+    "finishedAt": "Finished",
+    "rating": "Rating",
+    "favoriteAdd": "Add to Favorites",
+    "favoriteRemove": "Remove from Favorites",
+    "locationAt": "Shelved in {{ location }}",
+    "publisher": "Publisher",
+    "year": "Year",
+    "pages": "Pages",
+    "language": "Language",
+    "format": "Format",
+    "isbn": "ISBN",
+    "genres": "Genres",
+    "price": "Price",
+    "notes": "Notes",
+    "notesEmpty": "This book has no notes.",
+    "notesAdd": "Write a note",
+    "notesEdit": "Edit note",
+    "notesPlaceholder": "Write anything you want to remember about this book.",
+    "noteSave": "Save note",
+    "noteCancel": "Cancel",
+    "noteSaved": "Note saved",
+    "saveError": "Couldn't save the change. Try again.",
+    "noteError": "Couldn't save the note. Try again."
+  },
+  "stars": {
+    "group": "Rating",
+    "rateOne": "Rate 1 star",
+    "rateMany": "Rate {{ count }} stars"
   },
   "settings": {
     "title": "Settings",
@@ -225,8 +266,6 @@
     "toLibrary": "To the library",
     "toWishlist": "To the wishlist",
     "status": "Status",
-    "shelves": "Shelves",
-    "noShelves": "No shelves",
     "error": "The book could not be saved. Try again.",
     "saving": "Saving...",
     "titleField": "Title",

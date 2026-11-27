@@ -36,7 +36,7 @@ import { Cover, type CoverSubject } from '../../shared/cover/cover';
 import { Icon } from '../../shared/icon/icon';
 import { CoverSlot } from './cover-slot';
 import { ScanPanel, type ScanManualRequest } from './scan-panel/scan-panel';
-import type { ShelfToggle } from './shelf-picker/shelf-picker';
+import type { ShelfToggle } from '../../shared/shelf-picker/shelf-picker';
 
 type AddTab = 'scan' | 'search' | 'manual';
 type FocusTarget = 'review' | 'search' | 'scan' | 'manual' | 'added';

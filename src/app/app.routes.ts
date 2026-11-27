@@ -57,9 +57,8 @@ export const routes: Routes = [
       },
       {
         path: 'book/:id',
-        data: { titleKey: 'nav.bookDetail' },
         loadComponent: () =>
-          import('./features/placeholder/placeholder').then((component) => component.Placeholder),
+          import('./features/book-detail/book-detail').then((component) => component.BookDetail),
       },
       {
         path: '**',

@@ -24,7 +24,7 @@ import type { BookDraft } from '../../../core/library/book-draft';
 import type { GenreKey } from '../../../core/metadata/genres';
 import type { BookFormat, ReadingStatus, Shelf } from '../../../core/models';
 import { GenrePicker } from '../../../shared/genre-picker/genre-picker';
-import { ShelfPicker, type ShelfToggle } from '../shelf-picker/shelf-picker';
+import { ShelfPicker, type ShelfToggle } from '../../../shared/shelf-picker/shelf-picker';
 
 const READING_STATUSES: readonly ReadingStatus[] = ['pending', 'reading', 'read', 'abandoned'];
 

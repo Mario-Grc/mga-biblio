@@ -1,7 +1,8 @@
 import { Component, inject, input, output } from '@angular/core';
-import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import type { Shelf } from '../../../core/models';
-import { Icon } from '../../../shared/icon/icon';
+import { TranslocoService } from '@jsverse/transloco';
+import type { Shelf } from '../../core/models';
+import { DetailsDismiss } from '../details-dismiss/details-dismiss';
+import { Icon } from '../icon/icon';
 
 export interface ShelfToggle {
   id: string;
@@ -10,7 +11,7 @@ export interface ShelfToggle {
 
 @Component({
   selector: 'app-shelf-picker',
-  imports: [Icon, TranslocoPipe],
+  imports: [DetailsDismiss, Icon],
   styleUrl: './shelf-picker.scss',
   templateUrl: './shelf-picker.html',
 })
@@ -25,18 +26,20 @@ export class ShelfPicker {
     const selectedIds = this.selectedIds();
 
     if (selectedIds.length === 0) {
-      return this.transloco.translate('addBook.noShelves');
+      return this.transloco.translate('shelf.none');
     }
 
     return this.shelves()
       .filter((shelf) => selectedIds.includes(shelf.id))
-      .map((shelf) =>
-        shelf.kind === 'favorites'
-          ? this.transloco.translate('shelf.favorites')
-          : (shelf.name ?? ''),
-      )
+      .map((shelf) => this.shelfName(shelf))
       .filter(Boolean)
       .join(', ');
+  }
+
+  shelfName(shelf: Shelf): string {
+    return shelf.kind === 'favorites'
+      ? this.transloco.translate('shelf.favorites')
+      : (shelf.name ?? '');
   }
 
   toggle(id: string, event: Event): void {

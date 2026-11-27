@@ -108,6 +108,11 @@ const books: Book[] = [
       rating: 5,
       finishedAt: '2024-12-30',
       location: 'Salón',
+      synopsis:
+        'Alonso Quijano, un hidalgo manchego enloquecido por los libros de caballerías, recorre España como caballero andante junto a su escudero Sancho Panza.',
+      notes:
+        'La segunda parte me pareció aún mejor que la primera. Sancho crece como personaje y el juego con los libros dentro del libro sigue funcionando.',
+      price: 24.9,
     },
   ),
   sampleBook(
@@ -126,6 +131,11 @@ const books: Book[] = [
       rating: 4,
       finishedAt: '2025-01-18',
       location: 'Salón',
+      synopsis:
+        'En la Barcelona de 1945, un niño descubre un libro maldito en el Cementerio de los Libros Olvidados y decide averiguar quién lo escribió.',
+      notes:
+        'Me enganchó la atmósfera de la Barcelona de posguerra. El misterio se estira más de la cuenta hacia el final.',
+      price: 12.95,
     },
   ),
   sampleBook(
@@ -144,6 +154,9 @@ const books: Book[] = [
       progressPage: 250,
       startedAt: '2025-02-10',
       location: 'Dormitorio',
+      notes:
+        'El internado psiquiátrico funciona como un laberinto. La protagonista duda de todo, y el lector con ella.',
+      price: 10.95,
     },
   ),
   sampleBook(
@@ -180,6 +193,9 @@ const books: Book[] = [
       rating: 5,
       finishedAt: '2024-09-15',
       location: 'Salón',
+      synopsis:
+        'La historia de la familia Buendía a lo largo de siete generaciones en el pueblo imaginario de Macondo.',
+      price: 11.95,
     },
   ),
   sampleBook(
@@ -263,6 +279,10 @@ const books: Book[] = [
       progressPage: 180,
       startedAt: '2025-02-20',
       location: 'Estudio',
+      synopsis:
+        'Un recorrido personal por la historia del libro, desde los papiros y las bibliotecas de la Antigüedad hasta las librerías de hoy.',
+      notes:
+        'Lo leo a ratos, subrayando casi todo. El capítulo sobre la biblioteca de Alejandría es mi favorito.',
     },
   ),
   sampleBook(
@@ -299,6 +319,9 @@ const books: Book[] = [
       rating: 4,
       finishedAt: '2024-06-10',
       location: 'Salón',
+      synopsis:
+        'Winston Smith vive bajo la vigilancia de un Estado que controla el lenguaje, la memoria y hasta los pensamientos de sus ciudadanos.',
+      price: 9.95,
     },
   ),
 ];
