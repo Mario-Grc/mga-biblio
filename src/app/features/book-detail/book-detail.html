@@ -15,180 +15,186 @@
     <p role="status">{{ 'book.loading' | transloco }}</p>
   } @else if (book(); as book) {
     <article class="book-detail__layout">
-      <div class="book-detail__aside">
-        <div class="book-detail__cover">
-          <app-cover [book]="book" [priority]="true" />
-        </div>
-
-        <div class="book-detail__actions">
-          <label class="field book-detail__field">
-            <span class="field__label">{{ 'book.status' | transloco }}</span>
-            <select [value]="book.readingStatus" (change)="setStatus($event)">
-              @for (status of statusOptions; track status) {
-                <option [value]="status" [selected]="status === book.readingStatus">
-                  {{ 'status.' + status | transloco }}
-                </option>
-              }
-            </select>
-          </label>
-
-          <div class="book-detail__dates">
-            @if (showStartedAt()) {
-              <label class="field book-detail__field">
-                <span class="field__label">{{ 'book.startedAt' | transloco }}</span>
-                <input
-                  type="date"
-                  [value]="book.startedAt ?? ''"
-                  (change)="setDate('startedAt', $event)"
-                />
-              </label>
-            }
-
-            @if (showFinishedAt()) {
-              <label class="field book-detail__field">
-                <span class="field__label">{{ 'book.finishedAt' | transloco }}</span>
-                <input
-                  type="date"
-                  [value]="book.finishedAt ?? ''"
-                  (change)="setDate('finishedAt', $event)"
-                />
-              </label>
-            }
-          </div>
-
-          <div class="book-detail__rating">
-            <span class="field__label">{{ 'book.rating' | transloco }}</span>
-            <app-stars
-              [rating]="book.rating ?? 0"
-              [interactive]="true"
-              (rated)="setRating($event)"
-            />
-          </div>
-
-          <div class="book-detail__shelves-controls">
-            <button
-              class="book-detail__favorite"
-              type="button"
-              [attr.aria-pressed]="isFavorite()"
-              [attr.aria-label]="
-                (isFavorite() ? 'book.favoriteRemove' : 'book.favoriteAdd') | transloco
-              "
-              (click)="toggleFavorite()"
-            >
-              <app-icon [name]="isFavorite() ? 'heart-fill' : 'heart'" />
-            </button>
-
-            <app-shelf-picker
-              [shelves]="shelves()"
-              [selectedIds]="book.shelfIds"
-              (toggled)="toggleShelf($event)"
-            />
-          </div>
-
-          @if (actionError()) {
-            <p class="field__error" role="alert">{{ 'book.saveError' | transloco }}</p>
-          }
-        </div>
+      <div class="book-detail__cover">
+        <app-cover [book]="book" [priority]="true" />
       </div>
 
-      <div class="book-detail__body">
-        <header class="book-detail__header">
-          <h1 class="book-detail__title">{{ book.title }}</h1>
-          <p class="book-detail__authors">{{ book.authors.join(', ') }}</p>
-
-          @if (bookShelves().length > 0) {
-            <ul class="book-detail__shelves" role="list">
-              @for (shelf of bookShelves(); track shelf.id) {
-                <li>
-                  <a class="book-detail__shelf" [routerLink]="['/shelf', shelf.id]">
-                    <span
-                      class="book-detail__shelf-color"
-                      [style.background]="'var(--shelf-' + shelf.color + ')'"
-                      aria-hidden="true"
-                    ></span>
-                    {{ shelf.name }}
-                  </a>
-                </li>
-              }
-            </ul>
-          }
-        </header>
-
-        @if (book.synopsis) {
-          <p class="book-detail__synopsis font-serif">{{ book.synopsis }}</p>
-        }
-
-        @if (facts().length > 0) {
-          <dl class="book-detail__facts">
-            @for (fact of facts(); track fact.label) {
-              <div class="book-detail__fact">
-                <dt>{{ fact.label }}</dt>
-                <dd>{{ fact.value }}</dd>
-              </div>
-            }
-          </dl>
-        }
-
-        @if (book.location) {
-          <p class="book-detail__location">
-            {{ 'book.locationAt' | transloco: { location: book.location } }}
-          </p>
-        }
-
-        <section class="book-detail__notes" aria-labelledby="book-notes-title">
-          <div class="book-detail__notes-head">
-            <h2 class="book-detail__notes-title" id="book-notes-title">
-              {{ 'book.notes' | transloco }}
-            </h2>
-
-            @if (!editingNotes() && book.notes) {
-              <button class="link-button" type="button" (click)="startNotes()">
-                {{ 'book.notesEdit' | transloco }}
-              </button>
-            }
-          </div>
-
-          @if (editingNotes()) {
+      <div class="book-detail__content">
+        <div class="book-detail__aside">
+          <div class="book-detail__actions">
             <label class="field book-detail__field">
-              <span class="visually-hidden">{{ 'book.notes' | transloco }}</span>
-              <textarea
-                rows="6"
-                [value]="notesDraft()"
-                [placeholder]="'book.notesPlaceholder' | transloco"
-                (input)="setNotesDraft($event)"
-              ></textarea>
+              <span class="field__label">{{ 'book.status' | transloco }}</span>
+              <select [value]="book.readingStatus" (change)="setStatus($event)">
+                @for (status of statusOptions; track status) {
+                  <option [value]="status" [selected]="status === book.readingStatus">
+                    {{ 'status.' + status | transloco }}
+                  </option>
+                }
+              </select>
             </label>
 
-            @if (noteError()) {
-              <p class="field__error" role="alert">{{ 'book.noteError' | transloco }}</p>
-            }
+            <div class="book-detail__dates">
+              @if (showStartedAt()) {
+                <label class="field book-detail__field">
+                  <span class="field__label">{{ 'book.startedAt' | transloco }}</span>
+                  <input
+                    type="date"
+                    [value]="book.startedAt ?? ''"
+                    (change)="setDate('startedAt', $event)"
+                  />
+                </label>
+              }
 
-            <div class="book-detail__note-actions">
-              <button
-                class="button button--primary"
-                type="button"
-                [disabled]="noteSaving()"
-                (click)="saveNote()"
-              >
-                {{ 'book.noteSave' | transloco }}
-              </button>
-              <button class="button button--secondary" type="button" (click)="cancelNotes()">
-                {{ 'book.noteCancel' | transloco }}
-              </button>
+              @if (showFinishedAt()) {
+                <label class="field book-detail__field">
+                  <span class="field__label">{{ 'book.finishedAt' | transloco }}</span>
+                  <input
+                    type="date"
+                    [value]="book.finishedAt ?? ''"
+                    (change)="setDate('finishedAt', $event)"
+                  />
+                </label>
+              }
             </div>
-          } @else if (book.notes) {
-            <p class="book-detail__note-text font-serif">{{ book.notes }}</p>
-          } @else {
-            <button class="book-detail__note-empty" type="button" (click)="startNotes()">
-              <span class="book-detail__note-empty-title">{{ 'book.notesEmpty' | transloco }}</span>
-              <span class="book-detail__note-empty-action">{{ 'book.notesAdd' | transloco }}</span>
-            </button>
+
+            <div class="book-detail__rating">
+              <span class="field__label">{{ 'book.rating' | transloco }}</span>
+              <app-stars
+                [rating]="book.rating ?? 0"
+                [interactive]="true"
+                (rated)="setRating($event)"
+              />
+            </div>
+
+            <div class="book-detail__shelves-controls">
+              <button
+                class="book-detail__favorite"
+                type="button"
+                [attr.aria-pressed]="isFavorite()"
+                [attr.aria-label]="
+                  (isFavorite() ? 'book.favoriteRemove' : 'book.favoriteAdd') | transloco
+                "
+                (click)="toggleFavorite()"
+              >
+                <app-icon [name]="isFavorite() ? 'heart-fill' : 'heart'" />
+              </button>
+
+              <app-shelf-picker
+                [shelves]="shelves()"
+                [selectedIds]="book.shelfIds"
+                (toggled)="toggleShelf($event)"
+              />
+            </div>
+
+            @if (actionError()) {
+              <p class="field__error" role="alert">{{ 'book.saveError' | transloco }}</p>
+            }
+          </div>
+        </div>
+
+        <div class="book-detail__body">
+          <header class="book-detail__header">
+            <h1 class="book-detail__title">{{ book.title }}</h1>
+            <p class="book-detail__authors">{{ book.authors.join(', ') }}</p>
+
+            @if (bookShelves().length > 0) {
+              <ul class="book-detail__shelves" role="list">
+                @for (shelf of bookShelves(); track shelf.id) {
+                  <li>
+                    <a class="book-detail__shelf" [routerLink]="['/shelf', shelf.id]">
+                      <span
+                        class="book-detail__shelf-color"
+                        [style.background]="'var(--shelf-' + shelf.color + ')'"
+                        aria-hidden="true"
+                      ></span>
+                      {{ shelf.name }}
+                    </a>
+                  </li>
+                }
+              </ul>
+            }
+          </header>
+
+          @if (book.synopsis) {
+            <p class="book-detail__synopsis font-serif">{{ book.synopsis }}</p>
           }
 
-          <p class="visually-hidden" role="status">
-            {{ noteSaved() ? ('book.noteSaved' | transloco) : '' }}
-          </p>
-        </section>
+          @if (facts().length > 0) {
+            <dl class="book-detail__facts">
+              @for (fact of facts(); track fact.label) {
+                <div class="book-detail__fact">
+                  <dt>{{ fact.label }}</dt>
+                  <dd>{{ fact.value }}</dd>
+                </div>
+              }
+            </dl>
+          }
+
+          @if (book.location) {
+            <p class="book-detail__location">
+              {{ 'book.locationAt' | transloco: { location: book.location } }}
+            </p>
+          }
+
+          <section class="book-detail__notes" aria-labelledby="book-notes-title">
+            <div class="book-detail__notes-head">
+              <h2 class="book-detail__notes-title" id="book-notes-title">
+                {{ 'book.notes' | transloco }}
+              </h2>
+
+              @if (!editingNotes() && book.notes) {
+                <button class="link-button" type="button" (click)="startNotes()">
+                  {{ 'book.notesEdit' | transloco }}
+                </button>
+              }
+            </div>
+
+            @if (editingNotes()) {
+              <label class="field book-detail__field">
+                <span class="visually-hidden">{{ 'book.notes' | transloco }}</span>
+                <textarea
+                  rows="6"
+                  [value]="notesDraft()"
+                  [placeholder]="'book.notesPlaceholder' | transloco"
+                  (input)="setNotesDraft($event)"
+                ></textarea>
+              </label>
+
+              @if (noteError()) {
+                <p class="field__error" role="alert">{{ 'book.noteError' | transloco }}</p>
+              }
+
+              <div class="book-detail__note-actions">
+                <button
+                  class="button button--primary"
+                  type="button"
+                  [disabled]="noteSaving()"
+                  (click)="saveNote()"
+                >
+                  {{ 'book.noteSave' | transloco }}
+                </button>
+                <button class="button button--secondary" type="button" (click)="cancelNotes()">
+                  {{ 'book.noteCancel' | transloco }}
+                </button>
+              </div>
+            } @else if (book.notes) {
+              <p class="book-detail__note-text font-serif">{{ book.notes }}</p>
+            } @else {
+              <button class="book-detail__note-empty" type="button" (click)="startNotes()">
+                <span class="book-detail__note-empty-title">{{
+                  'book.notesEmpty' | transloco
+                }}</span>
+                <span class="book-detail__note-empty-action">{{
+                  'book.notesAdd' | transloco
+                }}</span>
+              </button>
+            }
+
+            <p class="visually-hidden" role="status">
+              {{ noteSaved() ? ('book.noteSaved' | transloco) : '' }}
+            </p>
+          </section>
+        </div>
       </div>
     </article>
   } @else {

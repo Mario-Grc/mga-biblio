@@ -1,5 +1,15 @@
 :host {
   display: block;
+  --mobile-header-height: calc(
+    var(--space-sm) + env(safe-area-inset-top) +
+      max(
+        calc(var(--text-lg) * var(--leading-tight)),
+        calc(
+          var(--text-sm) * var(--leading-tight) + 2 * var(--space-2xs) +
+            2 * var(--border-width)
+        )
+      ) + var(--space-sm) + var(--border-width)
+  );
 }
 
 .mobile-header {
@@ -39,6 +49,7 @@
   align-items: center;
   padding: var(--space-2xs) var(--space-sm);
   font-size: var(--text-sm);
+  line-height: var(--leading-tight);
   list-style: none;
   background: var(--surface);
   border: var(--border-width) solid var(--line);

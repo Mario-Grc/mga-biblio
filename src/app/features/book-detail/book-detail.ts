@@ -1,14 +1,4 @@
-import {
-  afterNextRender,
-  Component,
-  computed,
-  DestroyRef,
-  DOCUMENT,
-  ElementRef,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { FormatService } from '../../core/i18n/format.service';
@@ -27,7 +17,6 @@ import { EmptyState } from '../../shared/empty-state/empty-state';
 import { Icon } from '../../shared/icon/icon';
 import { ShelfPicker, type ShelfToggle } from '../../shared/shelf-picker/shelf-picker';
 import { Stars } from '../../shared/stars/stars';
-import { coverCollapseProgress } from './cover-collapse';
 
 interface BookFact {
   label: string;
@@ -52,11 +41,6 @@ export class BookDetail {
   private readonly repository = inject(LibraryRepository);
   private readonly format = inject(FormatService);
   private readonly transloco = inject(TranslocoService);
-  private readonly document = inject(DOCUMENT);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly destroyRef = inject(DestroyRef);
-
-  private frame: number | null = null;
 
   readonly ready = this.repository.ready;
   readonly initializationError = this.repository.initializationError;
@@ -177,10 +161,6 @@ export class BookDetail {
   readonly noteSaved = signal(false);
   readonly noteError = signal(false);
   readonly actionError = signal(false);
-
-  constructor() {
-    afterNextRender(() => this.trackCoverCollapse());
-  }
 
   setStatus(event: Event): void {
     const book = this.book();
@@ -304,49 +284,5 @@ export class BookDetail {
     } catch {
       this.actionError.set(true);
     }
-  }
-
-  private trackCoverCollapse(): void {
-    const win = this.document.defaultView;
-
-    if (!win) {
-      return;
-    }
-
-    if (win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
-      return;
-    }
-
-    const update = (): void => {
-      const progress = coverCollapseProgress(win.scrollY);
-      this.host.nativeElement.style.setProperty('--cover-progress', String(progress));
-    };
-
-    const onScroll = (): void => {
-      if (this.frame !== null) {
-        return;
-      }
-
-      if (typeof win.requestAnimationFrame !== 'function') {
-        update();
-        return;
-      }
-
-      this.frame = win.requestAnimationFrame(() => {
-        this.frame = null;
-        update();
-      });
-    };
-
-    win.addEventListener('scroll', onScroll, { passive: true });
-    update();
-
-    this.destroyRef.onDestroy(() => {
-      win.removeEventListener('scroll', onScroll);
-
-      if (this.frame !== null) {
-        win.cancelAnimationFrame?.(this.frame);
-      }
-    });
   }
 }
