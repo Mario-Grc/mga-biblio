@@ -4,11 +4,9 @@
     var(--space-sm) + env(safe-area-inset-top) +
       max(
         calc(var(--text-lg) * var(--leading-tight)),
-        calc(
-          var(--text-sm) * var(--leading-tight) + 2 * var(--space-2xs) +
-            2 * var(--border-width)
-        )
-      ) + var(--space-sm) + var(--border-width)
+        calc(var(--text-sm) * var(--leading-tight) + 2 * var(--space-2xs) + 2 * var(--border-width))
+      ) +
+      var(--space-sm) + var(--border-width)
   );
 }
 
@@ -189,7 +187,6 @@
   line-height: var(--leading-tight);
   text-align: center;
   text-decoration: none;
-  border-top: 0.125rem solid transparent;
 }
 
 .mobile-tabs__tab app-icon {
@@ -198,7 +195,8 @@
 
 .mobile-tabs__tab--active {
   color: var(--text);
-  border-top-color: var(--accent);
+  background: var(--surface-active);
+  border-radius: var(--radius-control);
 }
 
 .mobile-tabs__icon {

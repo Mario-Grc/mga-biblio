@@ -132,6 +132,7 @@
 
           @if (book.location) {
             <p class="book-detail__location">
+              <app-icon name="map-pin" />
               {{ 'book.locationAt' | transloco: { location: book.location } }}
             </p>
           }

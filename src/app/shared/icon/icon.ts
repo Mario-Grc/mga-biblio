@@ -4,6 +4,7 @@ export const ICON_NAMES = [
   'books',
   'heart',
   'heart-fill',
+  'map-pin',
   'star',
   'star-fill',
   'plus',
