@@ -1,0 +1,19 @@
+.confirm__message {
+  line-height: var(--leading-relaxed);
+  overflow-wrap: anywhere;
+}
+
+.confirm__hint {
+  margin-top: var(--space-xs);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.confirm__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  justify-content: flex-end;
+  margin-top: var(--space-xl);
+}

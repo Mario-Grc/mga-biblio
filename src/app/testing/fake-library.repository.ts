@@ -33,6 +33,7 @@ export class FakeLibraryRepository extends LibraryRepository {
 
   async deleteBook(id: string): Promise<void> {
     this.books.update((books) => books.filter((book) => book.id !== id));
+    this.loans.update((loans) => loans.filter((loan) => loan.bookId !== id));
   }
 
   async saveShelf(shelf: Shelf): Promise<void> {

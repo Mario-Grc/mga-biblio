@@ -1,0 +1,25 @@
+<dialog
+  #dialog
+  class="dialog"
+  [class.dialog--wide]="wide()"
+  [attr.aria-label]="title()"
+  (close)="onClose()"
+  (click)="onBackdrop($event)"
+>
+  <div class="dialog__panel">
+    <header class="dialog__header">
+      <h2 class="dialog__title">{{ title() }}</h2>
+
+      <button
+        class="button button--secondary dialog__close"
+        type="button"
+        [attr.aria-label]="closeLabel()"
+        (click)="close()"
+      >
+        <app-icon name="x" />
+      </button>
+    </header>
+
+    <ng-content />
+  </div>
+</dialog>

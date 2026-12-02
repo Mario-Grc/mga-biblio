@@ -1,0 +1,16 @@
+<app-dialog [title]="title()" [closeLabel]="closeLabel()">
+  <p class="confirm__message">{{ message() }}</p>
+
+  @if (hint(); as hintText) {
+    <p class="confirm__hint">{{ hintText }}</p>
+  }
+
+  <div class="confirm__actions">
+    <button class="button button--secondary" type="button" (click)="dialog().close()">
+      {{ cancelLabel() }}
+    </button>
+    <button class="button button--primary" type="button" (click)="confirm()">
+      {{ confirmLabel() }}
+    </button>
+  </div>
+</app-dialog>

@@ -10,6 +10,7 @@ import {
   type ReviewReason,
 } from '../models';
 import type { BookDraft } from './book-draft';
+import { createId } from './id';
 
 export interface NewBookInput {
   title: string;
@@ -29,6 +30,7 @@ export interface NewBookInput {
   shelfIds: readonly string[];
   location?: string;
   notes?: string;
+  price?: number;
   review?: ReviewReason;
   source: BookSource;
 }
@@ -67,6 +69,7 @@ export function createBook(input: NewBookInput, options: NewBookOptions = {}): B
     tags: [],
     location: cleanOptional(input.location),
     notes: cleanOptional(input.notes),
+    price: input.price,
     review: input.review,
     source: input.source,
     addedAt: now,
@@ -94,6 +97,7 @@ export function newBookFromDraft(draft: BookDraft, options: DraftBookOptions): N
     readingStatus: draft.ownership === 'owned' ? draft.readingStatus : 'pending',
     shelfIds: draft.ownership === 'owned' ? options.shelfIds : [],
     location: draft.location,
+    price: draft.price ?? undefined,
     review: options.review,
     source: options.source,
   };
@@ -127,12 +131,4 @@ function cleanAuthors(authors: readonly string[]): string[] {
 function cleanOptional(value: string | undefined): string | undefined {
   const cleaned = value?.trim();
   return cleaned ? cleaned : undefined;
-}
-
-function createId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 }

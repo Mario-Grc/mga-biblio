@@ -19,6 +19,7 @@ export interface BookDraft {
   genres: GenreKey[];
   location: string;
   synopsis: string;
+  price: number | null;
   ownership: Ownership;
   readingStatus: ReadingStatus;
   cover: CoverRef;
@@ -37,6 +38,7 @@ export function emptyBookDraft(): BookDraft {
     genres: [],
     location: '',
     synopsis: '',
+    price: null,
     ownership: 'owned',
     readingStatus: 'pending',
     cover: { kind: 'none' },

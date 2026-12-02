@@ -1,0 +1,52 @@
+<app-dialog
+  [title]="'loan.title' | transloco: { title: book().title }"
+  [closeLabel]="'loan.close' | transloco"
+>
+  <form [formRoot]="form" novalidate>
+    <label class="field">
+      <span class="field__label">{{ 'loan.person' | transloco }}</span>
+      <input
+        type="text"
+        autocomplete="off"
+        [placeholder]="'loan.personPlaceholder' | transloco"
+        [formField]="form.person"
+      />
+      @if (personError(); as errorKey) {
+        <span class="field__error" role="alert">{{ errorKey | transloco }}</span>
+      }
+    </label>
+
+    <div class="loan-dialog__dates">
+      <label class="field">
+        <span class="field__label">{{ 'loan.since' | transloco }}</span>
+        <input type="date" [formField]="form.since" />
+        @if (sinceError(); as errorKey) {
+          <span class="field__error" role="alert">{{ errorKey | transloco }}</span>
+        }
+      </label>
+
+      <label class="field">
+        <span class="field__label">{{ 'loan.due' | transloco }}</span>
+        <input type="date" [formField]="form.due" />
+        <span class="field__hint">{{ 'loan.dueHint' | transloco }}</span>
+      </label>
+    </div>
+
+    @if (alreadyLent()) {
+      <p class="field__error" role="alert">{{ 'loan.alreadyLent' | transloco }}</p>
+    }
+
+    @if (error()) {
+      <p class="field__error" role="alert">{{ 'loan.error' | transloco }}</p>
+    }
+
+    <div class="loan-dialog__actions">
+      <button class="button button--secondary" type="button" (click)="dialog().close()">
+        {{ 'loan.cancel' | transloco }}
+      </button>
+      <button class="button button--primary" type="submit" [disabled]="submitting()">
+        {{ (submitting() ? 'loan.saving' : 'loan.save') | transloco }}
+      </button>
+    </div>
+  </form>
+</app-dialog>

@@ -1,0 +1,74 @@
+@use '../../../styles/mixins' as *;
+
+:host {
+  display: contents;
+}
+
+.dialog {
+  width: min(32rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.dialog--wide {
+  width: min(62rem, calc(100vw - 2rem));
+}
+
+.dialog::backdrop {
+  background: rgb(26 30 28 / 0.45);
+}
+
+.dialog__panel {
+  max-height: calc(100dvh - 2rem);
+  padding: var(--space-lg);
+  overflow-y: auto;
+  background: var(--background);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+.dialog__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
+.dialog__title {
+  font-size: var(--text-xl);
+}
+
+.dialog__close {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+}
+
+@include from($breakpoint-md) {
+  .dialog__panel {
+    padding: var(--space-xl);
+  }
+}
+
+@include until($breakpoint-md) {
+  .dialog {
+    width: 100vw;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+  }
+
+  .dialog__panel {
+    min-height: 100dvh;
+    max-height: 100dvh;
+    padding: var(--space-md) var(--space-md) calc(var(--space-2xl) + env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 0;
+  }
+}

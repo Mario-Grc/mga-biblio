@@ -1,0 +1,14 @@
+// Small layout helpers shared by screens. They only group content; they do
+// not add color, borders or shadows of their own.
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  align-items: center;
+}

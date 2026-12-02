@@ -10,11 +10,6 @@
   padding: var(--page-gutter);
 }
 
-.book-detail__layout {
-  display: flex;
-  flex-direction: column;
-}
-
 .book-detail__cover {
   position: sticky;
   top: calc(var(--mobile-header-height, 0px) + var(--page-gutter));
@@ -220,11 +215,13 @@
   }
 
   .book-detail__layout {
+    display: grid;
     gap: var(--space-xl);
   }
 
   .book-detail__content {
     margin-inline: 0;
+    padding: 0;
   }
 
   .book-detail__facts {
@@ -233,11 +230,6 @@
 
   .book-detail__cover {
     position: static;
-    width: 100%;
-  }
-
-  .book-detail__content {
-    padding: 0;
   }
 
   .book-detail__title {
@@ -256,7 +248,6 @@
   .book-detail__cover {
     grid-row: 1;
     grid-column: 1;
-    width: 100%;
   }
 
   .book-detail__content {

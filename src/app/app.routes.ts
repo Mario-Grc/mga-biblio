@@ -33,6 +33,12 @@ export const routes: Routes = [
           import('./features/add-book/add-book').then((component) => component.AddBook),
       },
       {
+        path: 'edit/:id',
+        outlet: 'modal',
+        loadComponent: () =>
+          import('./features/book-edit/book-edit').then((component) => component.BookEdit),
+      },
+      {
         path: 'wishlist',
         data: { titleKey: 'nav.wishlist' },
         loadComponent: () =>

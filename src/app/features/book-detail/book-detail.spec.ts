@@ -1,11 +1,13 @@
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { createSampleLibrary } from '../../data/sample/sample-library';
 import { localToday } from '../../core/library/book-actions';
 import type { Book } from '../../core/models';
 import { FAVORITES_SHELF_ID } from '../../core/models';
+import type { Loan } from '../../core/models';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { FakeLibraryRepository } from '../../testing/fake-library.repository';
 import en from '../../../assets/i18n/en.json';
@@ -28,7 +30,13 @@ describe('BookDetail', () => {
         }),
       ],
       providers: [
-        provideRouter([], withComponentInputBinding()),
+        provideRouter(
+          [
+            { path: 'book/:id', component: BookDetail },
+            { path: 'edit/:id', outlet: 'modal', children: [] },
+          ],
+          withComponentInputBinding(),
+        ),
         { provide: LibraryRepository, useClass: FakeLibraryRepository },
       ],
     }).compileComponents();
@@ -301,6 +309,140 @@ describe('BookDetail', () => {
 
     expect(currentBook(fixture).notes).toBeUndefined();
     expect(element(fixture).querySelector('.book-detail__note-empty')).not.toBeNull();
+  });
+
+  it('shows the edit, cover and loan actions for an owned book and opens the loan form', () => {
+    const book = { ...sample.books[0], cover: { kind: 'none' as const } };
+    setBook(book);
+    const fixture = create(book.id);
+
+    const root = element(fixture);
+    expect(root.querySelector('.button-row a')!.getAttribute('href')).toContain('edit');
+    expect(root.querySelectorAll('.button-row button')).toHaveLength(2);
+
+    fixture.componentInstance.openLoan();
+    fixture.detectChanges();
+
+    expect(root.querySelector('app-loan-dialog input[type="text"]')).not.toBeNull();
+    expect(root.querySelector('app-loan-dialog form')).not.toBeNull();
+  });
+
+  it('keeps the book page behind the edit dialog', async () => {
+    const book = { ...sample.books[0], cover: { kind: 'none' as const } };
+    setBook(book);
+
+    const harness = await RouterTestingHarness.create(`/book/${book.id}`);
+    const router = TestBed.inject(Router);
+    harness.routeNativeElement!.querySelector<HTMLAnchorElement>('.button-row a')!.click();
+    await harness.fixture.whenStable();
+
+    expect(router.url).toBe(`/book/${book.id}(modal:edit/${book.id})`);
+  });
+
+  it('lends a book from the detail page', async () => {
+    const book = { ...sample.books[0], cover: { kind: 'none' as const } };
+    setBook(book);
+    const fixture = create(book.id);
+
+    fixture.componentInstance.openLoan();
+    fixture.detectChanges();
+
+    const input = element(fixture).querySelector<HTMLInputElement>(
+      'app-loan-dialog input[type="text"]',
+    )!;
+    input.value = '  Marta  ';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    element(fixture)
+      .querySelector<HTMLFormElement>('app-loan-dialog form')!
+      .dispatchEvent(new Event('submit'));
+    await settle(fixture);
+
+    expect(repository.loans()).toHaveLength(1);
+    expect(repository.loans()[0]).toMatchObject({
+      bookId: book.id,
+      direction: 'lent',
+      person: 'Marta',
+      since: localToday(),
+    });
+    expect(element(fixture).querySelector('.notice--row')).not.toBeNull();
+  });
+
+  it('hides the loan action for wishlist books and for books that are already lent', () => {
+    const wishlist = {
+      ...sample.books[0],
+      ownership: 'wishlist' as const,
+      cover: { kind: 'none' as const },
+    };
+    setBook(wishlist);
+    const wishlistFixture = create(wishlist.id);
+
+    expect(element(wishlistFixture).querySelector('.button-row .button--primary')).toBeNull();
+
+    const owned = { ...sample.books[0], cover: { kind: 'none' as const } };
+    setBook(owned);
+    repository.loans.set([
+      {
+        id: 'loan-1',
+        bookId: owned.id,
+        direction: 'lent',
+        person: 'Marta',
+        since: '2026-01-10',
+      },
+    ]);
+    const lentFixture = create(owned.id);
+
+    expect(element(lentFixture).querySelector('.button-row .button--primary')).toBeNull();
+    expect(element(lentFixture).querySelector('.notice--row')).not.toBeNull();
+  });
+
+  it('shows who has the book and marks the loan as returned', async () => {
+    const book = { ...sample.books[0], cover: { kind: 'none' as const } };
+    const loan: Loan = {
+      id: 'loan-1',
+      bookId: book.id,
+      direction: 'lent',
+      person: 'Marta',
+      since: '2026-01-10',
+      due: '2026-02-10',
+    };
+    setBook(book);
+    repository.loans.set([loan]);
+    const fixture = create(book.id);
+
+    expect(element(fixture).querySelector('#book-loan-title')!.textContent).toContain('Marta');
+    expect(element(fixture).querySelector('.notice__text')!.textContent).toContain('2026');
+
+    await fixture.componentInstance.returnLoan();
+    await settle(fixture);
+
+    expect(repository.loans()[0].returnedAt).toBe(localToday());
+    expect(element(fixture).querySelector('.notice--row')).toBeNull();
+  });
+
+  it('restores the original cover of a book with a custom one', async () => {
+    const original = { kind: 'remote' as const, url: 'https://example.com/original.jpg' };
+    const book = {
+      ...sample.books[0],
+      cover: { kind: 'custom' as const },
+      coverOriginal: original,
+    };
+    setBook(book);
+    const fixture = create(book.id);
+    const buttons = element(fixture).querySelectorAll<HTMLButtonElement>('.button-row button');
+
+    buttons[1].click();
+    await settle(fixture);
+
+    expect(repository.books()[0].cover).toEqual(original);
+    expect(repository.books()[0].coverOriginal).toBeUndefined();
+
+    const labels = [
+      ...element(fixture).querySelectorAll<HTMLButtonElement>('.button-row button'),
+    ].map((button) => button.textContent);
+
+    expect(labels).not.toContain('Recuperar la portada original');
   });
 
   it('shows the loading state while the repository initializes', () => {

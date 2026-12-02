@@ -48,6 +48,10 @@ export class BookForm {
   readonly noticeKey = input<string | null>(null);
   readonly error = input(false);
   readonly submitLabelKey = input.required<string>();
+  readonly savingLabelKey = input('addBook.saving');
+  readonly showCover = input(true);
+  readonly showDestination = input(true);
+  readonly showReadingState = input(true);
 
   readonly shelfToggled = output<ShelfToggle>();
   readonly genreToggled = output<GenreKey>();
@@ -62,6 +66,7 @@ export class BookForm {
   readonly isbnError = computed(() => this.fieldError(this.form().isbn()));
   readonly yearError = computed(() => this.fieldError(this.form().publishedYear()));
   readonly pagesError = computed(() => this.fieldError(this.form().pages()));
+  readonly priceError = computed(() => this.fieldError(this.form().price()));
 
   readonly isOwned = computed(() => this.form().ownership().value() === 'owned');
   readonly submitting = computed(() => this.form()().submitting());
@@ -126,6 +131,7 @@ export function createBookForm(
       required(path.authors);
       min(path.publishedYear, 1);
       min(path.pages, 1);
+      min(path.price, 0);
       validate(path.title, ({ value }) => (value().trim() ? undefined : { kind: 'required' }));
       validate(path.authors, ({ value }) => (value().trim() ? undefined : { kind: 'required' }));
       validate(path.isbn, ({ value }) => {

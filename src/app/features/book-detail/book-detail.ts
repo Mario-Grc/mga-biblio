@@ -1,6 +1,9 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { CoverImageService } from '../../core/covers/cover-image.service';
+import { CoverService } from '../../core/covers/cover.service';
+import { customCoverPatch, restoredCoverPatch } from '../../core/covers/cover-actions';
 import { FormatService } from '../../core/i18n/format.service';
 import {
   applyReadingStatus,
@@ -9,12 +12,15 @@ import {
   toggleRating,
   toggleShelf as toggleShelfId,
 } from '../../core/library/book-actions';
+import { activeLoanFor, isLoanOverdue } from '../../core/library/book-query';
+import { canLend, markLoanReturned } from '../../core/library/loan-actions';
 import type { Book, ReadingStatus, Shelf } from '../../core/models';
 import { FAVORITES_SHELF_ID } from '../../core/models';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { Cover } from '../../shared/cover/cover';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { Icon } from '../../shared/icon/icon';
+import { LoanDialog } from '../../shared/loan-dialog/loan-dialog';
 import { ShelfPicker, type ShelfToggle } from '../../shared/shelf-picker/shelf-picker';
 import { Stars } from '../../shared/stars/stars';
 
@@ -30,7 +36,7 @@ interface ShelfLink {
 }
 
 @Component({
-  imports: [Cover, EmptyState, Icon, RouterLink, ShelfPicker, Stars, TranslocoPipe],
+  imports: [Cover, EmptyState, Icon, LoanDialog, RouterLink, ShelfPicker, Stars, TranslocoPipe],
   selector: 'app-book-detail',
   styleUrl: './book-detail.scss',
   templateUrl: './book-detail.html',
@@ -41,6 +47,10 @@ export class BookDetail {
   private readonly repository = inject(LibraryRepository);
   private readonly format = inject(FormatService);
   private readonly transloco = inject(TranslocoService);
+  private readonly covers = inject(CoverService);
+  private readonly image = inject(CoverImageService);
+  private readonly coverInput = viewChild<ElementRef<HTMLInputElement>>('coverInput');
+  private readonly loanDialog = viewChild.required(LoanDialog);
 
   readonly ready = this.repository.ready;
   readonly initializationError = this.repository.initializationError;
@@ -48,6 +58,30 @@ export class BookDetail {
   readonly statusOptions: readonly ReadingStatus[] = ['pending', 'reading', 'read', 'abandoned'];
 
   readonly book = computed(() => this.repository.books().find((book) => book.id === this.id()));
+  readonly activeLoan = computed(() => {
+    const book = this.book();
+    return book ? activeLoanFor(book, this.repository.loans()) : undefined;
+  });
+  readonly canLendBook = computed(() => {
+    const book = this.book();
+    return book ? canLend(book, this.repository.loans()) : false;
+  });
+  readonly isOverdue = computed(() => {
+    const loan = this.activeLoan();
+    return loan ? isLoanOverdue(loan, localToday()) : false;
+  });
+  readonly loanDates = computed(() => {
+    const loan = this.activeLoan();
+
+    if (!loan) {
+      return null;
+    }
+
+    return {
+      since: this.format.formatDate(loan.since),
+      due: loan.due ? this.format.formatDate(loan.due) : null,
+    };
+  });
 
   readonly bookShelves = computed<ShelfLink[]>(() => {
     const book = this.book();
@@ -161,6 +195,72 @@ export class BookDetail {
   readonly noteSaved = signal(false);
   readonly noteError = signal(false);
   readonly actionError = signal(false);
+  readonly coverSaving = signal(false);
+  readonly coverSaved = signal(false);
+  readonly coverError = signal(false);
+  readonly loanSaving = signal(false);
+  readonly loanError = signal(false);
+
+  chooseCover(): void {
+    this.coverInput()?.nativeElement.click();
+  }
+
+  onCoverSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+
+    if (file) {
+      void this.saveCover(file);
+    }
+  }
+
+  async restoreCover(): Promise<void> {
+    const book = this.book();
+
+    if (!book || this.coverSaving()) {
+      return;
+    }
+
+    this.coverSaving.set(true);
+    this.coverError.set(false);
+    this.coverSaved.set(false);
+
+    try {
+      await this.repository.deleteCover(book.id);
+      this.covers.invalidate(book.id);
+      await this.repository.patchBook(book.id, restoredCoverPatch(book));
+      this.coverSaved.set(true);
+    } catch {
+      this.coverError.set(true);
+    } finally {
+      this.coverSaving.set(false);
+    }
+  }
+
+  openLoan(): void {
+    this.loanError.set(false);
+    this.loanDialog().open();
+  }
+
+  async returnLoan(): Promise<void> {
+    const loan = this.activeLoan();
+
+    if (!loan || this.loanSaving()) {
+      return;
+    }
+
+    this.loanSaving.set(true);
+    this.loanError.set(false);
+
+    try {
+      await this.repository.saveLoan(markLoanReturned(loan, localToday()));
+    } catch {
+      this.loanError.set(true);
+    } finally {
+      this.loanSaving.set(false);
+    }
+  }
 
   setStatus(event: Event): void {
     const book = this.book();
@@ -268,6 +368,30 @@ export class BookDetail {
 
   private shelfName(shelf: Shelf): string {
     return shelf.kind === 'favorites' ? this.label('shelf.favorites') : (shelf.name ?? '');
+  }
+
+  private async saveCover(file: File): Promise<void> {
+    const book = this.book();
+
+    if (!book || this.coverSaving()) {
+      return;
+    }
+
+    this.coverSaving.set(true);
+    this.coverError.set(false);
+    this.coverSaved.set(false);
+
+    try {
+      const blob = await this.image.prepareCover(file);
+      await this.repository.saveCover(book.id, blob);
+      this.covers.invalidate(book.id);
+      await this.repository.patchBook(book.id, customCoverPatch(book));
+      this.coverSaved.set(true);
+    } catch {
+      this.coverError.set(true);
+    } finally {
+      this.coverSaving.set(false);
+    }
   }
 
   private async patch(changes: Partial<Book>): Promise<void> {

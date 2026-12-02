@@ -6,11 +6,25 @@
   border-radius: var(--radius-control);
 }
 
+.notice--row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-md);
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0;
+}
+
 .notice__text {
   margin-top: var(--space-2xs);
   color: var(--text-muted);
   font-size: var(--text-sm);
   line-height: var(--leading-snug);
+}
+
+.notice__text--strong {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
 }
 
 .notice__actions {

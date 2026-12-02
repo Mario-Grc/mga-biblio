@@ -1,0 +1,133 @@
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { Router } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { bookDetailsPatch, bookToDraft } from '../../core/library/book-edit';
+import { emptyBookDraft, type BookDraft } from '../../core/library/book-draft';
+import type { GenreKey } from '../../core/metadata/genres';
+import { LibraryRepository } from '../../core/repositories/library.repository';
+import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
+import { Dialog } from '../../shared/dialog/dialog';
+import { EmptyState } from '../../shared/empty-state/empty-state';
+import { BookForm, createBookForm } from '../add-book/book-form/book-form';
+
+@Component({
+  imports: [BookForm, ConfirmDialog, Dialog, EmptyState, TranslocoPipe],
+  selector: 'app-book-edit',
+  styleUrl: './book-edit.scss',
+  templateUrl: './book-edit.html',
+})
+export class BookEdit {
+  readonly id = input.required<string>();
+
+  private readonly repository = inject(LibraryRepository);
+  private readonly router = inject(Router);
+  private readonly dialog = viewChild.required(Dialog);
+  private readonly confirmDialog = viewChild.required(ConfirmDialog);
+  private initializedFor: string | null = null;
+  private closeAfterDelete = false;
+
+  readonly ready = this.repository.ready;
+  readonly shelves = this.repository.shelves;
+  readonly book = computed(() => this.repository.books().find((book) => book.id === this.id()));
+
+  readonly model = signal<BookDraft>(emptyBookDraft());
+  readonly form = createBookForm(this.model, () => this.save());
+
+  readonly error = signal(false);
+  readonly deleteError = signal(false);
+  readonly deleting = signal(false);
+  readonly hasLoans = computed(() => {
+    const book = this.book();
+    return book ? this.repository.loans().some((loan) => loan.bookId === book.id) : false;
+  });
+
+  constructor() {
+    effect(() => {
+      const book = this.book();
+
+      if (!book || this.initializedFor === book.id) {
+        return;
+      }
+
+      this.initializedFor = book.id;
+      untracked(() => {
+        this.model.set(bookToDraft(book));
+        this.form().reset();
+      });
+    });
+  }
+
+  close(): void {
+    this.dialog().close();
+  }
+
+  toggleGenre(key: GenreKey): void {
+    this.model.update((draft) => ({
+      ...draft,
+      genres: draft.genres.includes(key)
+        ? draft.genres.filter((genre) => genre !== key)
+        : [...draft.genres, key],
+    }));
+  }
+
+  onDialogClosed(): void {
+    if (this.closeAfterDelete) {
+      void this.router.navigate(['/library']);
+      return;
+    }
+
+    void this.router.navigate([{ outlets: { modal: null } }]);
+  }
+
+  openDelete(): void {
+    this.deleteError.set(false);
+    this.confirmDialog().open();
+  }
+
+  async deleteBook(): Promise<void> {
+    const book = this.book();
+
+    if (!book || this.deleting()) {
+      return;
+    }
+
+    this.deleting.set(true);
+    this.deleteError.set(false);
+
+    try {
+      await this.repository.deleteBook(book.id);
+      this.closeAfterDelete = true;
+      this.close();
+    } catch {
+      this.deleteError.set(true);
+    } finally {
+      this.deleting.set(false);
+    }
+  }
+
+  private async save(): Promise<void> {
+    const book = this.book();
+
+    if (!book) {
+      return;
+    }
+
+    this.error.set(false);
+
+    try {
+      await this.repository.patchBook(book.id, bookDetailsPatch(this.model()));
+      this.close();
+    } catch {
+      this.error.set(true);
+    }
+  }
+}

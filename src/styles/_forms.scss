@@ -254,3 +254,19 @@
   text-decoration: underline;
   text-underline-offset: 0.125rem;
 }
+
+// Destructive action: discreet at rest, red when pointed at or focused.
+.link-button--danger {
+  color: var(--text-muted);
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .link-button--danger:hover:not(:disabled) {
+    color: var(--shelf-red);
+  }
+}
+
+.link-button--danger:focus-visible {
+  color: var(--shelf-red);
+}

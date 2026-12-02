@@ -1,0 +1,56 @@
+<app-dialog
+  [title]="'book.editTitle' | transloco"
+  [closeLabel]="'book.close' | transloco"
+  [wide]="true"
+  [openOnInit]="true"
+  (closed)="onDialogClosed()"
+>
+  @if (!ready()) {
+    <p role="status">{{ 'book.loading' | transloco }}</p>
+  } @else if (book(); as book) {
+    <app-book-form
+      [form]="form"
+      [shelves]="shelves()"
+      [shelfIds]="book.shelfIds"
+      [showCover]="false"
+      [showDestination]="false"
+      [showReadingState]="false"
+      [error]="error()"
+      submitLabelKey="book.saveChanges"
+      savingLabelKey="book.saving"
+      (genreToggled)="toggleGenre($event)"
+    />
+
+    <div class="book-edit__delete">
+      @if (deleteError()) {
+        <p class="field__error" role="alert">{{ 'book.deleteError' | transloco }}</p>
+      }
+
+      <button
+        class="link-button link-button--danger"
+        type="button"
+        [disabled]="deleting()"
+        (click)="openDelete()"
+      >
+        {{ 'book.delete' | transloco }}
+      </button>
+    </div>
+  } @else {
+    <app-empty-state
+      [title]="'book.notFoundTitle' | transloco"
+      [description]="'book.notFoundDescription' | transloco"
+    />
+  }
+</app-dialog>
+
+@if (book(); as book) {
+  <app-confirm-dialog
+    [title]="'book.deleteTitle' | transloco"
+    [message]="'book.deleteMessage' | transloco: { title: book.title }"
+    [hint]="hasLoans() ? ('book.deleteLoans' | transloco) : null"
+    [confirmLabel]="'book.deleteConfirm' | transloco"
+    [cancelLabel]="'book.deleteCancel' | transloco"
+    [closeLabel]="'book.close' | transloco"
+    (confirmed)="deleteBook()"
+  />
+}
