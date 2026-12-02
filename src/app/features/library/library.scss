@@ -31,9 +31,6 @@
   align-items: baseline;
   justify-content: space-between;
   margin-bottom: var(--space-lg);
-  padding: var(--space-sm) var(--space-md);
-  background: var(--surface);
-  border-left: var(--space-3xs) solid var(--accent);
 }
 
 .library__toolbar {
@@ -286,12 +283,24 @@
 
 .book__link {
   display: block;
+  padding: var(--space-2xs);
+  margin: calc(var(--space-2xs) * -1);
   text-decoration: none;
+  border-radius: var(--radius-control);
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
 
-.book__link:hover .book__title {
-  text-decoration: underline;
-  text-underline-offset: 0.125rem;
+@media (hover: hover) {
+  .book__link:hover {
+    --cover-border-color: var(--text-muted);
+
+    background: var(--surface-hover);
+  }
+
+  .book__link:hover .book__title {
+    text-decoration: underline;
+    text-underline-offset: 0.125rem;
+  }
 }
 
 .book__title {

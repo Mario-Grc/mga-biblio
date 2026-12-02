@@ -157,11 +157,10 @@
 }
 
 .welcome__warning {
-  padding-left: var(--space-sm);
+  margin-bottom: 0;
   color: var(--text);
   font-size: var(--text-sm);
   line-height: var(--leading-snug);
-  border-left: var(--space-3xs) solid var(--line);
 }
 
 .welcome__error {

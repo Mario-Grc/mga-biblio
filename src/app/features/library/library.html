@@ -9,14 +9,14 @@
 
   @if (ready() && !id()) {
     @if (reviewOnly()) {
-      <div class="library__review">
+      <div class="notice library__review">
         <p>{{ 'library.reviewActive' | transloco }}</p>
         <button class="link-button" type="button" (click)="clearReview()">
           {{ 'library.reviewShowAll' | transloco }}
         </button>
       </div>
     } @else if (reviewBooks().length > 0) {
-      <div class="library__review">
+      <div class="notice library__review">
         <p>
           {{
             (reviewBooks().length === 1 ? 'library.reviewOne' : 'library.reviewMany')

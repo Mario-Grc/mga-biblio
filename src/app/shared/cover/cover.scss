@@ -10,8 +10,9 @@
   aspect-ratio: var(--cover-aspect);
   overflow: hidden;
   background: var(--surface);
-  border: var(--border-width) solid var(--line);
+  border: var(--border-width) solid var(--cover-border-color, var(--line));
   border-radius: var(--radius-cover);
+  transition: border-color var(--duration-fast) var(--ease-out);
 }
 
 .cover img {

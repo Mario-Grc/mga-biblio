@@ -172,13 +172,10 @@
 
 .settings__notice {
   max-width: 56rem;
-  padding: var(--space-sm) var(--space-md);
   margin-top: var(--space-sm);
+  margin-bottom: 0;
   font-size: var(--text-sm);
   line-height: var(--leading-snug);
-  background: var(--surface);
-  border-left: var(--space-3xs) solid var(--accent);
-  border-radius: 0 var(--radius-control) var(--radius-control) 0;
 }
 
 .settings__error {
