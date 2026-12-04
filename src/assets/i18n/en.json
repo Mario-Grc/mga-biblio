@@ -362,6 +362,7 @@
     "location": "Location",
     "synopsis": "Synopsis",
     "cover": "Cover",
+    "coverChange": "Change cover",
     "coverPreview": "Cover preview",
     "coverRemove": "Remove cover",
     "coverHint": "JPG or PNG. It is scaled down to about 300 px wide.",

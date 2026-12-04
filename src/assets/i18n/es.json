@@ -362,6 +362,7 @@
     "location": "Ubicación",
     "synopsis": "Sinopsis",
     "cover": "Portada",
+    "coverChange": "Cambiar portada",
     "coverPreview": "Vista previa de la portada",
     "coverRemove": "Quitar portada",
     "coverHint": "JPG o PNG. Se reduce a unos 300 px de ancho.",

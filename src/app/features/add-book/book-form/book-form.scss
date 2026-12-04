@@ -16,16 +16,51 @@
   margin-bottom: var(--space-lg);
 }
 
+.cover-field__body {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+}
+
 .cover-field__preview {
-  width: 6rem;
+  flex: none;
+  width: 8rem;
   aspect-ratio: var(--cover-aspect);
   object-fit: cover;
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius-cover);
 }
 
+.cover-field__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
 .cover-field__remove {
-  align-self: flex-start;
+  color: var(--text-muted);
+}
+
+@media (hover: hover) {
+  .cover-field__remove:hover:not(:disabled) {
+    color: var(--shelf-red);
+  }
+}
+
+.cover-field__remove:focus-visible {
+  color: var(--shelf-red);
+}
+
+@include until($breakpoint-sm) {
+  .cover-field__body {
+    gap: var(--space-sm);
+  }
+
+  .cover-field__preview {
+    width: 7rem;
+  }
 }
 
 .form-row {

@@ -2,9 +2,11 @@ import {
   Component,
   computed,
   effect,
+  ElementRef,
   input,
   output,
   signal,
+  viewChild,
   type WritableSignal,
 } from '@angular/core';
 import {
@@ -77,11 +79,17 @@ export class BookForm {
 
   readonly coverFailed = signal(false);
 
+  private readonly coverInput = viewChild<ElementRef<HTMLInputElement>>('coverInput');
+
   constructor() {
     effect(() => {
       this.coverPreview();
       this.coverFailed.set(false);
     });
+  }
+
+  chooseCover(): void {
+    this.coverInput()?.nativeElement.click();
   }
 
   onCoverSelected(event: Event): void {
