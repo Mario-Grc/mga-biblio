@@ -152,6 +152,21 @@
   color: var(--text-muted);
   font-size: var(--text-sm);
   text-align: left;
+  border-radius: var(--radius-control);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .sidebar__new-shelf:hover {
+    color: var(--text);
+    background: var(--surface);
+  }
+}
+
+.sidebar__new-shelf:active {
+  background: var(--surface-active);
 }
 
 .sidebar__footer {

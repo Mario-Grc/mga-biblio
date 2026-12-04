@@ -145,6 +145,21 @@
   padding: var(--space-2xs) var(--space-xs);
   color: var(--text-muted);
   font-size: var(--text-sm);
+  border-radius: var(--radius-control);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .mobile-menu__new-shelf:hover {
+    color: var(--text);
+    background: var(--surface-sunken);
+  }
+}
+
+.mobile-menu__new-shelf:active {
+  background: var(--surface-sunken);
 }
 
 .mobile-menu__settings {
