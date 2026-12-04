@@ -1,5 +1,6 @@
 import { computed, inject, Service } from '@angular/core';
 import { isLoanOverdue } from '../core/library/book-query';
+import { sortShelves } from '../core/library/shelf-actions';
 import { LibraryRepository } from '../core/repositories/library.repository';
 
 @Service()
@@ -19,11 +20,7 @@ export class ShellStateService {
   readonly overdueCount = computed(
     () => this.activeLoans().filter((loan) => isLoanOverdue(loan, this.today)).length,
   );
-  readonly shelves = computed(() =>
-    [...this.repository.shelves()].sort(
-      (a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt),
-    ),
-  );
+  readonly shelves = computed(() => sortShelves(this.repository.shelves()));
   readonly shelfCounts = computed(() => {
     const counts = new Map<string, number>();
 

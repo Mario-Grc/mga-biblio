@@ -1,10 +1,25 @@
 export type ShelfKind = 'favorites' | 'custom';
 
+export const SHELF_COLORS = [
+  'moss',
+  'teal',
+  'blue',
+  'violet',
+  'rose',
+  'red',
+  'orange',
+  'mustard',
+  'brown',
+  'gray',
+] as const;
+
+export type ShelfColor = (typeof SHELF_COLORS)[number];
+
 export interface Shelf {
   id: string;
   kind: ShelfKind;
   name?: string;
-  color: string;
+  color: ShelfColor;
   order: number;
   createdAt: string;
 }

@@ -125,9 +125,18 @@
 
 .sidebar__shelf-name {
   display: flex;
-  align-items: center;
+  flex: 1 1 auto;
   gap: var(--space-xs);
+  align-items: center;
   min-width: 0;
+  overflow: hidden;
+}
+
+.sidebar__shelf-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sidebar__shelf-color {

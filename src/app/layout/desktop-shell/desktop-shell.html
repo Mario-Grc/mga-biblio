@@ -88,18 +88,20 @@
                 [style.background]="'var(--shelf-' + shelf.color + ')'"
                 aria-hidden="true"
               ></span>
-              @if (shelf.kind === 'favorites') {
-                {{ 'shelf.favorites' | transloco }}
-              } @else {
-                {{ shelf.name }}
-              }
+              <span class="sidebar__shelf-label">
+                @if (shelf.kind === 'favorites') {
+                  {{ 'shelf.favorites' | transloco }}
+                } @else {
+                  {{ shelf.name }}
+                }
+              </span>
             </span>
             <span class="sidebar__count">{{ state.shelfCount(shelf.id) }}</span>
           </a>
         }
       </nav>
 
-      <button class="sidebar__new-shelf" type="button" disabled>
+      <button class="sidebar__new-shelf" type="button" (click)="openShelfDialog()">
         {{ 'nav.newShelf' | transloco }}
       </button>
     </section>
@@ -123,3 +125,5 @@
 </div>
 
 <router-outlet name="modal" />
+
+<ng-container #dialogHost />

@@ -1,4 +1,5 @@
 import { signal } from '@angular/core';
+import { detachShelfFromBooks } from '../core/library/shelf-actions';
 import {
   createDefaultUserSettings,
   type Book,
@@ -47,7 +48,16 @@ export class FakeLibraryRepository extends LibraryRepository {
   }
 
   async deleteShelf(id: string): Promise<void> {
-    this.shelves.update((shelves) => shelves.filter((shelf) => shelf.id !== id));
+    const shelf = this.shelves().find((item) => item.id === id);
+
+    if (shelf?.kind === 'favorites') {
+      throw new Error('The favorites shelf cannot be deleted.');
+    }
+
+    const now = new Date().toISOString();
+
+    this.shelves.update((shelves) => shelves.filter((item) => item.id !== id));
+    this.books.update((books) => detachShelfFromBooks(books, id, now));
   }
 
   async saveLoan(loan: Loan): Promise<void> {

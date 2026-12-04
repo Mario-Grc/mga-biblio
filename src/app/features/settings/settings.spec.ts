@@ -1,6 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
+import en from '../../../assets/i18n/en.json';
+import es from '../../../assets/i18n/es.json';
 import { LanguageService } from '../../core/i18n/language.service';
+import { createFavoritesShelf, type Shelf } from '../../core/models';
 import { AppearanceService } from '../../core/preferences/appearance.service';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { FakeLibraryRepository } from '../../testing/fake-library.repository';
@@ -8,6 +11,16 @@ import { MetadataService } from '../../core/metadata/metadata.service';
 import { METADATA_PROVIDERS } from '../../core/metadata/metadata.providers';
 import type { BookMetadata, MetadataProvider } from '../../core/metadata/metadata';
 import { Settings } from './settings';
+
+const favorites = createFavoritesShelf('2026-01-01T00:00:00.000Z');
+const customShelf: Shelf = {
+  id: 'classics',
+  kind: 'custom',
+  name: 'Clásicos',
+  color: 'brown',
+  order: 1,
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
 
 class Source implements MetadataProvider {
   readonly id = 'openLibrary';
@@ -32,7 +45,7 @@ describe('Settings', () => {
       imports: [
         Settings,
         TranslocoTestingModule.forRoot({
-          langs: { es: {}, en: {} },
+          langs: { es, en },
           preloadLangs: true,
           translocoConfig: { availableLangs: ['es', 'en'], defaultLang: 'en' },
         }),
@@ -179,5 +192,103 @@ describe('Settings', () => {
     await fixture.whenStable();
 
     expect(repository.settings().readingGoal).toEqual({ year: 2026, target: 24 });
+  });
+
+  it('shows the favorites shelf without actions', () => {
+    repository.shelves.set([favorites]);
+    const fixture = TestBed.createComponent(Settings);
+    fixture.detectChanges();
+
+    const row = fixture.nativeElement.querySelector('.shelf-row') as HTMLElement;
+
+    expect(row).not.toBeNull();
+    expect(row.querySelector('.shelf-row__system')).not.toBeNull();
+    expect(row.querySelectorAll('button')).toHaveLength(0);
+  });
+
+  it('shows edit and delete actions for a custom shelf', () => {
+    repository.shelves.set([favorites, customShelf]);
+    const fixture = TestBed.createComponent(Settings);
+    fixture.detectChanges();
+
+    const rows = fixture.nativeElement.querySelectorAll('.shelf-row');
+    const actions = rows[1].querySelectorAll('button');
+
+    expect(actions).toHaveLength(2);
+    expect(actions[0].classList.contains('link-button')).toBe(true);
+    expect(actions[1].classList.contains('link-button--danger')).toBe(true);
+  });
+
+  it('opens the shelf dialog in creation mode', () => {
+    const fixture = TestBed.createComponent(Settings);
+    fixture.detectChanges();
+    const open = vi.spyOn(fixture.componentInstance.shelfDialog(), 'open');
+
+    (fixture.nativeElement.querySelector('.settings__new-shelf') as HTMLButtonElement).click();
+
+    expect(open).toHaveBeenCalledWith();
+  });
+
+  it('opens the shelf dialog in edit mode with the chosen shelf', () => {
+    repository.shelves.set([customShelf]);
+    const fixture = TestBed.createComponent(Settings);
+    fixture.detectChanges();
+    const open = vi.spyOn(fixture.componentInstance.shelfDialog(), 'open');
+
+    (fixture.nativeElement.querySelector('.link-button') as HTMLButtonElement).click();
+
+    expect(open).toHaveBeenCalledWith(customShelf);
+  });
+
+  it('deletes a shelf after confirming', async () => {
+    repository.shelves.set([favorites, customShelf]);
+    const fixture = TestBed.createComponent(Settings);
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('.link-button--danger') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (
+      fixture.nativeElement.querySelector(
+        'app-confirm-dialog .button--primary',
+      ) as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(repository.shelves().some((shelf) => shelf.id === 'classics')).toBe(false);
+    expect(repository.shelves().some((shelf) => shelf.id === favorites.id)).toBe(true);
+  });
+
+  it('shows the delete error when the repository fails', async () => {
+    repository.shelves.set([customShelf]);
+    vi.spyOn(repository, 'deleteShelf').mockRejectedValue(new Error('failed'));
+    const fixture = TestBed.createComponent(Settings);
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('.link-button--danger') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (
+      fixture.nativeElement.querySelector(
+        'app-confirm-dialog .button--primary',
+      ) as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.deleteError()).toBe(true);
+  });
+
+  it('only shows the loading state while shelves are not ready', () => {
+    repository.ready.set(false);
+    const fixture = TestBed.createComponent(Settings);
+    fixture.detectChanges();
+
+    const section = fixture.nativeElement.querySelector(
+      'section[aria-labelledby="settings-shelves"]',
+    ) as HTMLElement;
+
+    expect(section.querySelector('.shelf-row')).toBeNull();
+    expect(section.querySelector('.settings__new-shelf')).toBeNull();
+    expect(section.querySelector('.settings__notice')).not.toBeNull();
   });
 });

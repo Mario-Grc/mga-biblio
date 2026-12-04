@@ -114,10 +114,18 @@
 
 .mobile-menu__shelf-name {
   display: flex;
-  align-items: center;
+  flex: 1 1 auto;
   gap: var(--space-xs);
+  align-items: center;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+}
+
+.mobile-menu__shelf-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mobile-menu__shelf-color {

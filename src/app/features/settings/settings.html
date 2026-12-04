@@ -149,4 +149,91 @@
 
     <p class="settings__privacy">{{ 'settings.sources.privacy' | transloco }}</p>
   </section>
+
+  <section class="settings__section" aria-labelledby="settings-shelves">
+    <h2 class="settings__section-title" id="settings-shelves">
+      {{ 'nav.shelves' | transloco }}
+    </h2>
+    <p class="settings__section-description">{{ 'settings.shelves.description' | transloco }}</p>
+
+    @if (ready()) {
+      <div class="panel">
+        <ul class="shelves" role="list">
+          @for (shelf of shelves(); track shelf.id) {
+            <li class="shelf-row">
+              <span
+                class="shelf-row__color"
+                [style.background]="'var(--shelf-' + shelf.color + ')'"
+                aria-hidden="true"
+              ></span>
+
+              <span class="shelf-row__text">
+                <span class="shelf-row__name">
+                  @if (shelf.kind === 'favorites') {
+                    {{ 'shelf.favorites' | transloco }}
+                  } @else {
+                    {{ shelf.name }}
+                  }
+                </span>
+                @if (shelf.kind === 'favorites') {
+                  <span class="shelf-row__system">{{ 'shelf.system' | transloco }}</span>
+                }
+              </span>
+
+              @if (shelf.kind === 'custom') {
+                <span class="shelf-row__actions">
+                  <button
+                    class="link-button"
+                    type="button"
+                    [disabled]="deleting()"
+                    (click)="openEditShelf(shelf)"
+                  >
+                    {{ 'shelf.edit' | transloco }}
+                  </button>
+                  <button
+                    class="link-button link-button--danger"
+                    type="button"
+                    [disabled]="deleting()"
+                    (click)="openDeleteShelf(shelf)"
+                  >
+                    {{ 'shelf.delete' | transloco }}
+                  </button>
+                </span>
+              }
+            </li>
+          }
+        </ul>
+      </div>
+
+      <p class="settings__notice">
+        <button
+          class="button button--secondary settings__new-shelf"
+          type="button"
+          (click)="openCreateShelf()"
+        >
+          {{ 'nav.newShelf' | transloco }}
+        </button>
+      </p>
+    } @else if (shelvesError()) {
+      <p class="settings__error" role="alert">{{ 'settings.shelves.error' | transloco }}</p>
+    } @else {
+      <p class="settings__notice" role="status">{{ 'settings.shelves.loading' | transloco }}</p>
+    }
+
+    @if (deleteError()) {
+      <p class="settings__error" role="alert">{{ 'shelf.deleteError' | transloco }}</p>
+    }
+  </section>
 </main>
+
+<app-shelf-dialog />
+
+<app-confirm-dialog
+  [title]="'shelf.deleteTitle' | transloco"
+  [message]="'shelf.deleteMessage' | transloco: { name: shelfToDelete()?.name ?? '' }"
+  [hint]="'shelf.deleteHint' | transloco"
+  [confirmLabel]="'shelf.deleteConfirm' | transloco"
+  [cancelLabel]="'shelf.cancel' | transloco"
+  [closeLabel]="'shelf.close' | transloco"
+  (confirmed)="confirmDeleteShelf()"
+/>

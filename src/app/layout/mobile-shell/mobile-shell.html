@@ -36,18 +36,20 @@
                   [style.background]="'var(--shelf-' + shelf.color + ')'"
                   aria-hidden="true"
                 ></span>
-                @if (shelf.kind === 'favorites') {
-                  {{ 'shelf.favorites' | transloco }}
-                } @else {
-                  {{ shelf.name }}
-                }
+                <span class="mobile-menu__shelf-label">
+                  @if (shelf.kind === 'favorites') {
+                    {{ 'shelf.favorites' | transloco }}
+                  } @else {
+                    {{ shelf.name }}
+                  }
+                </span>
               </span>
               <span class="mobile-menu__count">{{ state.shelfCount(shelf.id) }}</span>
             </a>
           }
         </nav>
 
-        <button class="mobile-menu__new-shelf" type="button" disabled>
+        <button class="mobile-menu__new-shelf" type="button" (click)="openShelfDialog()">
           {{ 'nav.newShelf' | transloco }}
         </button>
       </section>
@@ -65,6 +67,8 @@
 </div>
 
 <router-outlet name="modal" />
+
+<ng-container #dialogHost />
 
 <nav class="mobile-tabs" [attr.aria-label]="'nav.main' | transloco">
   <a

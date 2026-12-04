@@ -1,0 +1,56 @@
+<app-dialog
+  [title]="(editing() ? 'shelf.editTitle' : 'shelf.createTitle') | transloco"
+  [closeLabel]="'shelf.close' | transloco"
+>
+  <form [formRoot]="form" novalidate>
+    <label class="field">
+      <span class="field__label">{{ 'shelf.name' | transloco }}</span>
+      <input
+        #nameInput
+        type="text"
+        autocomplete="off"
+        [placeholder]="'shelf.namePlaceholder' | transloco"
+        [formField]="form.name"
+        [attr.aria-invalid]="nameError() ? true : null"
+        [attr.aria-describedby]="nameError() ? nameErrorId : null"
+      />
+      @if (nameError(); as errorKey) {
+        <span class="field__error" [id]="nameErrorId" role="alert">
+          {{ errorKey | transloco: nameErrorParams }}
+        </span>
+      }
+    </label>
+
+    <fieldset class="field field--group">
+      <legend class="field__label">{{ 'shelf.color' | transloco }}</legend>
+      <div class="shelf-dialog__colors">
+        @for (color of colors; track color) {
+          <label class="shelf-dialog__color">
+            <input type="radio" [value]="color" [formField]="form.color" />
+            <span
+              class="shelf-dialog__swatch"
+              [style.background]="'var(--shelf-' + color + ')'"
+              aria-hidden="true"
+            ></span>
+            <span class="visually-hidden">{{ 'shelf.colors.' + color | transloco }}</span>
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    @if (error()) {
+      <p class="field__error" role="alert">{{ 'shelf.errors.save' | transloco }}</p>
+    }
+
+    <div class="shelf-dialog__actions">
+      <button class="button button--secondary" type="button" (click)="dialog().close()">
+        {{ 'shelf.cancel' | transloco }}
+      </button>
+      <button class="button button--primary" type="submit" [disabled]="submitting()">
+        {{
+          (submitting() ? 'shelf.saving' : editing() ? 'shelf.save' : 'shelf.create') | transloco
+        }}
+      </button>
+    </div>
+  </form>
+</app-dialog>

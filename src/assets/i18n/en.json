@@ -84,7 +84,43 @@
     "label": "Shelves",
     "none": "No shelves",
     "favorites": "Favorites",
-    "viewAll": "View the whole library"
+    "viewAll": "View the whole library",
+    "createTitle": "New shelf",
+    "editTitle": "Edit shelf",
+    "name": "Name",
+    "namePlaceholder": "For example, Book club",
+    "color": "Color",
+    "create": "Create shelf",
+    "save": "Save changes",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "close": "Close",
+    "edit": "Edit",
+    "delete": "Delete",
+    "system": "System shelf",
+    "deleteTitle": "Delete shelf",
+    "deleteMessage": "“{{ name }}” will be deleted.",
+    "deleteHint": "The books will stay in your library.",
+    "deleteConfirm": "Delete shelf",
+    "deleteError": "The shelf couldn't be deleted. Try again.",
+    "errors": {
+      "nameRequired": "Enter a shelf name.",
+      "nameTooLong": "The name can't be longer than {{ max }} characters.",
+      "duplicate": "You already have a shelf with that name.",
+      "save": "The shelf couldn't be saved. Try again."
+    },
+    "colors": {
+      "moss": "Moss",
+      "teal": "Teal",
+      "blue": "Blue",
+      "violet": "Violet",
+      "rose": "Rose",
+      "red": "Red",
+      "orange": "Orange",
+      "mustard": "Mustard",
+      "brown": "Brown",
+      "gray": "Gray"
+    }
   },
   "welcome": {
     "title": "Your personal library",
@@ -260,6 +296,11 @@
       "none": "No sources are enabled. You will only be able to add books by hand.",
       "error": "The change could not be saved. Try again.",
       "privacy": "Searches go directly from your browser to each source. They are not sent anywhere else."
+    },
+    "shelves": {
+      "description": "Create, rename and delete shelves. Deleting a shelf doesn't delete its books.",
+      "loading": "Loading shelves",
+      "error": "The shelves couldn't be loaded."
     }
   },
   "addBook": {

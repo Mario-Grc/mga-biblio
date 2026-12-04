@@ -1,4 +1,5 @@
 import { signal } from '@angular/core';
+import { detachShelfFromBooks } from '../../core/library/shelf-actions';
 import { normalizeGenres } from '../../core/metadata/genres';
 import type { Book, LibraryExport, Loan, Shelf, UserSettings } from '../../core/models';
 import {
@@ -170,15 +171,7 @@ export class LocalRepository extends LibraryRepository {
     const previousShelves = this.shelvesState();
     const previousBooks = this.booksState();
     const now = new Date().toISOString();
-    const nextBooks = previousBooks.map((book) =>
-      book.shelfIds.includes(id)
-        ? {
-            ...book,
-            shelfIds: book.shelfIds.filter((shelfId) => shelfId !== id),
-            updatedAt: now,
-          }
-        : book,
-    );
+    const nextBooks = detachShelfFromBooks(previousBooks, id, now);
 
     this.shelvesState.set(previousShelves.filter((item) => item.id !== id));
     this.booksState.set(nextBooks);

@@ -192,6 +192,56 @@
   line-height: var(--leading-snug);
 }
 
+.shelves {
+  list-style: none;
+}
+
+.shelf-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+  padding: var(--space-md) var(--space-lg);
+}
+
+.shelf-row + .shelf-row {
+  border-top: var(--border-width) solid var(--line);
+}
+
+.shelf-row__color {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: var(--radius-cover);
+}
+
+.shelf-row__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-3xs);
+  min-width: 0;
+}
+
+.shelf-row__name {
+  overflow: hidden;
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shelf-row__system {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.shelf-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-left: auto;
+}
+
 @include from($breakpoint-md) {
   .settings {
     padding: var(--space-xl);
