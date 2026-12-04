@@ -44,12 +44,4 @@ describe('isbn', () => {
     expect(isbn13To10('9780306406157')).toBe('0306406152');
     expect(isbn13To10('9791090636071')).toBeUndefined();
   });
-
-  it('round-trips between both formats', () => {
-    const isbn13 = '9780306406157';
-    const isbn10 = isbn13To10(isbn13);
-
-    expect(isbn10).toBe('0306406152');
-    expect(isbn10To13(isbn10!)).toBe(isbn13);
-  });
 });

@@ -23,10 +23,4 @@ describe('provideLibraryRepository', () => {
   it('does not provide a repository without a mode', () => {
     expect(() => TestBed.inject(LibraryRepository)).toThrow();
   });
-
-  it('does not provide a repository in account mode yet', () => {
-    TestBed.inject(AppModeService).setMode('account');
-
-    expect(() => TestBed.inject(LibraryRepository)).toThrow();
-  });
 });

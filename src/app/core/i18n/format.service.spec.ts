@@ -49,23 +49,26 @@ describe('FormatService', () => {
     expect(format.formatDate('2023-03-24')).toBe('March 24, 2023');
   });
 
-  it('formats numbers in the active language', () => {
-    expect(format.formatNumber(1234.5)).toBe(new Intl.NumberFormat('es').format(1234.5));
-
-    transloco.setActiveLang('en');
-
-    expect(format.formatNumber(1234.5)).toBe(new Intl.NumberFormat('en').format(1234.5));
-  });
-
-  it('formats currency and percentages in the active language', () => {
+  it('formats numbers, currency and percentages in the active language', () => {
     const currencyOptions: Intl.NumberFormatOptions = { style: 'currency', currency: 'EUR' };
     const percentOptions: Intl.NumberFormatOptions = { style: 'percent' };
 
+    expect(format.formatNumber(1234.5)).toBe(new Intl.NumberFormat('es').format(1234.5));
     expect(format.formatCurrency(1234.5)).toBe(
       new Intl.NumberFormat('es', currencyOptions).format(1234.5),
     );
     expect(format.formatPercent(0.42)).toBe(
       new Intl.NumberFormat('es', percentOptions).format(0.42),
+    );
+
+    transloco.setActiveLang('en');
+
+    expect(format.formatNumber(1234.5)).toBe(new Intl.NumberFormat('en').format(1234.5));
+    expect(format.formatCurrency(1234.5)).toBe(
+      new Intl.NumberFormat('en', currencyOptions).format(1234.5),
+    );
+    expect(format.formatPercent(0.42)).toBe(
+      new Intl.NumberFormat('en', percentOptions).format(0.42),
     );
   });
 

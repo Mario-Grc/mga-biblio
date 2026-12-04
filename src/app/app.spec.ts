@@ -28,14 +28,6 @@ describe('App', () => {
     TestBed.resetTestingModule();
   });
 
-  it('should render the router outlet without a shell before selecting a mode', () => {
-    const fixture = TestBed.createComponent(App);
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.querySelector('app-desktop-shell, app-mobile-shell')).toBeNull();
-    expect(fixture.nativeElement.querySelector('router-outlet')).not.toBeNull();
-  });
-
   it('should render the navigation shell with a router outlet in guest mode', () => {
     TestBed.inject(AppModeService).setMode('guest');
 

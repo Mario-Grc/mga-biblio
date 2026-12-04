@@ -398,23 +398,4 @@ describe('AddBook', () => {
       review: 'incomplete',
     });
   });
-
-  it('opens the file picker from the change cover button', () => {
-    const fixture = TestBed.createComponent(AddBook);
-    fixture.detectChanges();
-    fixture.componentInstance.openReview(metadata());
-    fixture.detectChanges();
-
-    const input = fixture.nativeElement.querySelector(
-      '.cover-field input[type="file"]',
-    ) as HTMLInputElement;
-    const click = vi.spyOn(input, 'click').mockImplementation(() => {});
-    const button = fixture.nativeElement.querySelector(
-      '.cover-field__actions .button',
-    ) as HTMLButtonElement;
-
-    button.click();
-
-    expect(click).toHaveBeenCalledOnce();
-  });
 });

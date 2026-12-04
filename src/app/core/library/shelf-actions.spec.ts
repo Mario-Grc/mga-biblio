@@ -99,14 +99,11 @@ describe('shelf-actions', () => {
     });
 
     it('rejects the reserved favorites names', () => {
+      const favorites = createFavoritesShelf('2026-01-01T00:00:00.000Z');
+
       expect(nameError('Favoritos')).toBe('duplicate');
       expect(nameError('favoritos')).toBe('duplicate');
       expect(nameError('Favorites')).toBe('duplicate');
-    });
-
-    it('does not compare against the favorites shelf as a custom shelf', () => {
-      const favorites = createFavoritesShelf('2026-01-01T00:00:00.000Z');
-
       expect(nameError('Favoritos', [favorites])).toBe('duplicate');
     });
   });

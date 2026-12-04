@@ -130,7 +130,7 @@ describe('BookDetail', () => {
     expect(element(bareFixture).querySelector('.book-detail__note-empty')).not.toBeNull();
   });
 
-  it('fills the start date when the status becomes reading', () => {
+  it('updates the reading status and fills the dates only when they are missing', () => {
     const book = { ...sample.books[5], cover: { kind: 'none' as const } };
     setBook(book);
     const fixture = create(book.id);
@@ -139,20 +139,16 @@ describe('BookDetail', () => {
     select.value = 'reading';
     select.dispatchEvent(new Event('change'));
 
-    const updated = currentBook(fixture);
-    expect(updated.readingStatus).toBe('reading');
-    expect(updated.startedAt).toBe(localToday());
-  });
-
-  it('fills the finish date when the status becomes read and keeps existing dates', () => {
-    const book = { ...sample.books[5], cover: { kind: 'none' as const } };
-    setBook(book);
-    const fixture = create(book.id);
-    const select = element(fixture).querySelector('select') as HTMLSelectElement;
+    const reading = currentBook(fixture);
+    expect(reading.readingStatus).toBe('reading');
+    expect(reading.startedAt).toBe(localToday());
 
     select.value = 'read';
     select.dispatchEvent(new Event('change'));
-    expect(currentBook(fixture).finishedAt).toBe(localToday());
+
+    const read = currentBook(fixture);
+    expect(read.readingStatus).toBe('read');
+    expect(read.finishedAt).toBe(localToday());
 
     const dated = {
       ...book,

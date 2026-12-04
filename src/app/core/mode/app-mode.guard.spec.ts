@@ -25,12 +25,19 @@ describe('appModeGuard', () => {
     TestBed.resetTestingModule();
   });
 
-  it('redirects to the welcome screen without a mode', () => {
-    const result = runGuard();
+  it.each([null, 'account'] as const)(
+    'redirects to the welcome screen without a guest mode (%s)',
+    (mode) => {
+      if (mode) {
+        TestBed.inject(AppModeService).setMode(mode);
+      }
 
-    expect(result instanceof UrlTree).toBe(true);
-    expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/welcome');
-  });
+      const result = runGuard();
+
+      expect(result instanceof UrlTree).toBe(true);
+      expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/welcome');
+    },
+  );
 
   it('allows the guest mode', () => {
     TestBed.inject(AppModeService).setMode('guest');
@@ -38,28 +45,20 @@ describe('appModeGuard', () => {
     expect(runGuard()).toBe(true);
   });
 
-  it('redirects the unavailable account mode to the welcome screen', () => {
-    TestBed.inject(AppModeService).setMode('account');
+  it.each([null, 'account'] as const)(
+    'redirects home to welcome without a guest mode (%s)',
+    (mode) => {
+      if (mode) {
+        TestBed.inject(AppModeService).setMode(mode);
+      }
 
-    const result = runGuard();
-
-    expect(result instanceof UrlTree).toBe(true);
-    expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/welcome');
-  });
-
-  it('redirects home to welcome without a mode', () => {
-    expect(TestBed.runInInjectionContext(homeRedirect)).toBe('/welcome');
-  });
+      expect(TestBed.runInInjectionContext(homeRedirect)).toBe('/welcome');
+    },
+  );
 
   it('redirects home to the library with a mode', () => {
     TestBed.inject(AppModeService).setMode('guest');
 
     expect(TestBed.runInInjectionContext(homeRedirect)).toBe('/library');
-  });
-
-  it('redirects home to welcome in the unavailable account mode', () => {
-    TestBed.inject(AppModeService).setMode('account');
-
-    expect(TestBed.runInInjectionContext(homeRedirect)).toBe('/welcome');
   });
 });

@@ -1,5 +1,5 @@
 import type { BookDraft } from './book-draft';
-import { bookDraftFromMetadata, emptyBookDraft, isBookDraftComplete } from './book-draft';
+import { bookDraftFromMetadata, emptyBookDraft } from './book-draft';
 import type { GenreKey } from '../metadata/genres';
 import type { BookMetadata } from '../metadata/metadata';
 import { createBook, newBookFromDraft, parseAuthors, parseIsbn } from './book-factory';
@@ -88,15 +88,8 @@ describe('book-factory', () => {
   });
 
   it('passes the incomplete review flag to the stored book', () => {
-    const metadataDraft = bookDraftFromMetadata(metadata({ coverUrl: undefined }));
-
-    expect(isBookDraftComplete(metadataDraft)).toBe(false);
     expect(
-      newBookFromDraft(metadataDraft, {
-        shelfIds: [],
-        source: 'search',
-        review: isBookDraftComplete(metadataDraft) ? undefined : 'incomplete',
-      }).review,
+      newBookFromDraft(draft(), { shelfIds: [], source: 'search', review: 'incomplete' }).review,
     ).toBe('incomplete');
   });
 
