@@ -7,7 +7,7 @@ export class FormatCurrencyPipe implements PipeTransform {
 
   transform(
     value: number | null | undefined,
-    currency = 'EUR',
+    currency?: string,
     options?: Intl.NumberFormatOptions,
   ): string {
     return this.format.formatCurrency(value, currency, options);

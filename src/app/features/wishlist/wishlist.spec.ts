@@ -5,6 +5,7 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import en from '../../../assets/i18n/en.json';
 import es from '../../../assets/i18n/es.json';
 import type { Book } from '../../core/models';
+import { CurrencyService } from '../../core/preferences/currency.service';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { FakeLibraryRepository } from '../../testing/fake-library.repository';
 import { Wishlist } from './wishlist';
@@ -31,6 +32,7 @@ describe('Wishlist', () => {
   let repository: FakeLibraryRepository;
 
   beforeEach(async () => {
+    localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [
         Wishlist,
@@ -75,6 +77,51 @@ describe('Wishlist', () => {
 
     const add = element.querySelector<HTMLAnchorElement>('app-empty-state .button--primary')!;
     expect(add.getAttribute('href')).toContain('destination=wishlist');
+    expect(add.querySelector('app-icon')).not.toBeNull();
+  });
+
+  it('summarises how many books are wanted and their known prices', async () => {
+    repository.books.set([
+      wishlistBook({ id: 'one', price: 21.9 }),
+      wishlistBook({ id: 'two', title: 'Ficciones', price: 18.5 }),
+      wishlistBook({ id: 'three', title: 'Tokio blues' }),
+      wishlistBook({ id: 'owned', ownership: 'owned', price: 99 }),
+    ]);
+
+    const harness = await render();
+    const element = harness.routeNativeElement!;
+    const summary = element.querySelector('.wishlist__summary')!.textContent!;
+
+    expect(summary).toContain('3 libros');
+    expect(summary).toContain('40,40');
+    expect(summary).toContain('en total');
+    expect(element.querySelector('.wishlist__add app-icon')).not.toBeNull();
+  });
+
+  it('omits the total when no wished book has a price', async () => {
+    repository.books.set([
+      wishlistBook({ id: 'one' }),
+      wishlistBook({ id: 'two', title: 'Ficciones' }),
+    ]);
+
+    const harness = await render();
+    const summary = harness.routeNativeElement!.querySelector('.wishlist__summary')!.textContent!;
+
+    expect(summary).toContain('2 libros');
+    expect(summary).not.toContain('en total');
+    expect(summary).not.toContain('€');
+  });
+
+  it('uses the chosen currency for prices and the summary', async () => {
+    TestBed.inject(CurrencyService).setCurrency('USD');
+    repository.books.set([wishlistBook({ price: 21.9 })]);
+
+    const harness = await render();
+    const element = harness.routeNativeElement!;
+
+    expect(element.querySelector('.wishlist__price')!.textContent).toContain('21,90');
+    expect(element.querySelector('.wishlist__price')!.textContent).toContain('$');
+    expect(element.querySelector('.wishlist__summary')!.textContent).toContain('$');
   });
 
   it('shows only wished books with their price and date', async () => {

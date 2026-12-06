@@ -182,7 +182,7 @@ export class BookDetail {
     if (book.price !== undefined) {
       facts.push({
         label: this.label('book.price'),
-        value: this.format.formatCurrency(book.price, 'EUR'),
+        value: this.format.formatCurrency(book.price),
       });
     }
 

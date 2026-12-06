@@ -31,17 +31,23 @@
           [routerLink]="[{ outlets: { modal: ['add'] } }]"
           [queryParams]="{ destination: 'wishlist' }"
         >
-          {{ 'wishlist.add' | transloco }}
+          <app-icon name="plus" />
+          <span>{{ 'wishlist.add' | transloco }}</span>
         </a>
       </app-empty-state>
     } @else {
-      <div class="wishlist__toolbar">
+      <div class="wishlist__header">
+        <p class="wishlist__summary">
+          {{ summaryText().key | transloco: summaryText().params }}
+        </p>
+
         <a
-          class="button button--secondary"
+          class="button button--primary wishlist__add"
           [routerLink]="[{ outlets: { modal: ['add'] } }]"
           [queryParams]="{ destination: 'wishlist' }"
         >
-          {{ 'wishlist.add' | transloco }}
+          <app-icon name="plus" />
+          <span>{{ 'wishlist.add' | transloco }}</span>
         </a>
       </div>
 

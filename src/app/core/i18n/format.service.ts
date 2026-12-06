@@ -1,5 +1,6 @@
 import { computed, inject, Service } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
+import { CurrencyService } from '../preferences/currency.service';
 
 export type DateValue = string | number | Date | null | undefined;
 
@@ -40,11 +41,13 @@ export function toDate(value: DateValue): Date | null {
 @Service()
 export class FormatService {
   private readonly transloco = inject(TranslocoService);
+  private readonly currencyService = inject(CurrencyService);
   private readonly dateFormatters = new Map<string, Intl.DateTimeFormat>();
   private readonly numberFormatters = new Map<string, Intl.NumberFormat>();
   private readonly collators = new Map<string, Intl.Collator>();
 
   readonly language = computed(() => this.transloco.activeLang());
+  readonly currency = this.currencyService.currency;
 
   formatDate(value: DateValue, options: Intl.DateTimeFormatOptions = DEFAULT_DATE_OPTIONS): string {
     const date = toDate(value);
@@ -65,10 +68,17 @@ export class FormatService {
 
   formatCurrency(
     value: number | null | undefined,
-    currency = 'EUR',
+    currency?: string,
     options: Intl.NumberFormatOptions = {},
   ): string {
-    return this.formatNumber(value, { style: 'currency', currency, ...options });
+    return this.formatNumber(value, {
+      style: 'currency',
+      currency: currency ?? this.currency(),
+      // CLDR gives GBP the ISO code as its regular symbol in Spanish; the
+      // narrow form is the glyph (€, $, £) in every language.
+      currencyDisplay: 'narrowSymbol',
+      ...options,
+    });
   }
 
   formatPercent(value: number | null | undefined, options: Intl.NumberFormatOptions = {}): string {

@@ -5,6 +5,8 @@ import es from '../../../assets/i18n/es.json';
 import { LanguageService } from '../../core/i18n/language.service';
 import { createFavoritesShelf, type Shelf } from '../../core/models';
 import { AppearanceService } from '../../core/preferences/appearance.service';
+import { CURRENCY_STORAGE_KEY } from '../../core/preferences/currency';
+import { CurrencyService } from '../../core/preferences/currency.service';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { FakeLibraryRepository } from '../../testing/fake-library.repository';
 import { MetadataService } from '../../core/metadata/metadata.service';
@@ -98,6 +100,31 @@ describe('Settings', () => {
 
     expect(normal.checked).toBe(true);
     expect(spanish.checked).toBe(false);
+  });
+
+  it('shows and applies the chosen currency', () => {
+    const fixture = TestBed.createComponent(Settings);
+    fixture.detectChanges();
+
+    const euros = fixture.nativeElement.querySelector(
+      'input[name="currency"][value="EUR"]',
+    ) as HTMLInputElement;
+    const dollars = fixture.nativeElement.querySelector(
+      'input[name="currency"][value="USD"]',
+    ) as HTMLInputElement;
+
+    expect(euros.checked).toBe(true);
+
+    dollars.checked = true;
+    dollars.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(TestBed.inject(CurrencyService).currency()).toBe('USD');
+    expect(localStorage.getItem(CURRENCY_STORAGE_KEY)).toBe('USD');
+    expect(
+      fixture.nativeElement.querySelector('[aria-labelledby="settings-currency"] .preview__label')
+        .textContent,
+    ).toContain('$12.50');
   });
 
   it('shows and applies the current theme', () => {

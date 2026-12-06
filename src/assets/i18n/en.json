@@ -10,6 +10,12 @@
     "large": "Large",
     "x-large": "Extra large"
   },
+  "currency": {
+    "label": "Currency",
+    "EUR": "Euro (€)",
+    "USD": "Dollar ($)",
+    "GBP": "Pound (£)"
+  },
   "theme": {
     "label": "Theme",
     "description": "Automatic follows your system theme.",
@@ -130,6 +136,10 @@
     "errorTitle": "Your wishlist couldn't be loaded",
     "errorDescription": "Try again to open your wishlist.",
     "retry": "Try again",
+    "summaryOne": "1 book you'd like to have, about {{ total }} in total",
+    "summaryMany": "{{ count }} books you'd like to have, about {{ total }} in total",
+    "summaryOneNoPrice": "1 book you'd like to have",
+    "summaryManyNoPrice": "{{ count }} books you'd like to have",
     "addedOn": "Added on {{ date }}",
     "haveIt": "I have it",
     "haveItLabel": "I have it: {{ title }}",
@@ -315,6 +325,11 @@
     "language": {
       "title": "Language",
       "description": "Changes the interface text and the format of dates and numbers. It is remembered on this device."
+    },
+    "currency": {
+      "title": "Currency",
+      "description": "Choose the currency used to show prices. Only the symbol and format change: amounts are not converted.",
+      "example": "Example: {{ price }}"
     },
     "sources": {
       "title": "Book data sources",

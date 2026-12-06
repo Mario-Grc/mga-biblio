@@ -1,3 +1,4 @@
+import { isCurrency } from './currency';
 import { isTextSize, isThemePreference, resolveTheme } from './preferences';
 
 describe('preferences', () => {
@@ -15,6 +16,14 @@ describe('preferences', () => {
     expect(isTextSize('x-large')).toBe(true);
     expect(isTextSize('huge')).toBe(false);
     expect(isTextSize(undefined)).toBe(false);
+  });
+
+  it('recognizes currencies', () => {
+    expect(isCurrency('EUR')).toBe(true);
+    expect(isCurrency('USD')).toBe(true);
+    expect(isCurrency('GBP')).toBe(true);
+    expect(isCurrency('JPY')).toBe(false);
+    expect(isCurrency(null)).toBe(false);
   });
 
   it('resolves the system theme', () => {

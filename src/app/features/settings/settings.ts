@@ -1,11 +1,14 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { FormatService } from '../../core/i18n/format.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import type { Language } from '../../core/i18n/language';
 import { sortShelves } from '../../core/library/shelf-actions';
 import { isMetadataProviderEnabled, type Shelf } from '../../core/models';
 import { MetadataService } from '../../core/metadata/metadata.service';
 import { AppearanceService } from '../../core/preferences/appearance.service';
+import { CURRENCIES, type Currency } from '../../core/preferences/currency';
+import { CurrencyService } from '../../core/preferences/currency.service';
 import {
   TEXT_SIZES,
   THEME_PREFERENCES,
@@ -28,9 +31,13 @@ export class Settings {
 
   readonly appearance = inject(AppearanceService);
   readonly language = inject(LanguageService);
+  readonly currency = inject(CurrencyService);
+  private readonly format = inject(FormatService);
   readonly providers = this.metadata.providers;
   readonly textSizes = TEXT_SIZES;
   readonly themes = THEME_PREFERENCES;
+  readonly currencies = CURRENCIES;
+  readonly currencyExample = computed(() => this.format.formatCurrency(12.5));
   readonly ready = this.repository.ready;
   readonly shelves = computed(() => sortShelves(this.repository.shelves()));
   readonly shelvesError = this.repository.initializationError;
@@ -60,6 +67,10 @@ export class Settings {
 
   setLanguage(language: Language): void {
     void this.language.set(language);
+  }
+
+  setCurrency(currency: Currency): void {
+    this.currency.setCurrency(currency);
   }
 
   async toggle(providerId: string, event: Event): Promise<void> {

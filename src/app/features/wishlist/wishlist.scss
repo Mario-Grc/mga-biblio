@@ -10,12 +10,24 @@
   margin: 0 auto;
 }
 
-.wishlist__toolbar {
+.wishlist__header {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm);
-  justify-content: flex-end;
+  gap: var(--space-sm) var(--space-lg);
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: var(--space-lg);
+}
+
+.wishlist__summary {
+  max-width: 42ch;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.wishlist__add {
+  flex: none;
 }
 
 .wishlist__list {

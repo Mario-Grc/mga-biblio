@@ -10,6 +10,12 @@
     "large": "Grande",
     "x-large": "Muy grande"
   },
+  "currency": {
+    "label": "Moneda",
+    "EUR": "Euro (€)",
+    "USD": "Dólar ($)",
+    "GBP": "Libra (£)"
+  },
   "theme": {
     "label": "Tema",
     "description": "Automático sigue el tema del sistema.",
@@ -130,6 +136,10 @@
     "errorTitle": "No se pudo cargar la lista de deseos",
     "errorDescription": "Inténtalo de nuevo para abrir la lista de deseos.",
     "retry": "Reintentar",
+    "summaryOne": "1 libro que te gustaría tener, unos {{ total }} en total",
+    "summaryMany": "{{ count }} libros que te gustaría tener, unos {{ total }} en total",
+    "summaryOneNoPrice": "1 libro que te gustaría tener",
+    "summaryManyNoPrice": "{{ count }} libros que te gustaría tener",
     "addedOn": "Apuntado el {{ date }}",
     "haveIt": "Ya lo tengo",
     "haveItLabel": "Ya lo tengo: {{ title }}",
@@ -315,6 +325,11 @@
     "language": {
       "title": "Idioma",
       "description": "Cambia los textos de la interfaz y el formato de fechas y números. Se recuerda en este dispositivo."
+    },
+    "currency": {
+      "title": "Moneda",
+      "description": "Elige la moneda con la que se muestran los precios. Solo cambia el símbolo y el formato: los importes no se convierten.",
+      "example": "Ejemplo: {{ price }}"
     },
     "sources": {
       "title": "Fuentes de datos de libros",

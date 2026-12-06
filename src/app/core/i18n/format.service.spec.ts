@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideTransloco, translocoConfig, TranslocoService } from '@jsverse/transloco';
+import { CurrencyService } from '../preferences/currency.service';
 import { FormatService, toDate } from './format.service';
 
 describe('toDate', () => {
@@ -29,6 +30,7 @@ describe('FormatService', () => {
   let transloco: TranslocoService;
 
   beforeEach(() => {
+    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideTransloco({
@@ -69,6 +71,23 @@ describe('FormatService', () => {
     );
     expect(format.formatPercent(0.42)).toBe(
       new Intl.NumberFormat('en', percentOptions).format(0.42),
+    );
+  });
+
+  it('uses the chosen currency by default', () => {
+    const currency = TestBed.inject(CurrencyService);
+    currency.setCurrency('USD');
+
+    expect(format.currency()).toBe('USD');
+    expect(format.formatCurrency(12.5)).toBe(
+      new Intl.NumberFormat('es', {
+        style: 'currency',
+        currency: 'USD',
+        currencyDisplay: 'narrowSymbol',
+      }).format(12.5),
+    );
+    expect(format.formatCurrency(12.5, 'EUR')).toBe(
+      new Intl.NumberFormat('es', { style: 'currency', currency: 'EUR' }).format(12.5),
     );
   });
 

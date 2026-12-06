@@ -92,6 +92,41 @@
     </div>
   </section>
 
+  <section class="settings__section" aria-labelledby="settings-currency">
+    <h2 class="settings__section-title" id="settings-currency">
+      {{ 'settings.currency.title' | transloco }}
+    </h2>
+    <p class="settings__section-description">{{ 'settings.currency.description' | transloco }}</p>
+
+    <div class="panel">
+      <div class="setting setting--stacked">
+        <h3 class="setting__title">{{ 'currency.label' | transloco }}</h3>
+
+        <fieldset class="segmented setting__control">
+          <legend class="visually-hidden">{{ 'currency.label' | transloco }}</legend>
+          @for (option of currencies; track option) {
+            <label class="segmented__option">
+              <input
+                type="radio"
+                name="currency"
+                [value]="option"
+                [checked]="currency.currency() === option"
+                (change)="setCurrency(option)"
+              />
+              <span>{{ 'currency.' + option | transloco }}</span>
+            </label>
+          }
+        </fieldset>
+      </div>
+
+      <div class="preview">
+        <p class="preview__label" aria-live="polite">
+          {{ 'settings.currency.example' | transloco: { price: currencyExample() } }}
+        </p>
+      </div>
+    </div>
+  </section>
+
   <section class="settings__section" aria-labelledby="settings-sources">
     <h2 class="settings__section-title" id="settings-sources">
       {{ 'settings.sources.title' | transloco }}

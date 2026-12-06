@@ -11,12 +11,17 @@ import { FormField, FormRoot, form, min } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { FormatService } from '../../core/i18n/format.service';
-import { sortWishlistBooks, wishlistToLibraryPatch } from '../../core/library/wishlist-actions';
+import {
+  sortWishlistBooks,
+  wishlistSummary,
+  wishlistToLibraryPatch,
+} from '../../core/library/wishlist-actions';
 import type { Book } from '../../core/models';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import { Cover } from '../../shared/cover/cover';
 import { EmptyState } from '../../shared/empty-state/empty-state';
+import { Icon } from '../../shared/icon/icon';
 
 interface WishlistItem {
   book: Book;
@@ -26,11 +31,11 @@ interface WishlistItem {
 
 interface WishlistNotice {
   key: string;
-  params: Record<string, string>;
+  params: Record<string, string | number>;
 }
 
 @Component({
-  imports: [ConfirmDialog, Cover, EmptyState, FormField, FormRoot, RouterLink, TranslocoPipe],
+  imports: [ConfirmDialog, Cover, EmptyState, FormField, FormRoot, Icon, RouterLink, TranslocoPipe],
   selector: 'app-wishlist',
   styleUrl: './wishlist.scss',
   templateUrl: './wishlist.html',
@@ -52,9 +57,11 @@ export class Wishlist {
     return sortWishlistBooks(this.repository.books(), locale).map((book) => ({
       book,
       addedOn: this.format.formatDate(book.addedAt),
-      price: book.price !== undefined ? this.format.formatCurrency(book.price, 'EUR') : null,
+      price: book.price !== undefined ? this.format.formatCurrency(book.price) : null,
     }));
   });
+
+  readonly summaryText = computed(() => this.buildSummaryText());
 
   readonly editingPriceId = signal<string | null>(null);
   readonly priceModel = signal<{ price: number | null }>({ price: null });
@@ -169,6 +176,22 @@ export class Wishlist {
 
   retryInitialization(): void {
     void this.repository.init().catch(() => undefined);
+  }
+
+  private buildSummaryText(): WishlistNotice {
+    const { count, pricedCount, total } = wishlistSummary(this.repository.books());
+
+    if (pricedCount === 0) {
+      return {
+        key: count === 1 ? 'wishlist.summaryOneNoPrice' : 'wishlist.summaryManyNoPrice',
+        params: { count },
+      };
+    }
+
+    return {
+      key: count === 1 ? 'wishlist.summaryOne' : 'wishlist.summaryMany',
+      params: { count, total: this.format.formatCurrency(total) },
+    };
   }
 
   private focusPriceButton(id: string): HTMLButtonElement | undefined {

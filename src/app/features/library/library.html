@@ -236,9 +236,10 @@
           "
         >
           @if (!id()) {
-            <a class="button button--primary" [routerLink]="[{ outlets: { modal: ['add'] } }]">{{
-              'library.addFirst' | transloco
-            }}</a>
+            <a class="button button--primary" [routerLink]="[{ outlets: { modal: ['add'] } }]">
+              <app-icon name="plus" />
+              <span>{{ 'library.addFirst' | transloco }}</span>
+            </a>
           }
         </app-empty-state>
       } @else {
