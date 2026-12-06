@@ -28,6 +28,19 @@ describe('createSampleLibrary', () => {
     }
   });
 
+  it('includes wishlist books ready to show in the demo', () => {
+    const wishlist = library.books.filter((book) => book.ownership === 'wishlist');
+
+    expect(wishlist.length).toBeGreaterThan(0);
+
+    for (const book of wishlist) {
+      expect(book.shelfIds).toEqual([]);
+      expect(book.readingStatus).toBe('pending');
+      expect(book.price).toBeDefined();
+      expect(book.genres.length).toBeGreaterThan(0);
+    }
+  });
+
   it('references existing shelves and books from every record', () => {
     const shelfIds = new Set(library.shelves.map((shelf) => shelf.id));
     const bookIds = new Set(library.books.map((book) => book.id));

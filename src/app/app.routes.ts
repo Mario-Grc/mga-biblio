@@ -40,9 +40,8 @@ export const routes: Routes = [
       },
       {
         path: 'wishlist',
-        data: { titleKey: 'nav.wishlist' },
         loadComponent: () =>
-          import('./features/placeholder/placeholder').then((component) => component.Placeholder),
+          import('./features/wishlist/wishlist').then((component) => component.Wishlist),
       },
       {
         path: 'loans',

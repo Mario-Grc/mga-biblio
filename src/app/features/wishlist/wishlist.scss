@@ -1,0 +1,132 @@
+@use '../../../styles/mixins' as *;
+
+:host {
+  display: block;
+}
+
+.wishlist {
+  max-width: 60rem;
+  padding: var(--page-gutter);
+  margin: 0 auto;
+}
+
+.wishlist__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  justify-content: flex-end;
+  margin-bottom: var(--space-lg);
+}
+
+.wishlist__list {
+  list-style: none;
+}
+
+.wishlist__item {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: var(--space-md);
+  padding-block: var(--space-lg);
+  border-top: var(--border-width) solid var(--line);
+}
+
+.wishlist__item:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.wishlist__cover {
+  min-width: 0;
+}
+
+.wishlist__body {
+  min-width: 0;
+}
+
+.wishlist__title {
+  overflow-wrap: anywhere;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
+}
+
+.wishlist__authors {
+  @include truncate;
+
+  margin-top: var(--space-3xs);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.wishlist__synopsis {
+  @include line-clamp(3);
+
+  margin-top: var(--space-xs);
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+}
+
+.wishlist__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-sm);
+  align-items: baseline;
+  margin-top: var(--space-sm);
+  font-size: var(--text-sm);
+}
+
+.wishlist__price {
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.wishlist__date {
+  color: var(--text-muted);
+}
+
+.wishlist__price-edit {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.wishlist__price-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  align-items: flex-end;
+}
+
+.wishlist__price-field {
+  width: 8rem;
+  margin-bottom: 0;
+}
+
+.wishlist__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+  margin-top: var(--space-md);
+}
+
+@include from($breakpoint-md) {
+  .wishlist {
+    padding: var(--space-xl);
+  }
+
+  .wishlist__item {
+    grid-template-columns: 7rem minmax(0, 1fr);
+  }
+
+  .wishlist__title {
+    font-size: var(--text-xl);
+  }
+}
+
+@include until($breakpoint-sm) {
+  .wishlist__item {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+  }
+}

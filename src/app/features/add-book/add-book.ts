@@ -13,7 +13,7 @@ import {
   viewChild,
   type WritableSignal,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { CoverImageService } from '../../core/covers/cover-image.service';
 import { CoverService } from '../../core/covers/cover.service';
@@ -22,6 +22,7 @@ import {
   bookDraftFromMetadata,
   emptyBookDraft,
   isBookDraftComplete,
+  ownershipFromDestination,
   type BookDraft,
 } from '../../core/library/book-draft';
 import { createBook, newBookFromDraft, parseIsbn } from '../../core/library/book-factory';
@@ -67,8 +68,12 @@ export class AddBook {
   private readonly repository = inject(LibraryRepository);
   private readonly metadata = inject(MetadataService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly covers = inject(CoverService);
   private readonly image = inject(CoverImageService);
+  private readonly defaultOwnership = ownershipFromDestination(
+    this.route.snapshot.queryParamMap.get('destination'),
+  );
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialog');
   private readonly panelRef = viewChild<ElementRef<HTMLElement>>('panel');
   private readonly reviewTitleRef = viewChild<ElementRef<HTMLElement>>('reviewTitle');
@@ -130,7 +135,10 @@ export class AddBook {
   private reviewCoverTask: Promise<void> | null = null;
   private savingReview = false;
 
-  readonly manualModel = signal<BookDraft>(emptyBookDraft());
+  readonly manualModel = signal<BookDraft>({
+    ...emptyBookDraft(),
+    ownership: this.defaultOwnership,
+  });
   readonly manualForm = createBookForm(this.manualModel, () => this.saveManual());
   readonly manualShelfIds = signal<readonly string[]>([]);
   readonly manualCover = new CoverSlot();
@@ -238,7 +246,7 @@ export class AddBook {
   }
 
   openReview(metadata: BookMetadata, source: BookSource = 'search'): void {
-    const draft = bookDraftFromMetadata(metadata);
+    const draft = { ...bookDraftFromMetadata(metadata), ownership: this.defaultOwnership };
 
     this.added.set(null);
     this.reviewSource.set(source);
@@ -258,7 +266,7 @@ export class AddBook {
 
     this.selectedResult.set(null);
     this.reviewSource.set('search');
-    this.reviewModel.set(emptyBookDraft());
+    this.reviewModel.set({ ...emptyBookDraft(), ownership: this.defaultOwnership });
     this.reviewForm().reset();
     this.reviewShelfIds.set([]);
     this.reviewCoverTask = null;
@@ -433,7 +441,7 @@ export class AddBook {
   }
 
   private resetManual(): void {
-    this.manualModel.set(emptyBookDraft());
+    this.manualModel.set({ ...emptyBookDraft(), ownership: this.defaultOwnership });
     this.manualForm().reset();
     this.manualShelfIds.set([]);
     this.manualLookupOutcome.set(null);

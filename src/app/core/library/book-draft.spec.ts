@@ -1,5 +1,10 @@
 import type { BookMetadata } from '../metadata/metadata';
-import { bookDraftFromMetadata, emptyBookDraft, isBookDraftComplete } from './book-draft';
+import {
+  bookDraftFromMetadata,
+  emptyBookDraft,
+  isBookDraftComplete,
+  ownershipFromDestination,
+} from './book-draft';
 
 function metadata(overrides: Partial<BookMetadata> = {}): BookMetadata {
   return {
@@ -98,6 +103,19 @@ describe('book-draft', () => {
       ownership: 'owned',
       readingStatus: 'pending',
       cover: { kind: 'none' },
+    });
+  });
+
+  describe('ownershipFromDestination', () => {
+    it('opens the wishlist when the query asks for it', () => {
+      expect(ownershipFromDestination('wishlist')).toBe('wishlist');
+    });
+
+    it('falls back to the library for any other value', () => {
+      expect(ownershipFromDestination('owned')).toBe('owned');
+      expect(ownershipFromDestination(null)).toBe('owned');
+      expect(ownershipFromDestination(undefined)).toBe('owned');
+      expect(ownershipFromDestination('something-else')).toBe('owned');
     });
   });
 });

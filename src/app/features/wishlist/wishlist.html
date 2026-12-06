@@ -1,0 +1,169 @@
+<main class="wishlist" [attr.aria-busy]="!ready()">
+  <h1 class="visually-hidden">{{ 'nav.wishlist' | transloco }}</h1>
+
+  @if (initializationError()) {
+    <app-empty-state
+      [title]="'wishlist.errorTitle' | transloco"
+      [description]="'wishlist.errorDescription' | transloco"
+    >
+      <button class="button button--primary" type="button" (click)="retryInitialization()">
+        {{ 'wishlist.retry' | transloco }}
+      </button>
+    </app-empty-state>
+  } @else if (!ready()) {
+    <p role="status">{{ 'wishlist.loading' | transloco }}</p>
+  } @else {
+    @if (actionError()) {
+      <p class="field__error" role="alert">{{ 'wishlist.actionError' | transloco }}</p>
+    }
+
+    @if (notice(); as currentNotice) {
+      <p class="notice" role="status">{{ currentNotice.key | transloco: currentNotice.params }}</p>
+    }
+
+    @if (items().length === 0) {
+      <app-empty-state
+        [title]="'wishlist.emptyTitle' | transloco"
+        [description]="'wishlist.emptyDescription' | transloco"
+      >
+        <a
+          class="button button--primary"
+          [routerLink]="[{ outlets: { modal: ['add'] } }]"
+          [queryParams]="{ destination: 'wishlist' }"
+        >
+          {{ 'wishlist.add' | transloco }}
+        </a>
+      </app-empty-state>
+    } @else {
+      <div class="wishlist__toolbar">
+        <a
+          class="button button--secondary"
+          [routerLink]="[{ outlets: { modal: ['add'] } }]"
+          [queryParams]="{ destination: 'wishlist' }"
+        >
+          {{ 'wishlist.add' | transloco }}
+        </a>
+      </div>
+
+      <ul class="wishlist__list" role="list">
+        @for (item of items(); track item.book.id) {
+          <li class="wishlist__item">
+            <div class="wishlist__cover">
+              <app-cover [book]="item.book" [priority]="$first" />
+            </div>
+
+            <div class="wishlist__body">
+              <h2 class="wishlist__title">{{ item.book.title }}</h2>
+              <p class="wishlist__authors">{{ item.book.authors.join(', ') }}</p>
+
+              @if (item.book.synopsis) {
+                <p class="wishlist__synopsis font-serif">{{ item.book.synopsis }}</p>
+              }
+
+              <div class="wishlist__meta">
+                @if (editingPriceId() === item.book.id) {
+                  <div class="wishlist__price-edit">
+                    <form class="wishlist__price-form" [formRoot]="priceForm" novalidate>
+                      <label class="field wishlist__price-field">
+                        <span class="visually-hidden">{{ 'wishlist.priceLabel' | transloco }}</span>
+                        <input
+                          #priceInput
+                          type="number"
+                          inputmode="decimal"
+                          step="0.01"
+                          [formField]="priceForm.price"
+                        />
+                      </label>
+
+                      <button
+                        class="button button--primary"
+                        type="submit"
+                        [disabled]="priceSubmitting()"
+                      >
+                        {{
+                          (priceSubmitting() ? 'wishlist.priceSaving' : 'wishlist.priceSave')
+                            | transloco
+                        }}
+                      </button>
+
+                      <button
+                        class="button button--secondary"
+                        type="button"
+                        (click)="cancelPriceEdit()"
+                      >
+                        {{ 'wishlist.cancel' | transloco }}
+                      </button>
+                    </form>
+
+                    @if (priceInvalid()) {
+                      <p class="field__error" role="alert">
+                        {{ 'wishlist.priceInvalid' | transloco }}
+                      </p>
+                    }
+
+                    @if (priceError()) {
+                      <p class="field__error" role="alert">
+                        {{ 'wishlist.priceError' | transloco }}
+                      </p>
+                    }
+                  </div>
+                } @else {
+                  <span class="wishlist__price">
+                    {{ item.price ?? ('wishlist.noPrice' | transloco) }}
+                  </span>
+                  <button
+                    class="link-button"
+                    type="button"
+                    [attr.data-price-edit]="item.book.id"
+                    [attr.aria-label]="
+                      (item.price ? 'wishlist.editPriceLabel' : 'wishlist.addPriceLabel')
+                        | transloco: { title: item.book.title }
+                    "
+                    (click)="startPriceEdit(item.book)"
+                  >
+                    {{ (item.price ? 'wishlist.editPrice' : 'wishlist.addPrice') | transloco }}
+                  </button>
+                }
+
+                <span class="wishlist__date">
+                  {{ 'wishlist.addedOn' | transloco: { date: item.addedOn } }}
+                </span>
+              </div>
+
+              <div class="wishlist__actions">
+                <button
+                  class="button button--secondary"
+                  type="button"
+                  [disabled]="movingId() === item.book.id"
+                  [attr.aria-label]="'wishlist.haveItLabel' | transloco: { title: item.book.title }"
+                  (click)="haveIt(item.book)"
+                >
+                  {{ 'wishlist.haveIt' | transloco }}
+                </button>
+
+                <button
+                  class="link-button link-button--danger"
+                  type="button"
+                  [disabled]="removingId() === item.book.id"
+                  [attr.aria-label]="'wishlist.removeLabel' | transloco: { title: item.book.title }"
+                  (click)="openRemove(item.book)"
+                >
+                  {{ 'wishlist.remove' | transloco }}
+                </button>
+              </div>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  }
+</main>
+
+<app-confirm-dialog
+  [title]="'wishlist.removeTitle' | transloco"
+  [message]="'wishlist.removeMessage' | transloco: { title: removeBook()?.title ?? '' }"
+  [confirmLabel]="'wishlist.remove' | transloco"
+  [cancelLabel]="'wishlist.cancel' | transloco"
+  [closeLabel]="'wishlist.close' | transloco"
+  (confirmed)="removeBookConfirmed()"
+/>

@@ -25,6 +25,14 @@ export interface BookDraft {
   cover: CoverRef;
 }
 
+/**
+ * Reads the destination chosen in the add modal (`destination=wishlist`).
+ * Anything else, including a missing value, falls back to the library.
+ */
+export function ownershipFromDestination(value: string | null | undefined): Ownership {
+  return value === 'wishlist' ? 'wishlist' : 'owned';
+}
+
 export function emptyBookDraft(): BookDraft {
   return {
     title: '',

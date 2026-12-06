@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import type { BookMetadata, MetadataProvider } from '../../core/metadata/metadata';
 import { METADATA_PROVIDERS } from '../../core/metadata/metadata.providers';
@@ -397,5 +398,58 @@ describe('AddBook', () => {
       cover: { kind: 'none' },
       review: 'incomplete',
     });
+  });
+});
+
+describe('AddBook destination', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [
+        AddBook,
+        TranslocoTestingModule.forRoot({
+          langs: { es: {}, en: {} },
+          preloadLangs: true,
+          translocoConfig: { availableLangs: ['es', 'en'], defaultLang: 'en' },
+        }),
+      ],
+      providers: [
+        provideRouter([{ path: 'add', component: AddBook }]),
+        { provide: LibraryRepository, useClass: FakeLibraryRepository },
+        { provide: ScannerService, useClass: FakeScannerService },
+        { provide: METADATA_PROVIDERS, useValue: [] },
+      ],
+    }).compileComponents();
+  });
+
+  afterEach(() => {
+    TestBed.resetTestingModule();
+  });
+
+  async function render(url: string): Promise<AddBook> {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(url);
+    harness.detectChanges();
+
+    return harness.routeDebugElement!.componentInstance as AddBook;
+  }
+
+  it('preselects the wishlist when the modal opens from it', async () => {
+    const add = await render('/add?destination=wishlist');
+
+    expect(add.manualModel().ownership).toBe('wishlist');
+  });
+
+  it('keeps the library as destination by default', async () => {
+    const add = await render('/add');
+
+    expect(add.manualModel().ownership).toBe('owned');
+  });
+
+  it('keeps the destination when a found book goes to review', async () => {
+    const add = await render('/add?destination=wishlist');
+
+    add.openReview(metadata());
+
+    expect(add.reviewModel().ownership).toBe('wishlist');
   });
 });

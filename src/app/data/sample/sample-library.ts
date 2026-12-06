@@ -324,6 +324,42 @@ const books: Book[] = [
       price: 9.95,
     },
   ),
+  sampleBook('sample-book-13', 'Rayuela', ['Julio Cortázar'], '9788432221552', 'pending', [], {
+    ownership: 'wishlist',
+    publisher: 'Seix Barral',
+    publishedYear: 1984,
+    pages: 633,
+    format: 'paperback',
+    genres: ['classic', 'contemporary'],
+    synopsis:
+      'Un escritor argentino y una mujer uruguaya se buscan entre París y Buenos Aires en una novela que se puede leer en orden o saltando por sus capítulos.',
+    price: 21.9,
+    addedAt: '2026-03-02T10:00:00.000Z',
+  }),
+  sampleBook('sample-book-14', 'Ficciones', ['Jorge Luis Borges'], '9788432204814', 'pending', [], {
+    ownership: 'wishlist',
+    publisher: 'Seix Barral',
+    publishedYear: 1983,
+    pages: 182,
+    format: 'paperback',
+    genres: ['short-stories', 'classic'],
+    synopsis:
+      'Relatos sobre laberintos, espejos, bibliotecas infinitas y libros imposibles que cambiaron la literatura del siglo XX.',
+    price: 18.5,
+    addedAt: '2026-03-12T10:00:00.000Z',
+  }),
+  sampleBook('sample-book-15', 'Tokio blues', ['Haruki Murakami'], '9788490667071', 'pending', [], {
+    ownership: 'wishlist',
+    publisher: 'Maxi-Tusquets',
+    publishedYear: 2019,
+    pages: 384,
+    format: 'paperback',
+    genres: ['contemporary', 'romance'],
+    synopsis:
+      'Watanabe recuerda su juventud en Tokio, la amistad con Kizuki y el vínculo con dos mujeres mientras intenta encontrar su lugar en el mundo.',
+    price: 20.95,
+    addedAt: '2026-03-21T10:00:00.000Z',
+  }),
 ];
 
 const loans: Loan[] = [
