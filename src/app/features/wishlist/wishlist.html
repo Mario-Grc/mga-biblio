@@ -26,9 +26,10 @@
         [title]="'wishlist.emptyTitle' | transloco"
         [description]="'wishlist.emptyDescription' | transloco"
       >
+        <!-- Absolute so the modal is a sibling of the page route and the list stays behind it. -->
         <a
           class="button button--primary"
-          [routerLink]="[{ outlets: { modal: ['add'] } }]"
+          [routerLink]="['/', { outlets: { modal: ['add'] } }]"
           [queryParams]="{ destination: 'wishlist' }"
         >
           <app-icon name="plus" />
@@ -41,9 +42,10 @@
           {{ summaryText().key | transloco: summaryText().params }}
         </p>
 
+        <!-- Absolute so the modal is a sibling of the page route and the list stays behind it. -->
         <a
           class="button button--primary wishlist__add"
-          [routerLink]="[{ outlets: { modal: ['add'] } }]"
+          [routerLink]="['/', { outlets: { modal: ['add'] } }]"
           [queryParams]="{ destination: 'wishlist' }"
         >
           <app-icon name="plus" />

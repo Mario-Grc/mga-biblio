@@ -200,6 +200,9 @@ describe('Library', () => {
     const element = harness.routeNativeElement;
     expect(element).not.toBeNull();
     expect(element!.querySelector('app-empty-state')).not.toBeNull();
-    expect(element!.querySelector('.button--primary')).not.toBeNull();
+    // The modal outlet stays at the root so the library remains behind the dialog.
+    expect(
+      element!.querySelector<HTMLAnchorElement>('.button--primary')!.getAttribute('href'),
+    ).toBe('/library(modal:add)');
   });
 });

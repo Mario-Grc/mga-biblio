@@ -236,7 +236,8 @@
           "
         >
           @if (!id()) {
-            <a class="button button--primary" [routerLink]="[{ outlets: { modal: ['add'] } }]">
+            <!-- Absolute so the modal is a sibling of the page route and the page stays behind it. -->
+            <a class="button button--primary" [routerLink]="['/', { outlets: { modal: ['add'] } }]">
               <app-icon name="plus" />
               <span>{{ 'library.addFirst' | transloco }}</span>
             </a>

@@ -76,7 +76,7 @@ describe('Wishlist', () => {
     expect(element.querySelector('app-empty-state')).not.toBeNull();
 
     const add = element.querySelector<HTMLAnchorElement>('app-empty-state .button--primary')!;
-    expect(add.getAttribute('href')).toContain('destination=wishlist');
+    expect(add.getAttribute('href')).toBe('/wishlist(modal:add)?destination=wishlist');
     expect(add.querySelector('app-icon')).not.toBeNull();
   });
 
@@ -96,6 +96,10 @@ describe('Wishlist', () => {
     expect(summary).toContain('40,40');
     expect(summary).toContain('en total');
     expect(element.querySelector('.wishlist__add app-icon')).not.toBeNull();
+    // The modal outlet stays at the root so the wishlist remains behind the dialog.
+    expect(element.querySelector<HTMLAnchorElement>('.wishlist__add')!.getAttribute('href')).toBe(
+      '/wishlist(modal:add)?destination=wishlist',
+    );
   });
 
   it('omits the total when no wished book has a price', async () => {
