@@ -165,9 +165,16 @@ export class AddBook {
   private savingManual = false;
 
   readonly added = signal<Book | null>(null);
-  readonly addedQuery = computed(() => {
+  readonly addedTarget = computed(() => {
     const book = this.added();
-    return book ? { q: book.isbn13 ?? book.title } : {};
+
+    if (!book) {
+      return null;
+    }
+
+    const target = this.router.parseUrl(book.ownership === 'wishlist' ? '/wishlist' : '/library');
+    target.queryParams = { q: book.isbn13 ?? book.title };
+    return target;
   });
 
   constructor() {

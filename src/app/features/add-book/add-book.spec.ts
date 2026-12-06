@@ -1,5 +1,7 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { provideRouter, Router, RouterOutlet } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import type { BookMetadata, MetadataProvider } from '../../core/metadata/metadata';
@@ -451,5 +453,84 @@ describe('AddBook destination', () => {
     add.openReview(metadata());
 
     expect(add.reviewModel().ownership).toBe('wishlist');
+  });
+});
+
+@Component({
+  imports: [RouterOutlet],
+  selector: 'app-test-modal-host',
+  template: '<router-outlet /><router-outlet name="modal" />',
+})
+class ModalHost {}
+
+@Component({ selector: 'app-test-page', template: '' })
+class TestPage {}
+
+describe('AddBook added notice', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [
+        ModalHost,
+        TranslocoTestingModule.forRoot({
+          langs: { es: {}, en: {} },
+          preloadLangs: true,
+          translocoConfig: { availableLangs: ['es', 'en'], defaultLang: 'en' },
+        }),
+      ],
+      providers: [
+        provideRouter([
+          { path: 'wishlist', component: TestPage },
+          { path: 'library', component: TestPage },
+          { path: 'add', outlet: 'modal', component: AddBook },
+        ]),
+        { provide: LibraryRepository, useClass: FakeLibraryRepository },
+        { provide: ScannerService, useClass: FakeScannerService },
+        { provide: METADATA_PROVIDERS, useValue: [] },
+      ],
+    }).compileComponents();
+  });
+
+  afterEach(() => {
+    TestBed.resetTestingModule();
+  });
+
+  it('closes the modal when going to the list of the added book', async () => {
+    const router = TestBed.inject(Router);
+    const fixture = TestBed.createComponent(ModalHost);
+    await router.navigateByUrl('/wishlist(modal:add)?destination=wishlist');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const add = fixture.debugElement.query(By.directive(AddBook)).componentInstance as AddBook;
+    add.added.set({
+      id: 'new',
+      title: 'Rayuela',
+      authors: ['Julio Cortázar'],
+      cover: { kind: 'none' },
+      ownership: 'wishlist',
+      readingStatus: 'pending',
+      shelfIds: [],
+      tags: [],
+      genres: [],
+      source: 'manual',
+      addedAt: '2026-03-02T10:00:00.000Z',
+      updatedAt: '2026-03-02T10:00:00.000Z',
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const link = element.querySelector('.notice__actions a') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('/wishlist?q=Rayuela');
+
+    link.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(router.url).toBe('/wishlist?q=Rayuela');
+    expect(element.querySelector('dialog.add')).toBeNull();
   });
 });

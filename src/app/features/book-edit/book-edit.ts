@@ -81,7 +81,7 @@ export class BookEdit {
 
   onDialogClosed(): void {
     if (this.closeAfterDelete) {
-      void this.router.navigate(['/library']);
+      void this.router.navigateByUrl('/library');
       return;
     }
 

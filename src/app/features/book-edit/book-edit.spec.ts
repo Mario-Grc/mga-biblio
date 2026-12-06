@@ -92,6 +92,7 @@ describe('BookEdit', () => {
 
   it('deletes the book and its loans after confirming', async () => {
     const book = sample.books[0];
+    const router = TestBed.inject(Router);
     repository.books.set([book]);
     repository.loans.set([
       {
@@ -102,6 +103,7 @@ describe('BookEdit', () => {
         since: '2026-01-10',
       },
     ]);
+    await router.navigateByUrl(`/book/${book.id}(modal:edit/${book.id})`);
     const fixture = create(book.id);
 
     fixture.componentInstance.openDelete();
@@ -115,6 +117,7 @@ describe('BookEdit', () => {
 
     expect(repository.books()).toHaveLength(0);
     expect(repository.loans()).toHaveLength(0);
+    expect(router.url).toBe('/library');
   });
 
   it('shows the not found state when the book does not exist', () => {

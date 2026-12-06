@@ -25,11 +25,7 @@
       <section #addedNotice class="notice" role="status" tabindex="-1">
         <p>{{ 'addBook.added' | transloco: { title: book.title } }}</p>
         <div class="notice__actions">
-          <a
-            class="button button--primary"
-            [routerLink]="book.ownership === 'wishlist' ? '/wishlist' : '/library'"
-            [queryParams]="addedQuery()"
-          >
+          <a class="button button--primary" [routerLink]="addedTarget()">
             {{
               (book.ownership === 'wishlist' ? 'addBook.viewWishlist' : 'addBook.viewLibrary')
                 | transloco
