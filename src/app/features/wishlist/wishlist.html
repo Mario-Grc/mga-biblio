@@ -33,7 +33,7 @@
           [queryParams]="{ destination: 'wishlist' }"
         >
           <app-icon name="plus" />
-          <span>{{ 'wishlist.add' | transloco }}</span>
+          <span>{{ 'wishlist.addFirst' | transloco }}</span>
         </a>
       </app-empty-state>
     } @else {
@@ -45,6 +45,7 @@
         <!-- Absolute so the modal is a sibling of the page route and the list stays behind it. -->
         <a
           class="button button--primary wishlist__add"
+          [attr.aria-label]="'wishlist.addLabel' | transloco"
           [routerLink]="['/', { outlets: { modal: ['add'] } }]"
           [queryParams]="{ destination: 'wishlist' }"
         >
@@ -66,6 +67,10 @@
 
               @if (item.book.synopsis) {
                 <p class="wishlist__synopsis font-serif">{{ item.book.synopsis }}</p>
+              } @else {
+                <p class="wishlist__synopsis wishlist__synopsis--empty">
+                  {{ 'wishlist.noSynopsis' | transloco }}
+                </p>
               }
 
               <div class="wishlist__meta">

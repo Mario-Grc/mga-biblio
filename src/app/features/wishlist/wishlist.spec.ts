@@ -78,6 +78,7 @@ describe('Wishlist', () => {
     const add = element.querySelector<HTMLAnchorElement>('app-empty-state .button--primary')!;
     expect(add.getAttribute('href')).toBe('/wishlist(modal:add)?destination=wishlist');
     expect(add.querySelector('app-icon')).not.toBeNull();
+    expect(add.textContent).toContain('Añadir deseo');
   });
 
   it('summarises how many books are wanted and their known prices', async () => {
@@ -96,6 +97,11 @@ describe('Wishlist', () => {
     expect(summary).toContain('40,40');
     expect(summary).toContain('en total');
     expect(element.querySelector('.wishlist__add app-icon')).not.toBeNull();
+    // The visible label stays short; the accessible name says what the button adds.
+    expect(element.querySelector('.wishlist__add span')!.textContent).toBe('Deseos');
+    expect(element.querySelector('.wishlist__add')!.getAttribute('aria-label')).toBe(
+      'Añadir un libro a la lista de deseos',
+    );
     // The modal outlet stays at the root so the wishlist remains behind the dialog.
     expect(element.querySelector<HTMLAnchorElement>('.wishlist__add')!.getAttribute('href')).toBe(
       '/wishlist(modal:add)?destination=wishlist',
@@ -149,6 +155,17 @@ describe('Wishlist', () => {
     expect(element.querySelector('.link-button--danger')!.getAttribute('aria-label')).toContain(
       'Rayuela',
     );
+  });
+
+  it('shows a muted placeholder when a wished book has no synopsis', async () => {
+    repository.books.set([wishlistBook()]);
+
+    const harness = await render();
+    const element = harness.routeNativeElement!;
+    const placeholder = element.querySelector('.wishlist__synopsis--empty');
+
+    expect(placeholder).not.toBeNull();
+    expect(placeholder!.textContent).toContain('Sin sinopsis');
   });
 
   it('moves a wished book to the library without losing its data', async () => {

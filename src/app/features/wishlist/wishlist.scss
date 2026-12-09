@@ -2,24 +2,27 @@
 
 :host {
   display: block;
+  container-type: inline-size;
+  container-name: wishlist;
 }
 
 .wishlist {
-  max-width: 60rem;
+  max-width: 75rem;
   padding: var(--page-gutter);
   margin: 0 auto;
 }
 
 .wishlist__header {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm) var(--space-lg);
+  flex-wrap: nowrap;
+  gap: var(--space-sm) var(--space-md);
   align-items: center;
   justify-content: space-between;
   margin-bottom: var(--space-lg);
 }
 
 .wishlist__summary {
+  min-width: 0;
   max-width: 42ch;
   color: var(--text-muted);
   font-size: var(--text-sm);
@@ -31,6 +34,10 @@
 }
 
 .wishlist__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+  align-items: stretch;
   list-style: none;
 }
 
@@ -38,13 +45,10 @@
   display: grid;
   grid-template-columns: 5.5rem minmax(0, 1fr);
   gap: var(--space-md);
-  padding-block: var(--space-lg);
-  border-top: var(--border-width) solid var(--line);
-}
-
-.wishlist__item:first-child {
-  padding-top: 0;
-  border-top: 0;
+  padding: var(--space-md);
+  background: var(--surface);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-panel);
 }
 
 .wishlist__cover {
@@ -56,6 +60,8 @@
 }
 
 .wishlist__title {
+  @include line-clamp(2);
+
   overflow-wrap: anywhere;
   font-size: var(--text-lg);
   font-weight: var(--weight-medium);
@@ -71,11 +77,16 @@
 }
 
 .wishlist__synopsis {
-  @include line-clamp(3);
+  @include line-clamp(2);
 
-  margin-top: var(--space-xs);
-  font-size: var(--text-base);
+  min-height: 3.3em;
+  margin-top: var(--space-sm);
+  font-size: var(--text-sm);
   line-height: var(--leading-relaxed);
+}
+
+.wishlist__synopsis--empty {
+  color: var(--text-muted);
 }
 
 .wishlist__meta {
@@ -93,6 +104,7 @@
 }
 
 .wishlist__date {
+  flex: 1 1 100%;
   color: var(--text-muted);
 }
 
@@ -120,16 +132,21 @@
   flex-wrap: wrap;
   gap: var(--space-sm);
   align-items: center;
-  margin-top: var(--space-md);
+  margin-top: var(--space-sm);
 }
 
-@include from($breakpoint-md) {
+@container wishlist (min-width: 48rem) {
   .wishlist {
     padding: var(--space-xl);
   }
 
+  .wishlist__list {
+    gap: var(--space-lg);
+  }
+
   .wishlist__item {
     grid-template-columns: 7rem minmax(0, 1fr);
+    padding: var(--space-md) var(--space-lg);
   }
 
   .wishlist__title {
@@ -137,7 +154,24 @@
   }
 }
 
-@include until($breakpoint-sm) {
+@container wishlist (min-width: 67rem) {
+  .wishlist__header {
+    gap: var(--space-sm) var(--space-lg);
+    margin-bottom: var(--space-xl);
+  }
+
+  .wishlist__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container wishlist (min-width: 75rem) {
+  .wishlist {
+    padding: var(--space-2xl);
+  }
+}
+
+@container wishlist (max-width: 29.9375rem) {
   .wishlist__item {
     grid-template-columns: 4.5rem minmax(0, 1fr);
   }
