@@ -24,13 +24,18 @@
   container-name: library;
 }
 
-.library__review {
+.library__review,
+.library__mosaic-note {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-sm);
   align-items: baseline;
   justify-content: space-between;
   margin-bottom: var(--space-lg);
+}
+
+.library__mosaic-note {
+  margin-bottom: var(--space-md);
 }
 
 .library__toolbar {
@@ -165,6 +170,13 @@
   font-size: var(--text-sm);
 }
 
+.view__hint {
+  margin-top: var(--space-md);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
 .view__toggle {
   display: flex;
   gap: var(--space-md);
@@ -277,6 +289,40 @@
   --grid-columns: 2;
 }
 
+.library__grid--mosaic {
+  --mosaic-columns: 12;
+
+  grid-template-columns: repeat(var(--mosaic-columns), minmax(0, 1fr));
+  grid-auto-rows: calc(100cqw / var(--mosaic-columns) * 1.5);
+  grid-auto-flow: row dense;
+  gap: 0;
+
+  // Inherited by the cover component so the mosaic has no rounded corners.
+  --radius-cover: 0;
+}
+
+.library__grid--mosaic .book {
+  grid-column: span var(--book-span);
+  grid-row: span var(--book-span);
+}
+
+@for $span from 3 through 9 {
+  .library__grid--mosaic .book[data-span='#{$span}'] {
+    --book-span: #{$span};
+  }
+}
+
+.library__grid--mosaic .book__link {
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border-radius: 0;
+}
+
+.library__grid--mosaic .book__link:focus-visible {
+  outline-offset: calc(var(--focus-ring-width) * -1);
+}
+
 .book {
   min-width: 0;
 }
@@ -349,6 +395,10 @@
   .library__grid[data-grid-size='large'] {
     --grid-columns: 3;
   }
+
+  .library__grid--mosaic {
+    --mosaic-columns: 18;
+  }
 }
 
 @container library (min-width: 48rem) {
@@ -363,6 +413,10 @@
   .library__grid[data-grid-size='large'] {
     --grid-columns: 4;
   }
+
+  .library__grid--mosaic {
+    --mosaic-columns: 24;
+  }
 }
 
 @container library (min-width: 64rem) {
@@ -376,6 +430,10 @@
 
   .library__grid[data-grid-size='large'] {
     --grid-columns: 4;
+  }
+
+  .library__grid--mosaic {
+    --mosaic-columns: 30;
   }
 }
 

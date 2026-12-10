@@ -169,16 +169,16 @@
             </div>
 
             <fieldset class="view__group">
-              <legend class="view__label">{{ 'library.coverSize' | transloco }}</legend>
+              <legend class="view__label">{{ 'library.viewType' | transloco }}</legend>
               <div class="segmented">
-                @for (option of gridSizeOptions; track option.value) {
+                @for (option of viewModeOptions; track option.value) {
                   <label class="segmented__option">
                     <input
                       type="radio"
-                      name="grid-size"
+                      name="library-view"
                       [value]="option.value"
-                      [checked]="view.gridSize() === option.value"
-                      (change)="setGridSize(option.value)"
+                      [checked]="view.mode() === option.value"
+                      (change)="setViewMode(option.value)"
                     />
                     <span>{{ option.labelKey | transloco }}</span>
                   </label>
@@ -186,18 +186,55 @@
               </div>
             </fieldset>
 
-            <label class="view__toggle">
-              <span class="view__toggle-title">{{ 'library.coverOnly' | transloco }}</span>
-              <span class="switch">
-                <input
-                  type="checkbox"
-                  role="switch"
-                  [checked]="view.coverOnly()"
-                  (change)="setCoverOnly($event)"
-                />
-                <span class="switch__track" aria-hidden="true"></span>
-              </span>
-            </label>
+            @if (view.mode() === 'grid') {
+              <fieldset class="view__group">
+                <legend class="view__label">{{ 'library.coverSize' | transloco }}</legend>
+                <div class="segmented">
+                  @for (option of gridSizeOptions; track option.value) {
+                    <label class="segmented__option">
+                      <input
+                        type="radio"
+                        name="grid-size"
+                        [value]="option.value"
+                        [checked]="view.gridSize() === option.value"
+                        (change)="setGridSize(option.value)"
+                      />
+                      <span>{{ option.labelKey | transloco }}</span>
+                    </label>
+                  }
+                </div>
+              </fieldset>
+
+              <label class="view__toggle">
+                <span class="view__toggle-title">{{ 'library.coverOnly' | transloco }}</span>
+                <span class="switch">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    [checked]="view.coverOnly()"
+                    (change)="setCoverOnly($event)"
+                  />
+                  <span class="switch__track" aria-hidden="true"></span>
+                </span>
+              </label>
+            } @else {
+              <p class="view__hint">{{ 'library.mosaicHint' | transloco }}</p>
+
+              <label class="view__toggle">
+                <span class="view__toggle-title">{{
+                  'library.mosaicHideUnknown' | transloco
+                }}</span>
+                <span class="switch">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    [checked]="view.hideUnknownPages()"
+                    (change)="setHideUnknownPages($event)"
+                  />
+                  <span class="switch__track" aria-hidden="true"></span>
+                </span>
+              </label>
+            }
           </div>
         </details>
       </div>
@@ -215,6 +252,20 @@
             <span class="status-tabs__count">{{ statusCounts()[tab.value] }}</span>
           </button>
         }
+      </div>
+    }
+
+    @if (hiddenUnknownCount() > 0 && displayedBooks().length > 0) {
+      <div class="notice library__mosaic-note">
+        <p>
+          {{
+            (hiddenUnknownCount() === 1 ? 'library.mosaicHiddenOne' : 'library.mosaicHiddenMany')
+              | transloco: { count: hiddenUnknownCount() | formatNumber }
+          }}
+        </p>
+        <button class="link-button" type="button" (click)="showAllMosaicBooks()">
+          {{ 'library.mosaicShowHidden' | transloco }}
+        </button>
       </div>
     }
 
@@ -253,53 +304,90 @@
           </button>
         </app-empty-state>
       }
+    } @else if (displayedBooks().length === 0) {
+      <app-empty-state
+        [title]="'library.mosaicEmptyTitle' | transloco"
+        [description]="'library.mosaicEmptyDescription' | transloco"
+      >
+        <button class="button button--primary" type="button" (click)="showAllMosaicBooks()">
+          {{ 'library.mosaicShowAll' | transloco }}
+        </button>
+      </app-empty-state>
     } @else {
       <div class="library__grid-container">
-        <ul
-          class="library__grid"
-          [class.library__grid--cover-only]="view.coverOnly()"
-          role="list"
-          [attr.data-grid-size]="view.gridSize()"
-        >
-          @for (book of filteredBooks(); track book.id) {
-            <li class="book">
-              <a
-                class="book__link"
-                [routerLink]="['/book', book.id]"
-                [attr.aria-label]="book.title + ', ' + book.authors.join(', ')"
-              >
-                <app-cover
-                  [book]="book"
-                  [lent]="isLent(book)"
-                  [priority]="book.id === firstCoverId()"
-                />
+        @if (view.mode() === 'mosaic') {
+          <p id="library-mosaic-description" class="visually-hidden">
+            {{ 'library.mosaicDescription' | transloco }}
+          </p>
 
-                <div class="book__details" [class.visually-hidden]="view.coverOnly()">
-                  <h2 class="book__title">{{ book.title }}</h2>
-                  <p class="book__meta">{{ book.authors.join(', ') }}</p>
-                  @if (status() !== 'all') {
-                    @if (book.readingStatus === 'read' && book.rating) {
-                      <app-stars [rating]="book.rating" />
-                    } @else if (
-                      book.readingStatus === 'reading' && book.pages && book.progressPage
-                    ) {
-                      <app-progress-bar
-                        [value]="book.progressPage"
-                        [max]="book.pages"
-                        [label]="
-                          'library.progress'
-                            | transloco: { page: book.progressPage, pages: book.pages }
-                        "
-                      />
-                    } @else {
-                      <p class="book__meta">{{ 'status.' + book.readingStatus | transloco }}</p>
+          <ul
+            class="library__grid library__grid--mosaic"
+            role="list"
+            aria-describedby="library-mosaic-description"
+          >
+            @for (item of mosaicItems(); track item.book.id) {
+              <li class="book" [attr.data-span]="item.span">
+                <a
+                  class="book__link"
+                  [routerLink]="['/book', item.book.id]"
+                  [attr.aria-label]="mosaicLabel(item.book)"
+                >
+                  <app-cover
+                    [book]="item.book"
+                    [lent]="isLent(item.book)"
+                    [priority]="item.book.id === firstCoverId()"
+                  />
+                </a>
+              </li>
+            }
+          </ul>
+        } @else {
+          <ul
+            class="library__grid"
+            [class.library__grid--cover-only]="view.coverOnly()"
+            role="list"
+            [attr.data-grid-size]="view.gridSize()"
+          >
+            @for (book of filteredBooks(); track book.id) {
+              <li class="book">
+                <a
+                  class="book__link"
+                  [routerLink]="['/book', book.id]"
+                  [attr.aria-label]="book.title + ', ' + book.authors.join(', ')"
+                >
+                  <app-cover
+                    [book]="book"
+                    [lent]="isLent(book)"
+                    [priority]="book.id === firstCoverId()"
+                  />
+
+                  <div class="book__details" [class.visually-hidden]="view.coverOnly()">
+                    <h2 class="book__title">{{ book.title }}</h2>
+                    <p class="book__meta">{{ book.authors.join(', ') }}</p>
+                    @if (status() !== 'all') {
+                      @if (book.readingStatus === 'read' && book.rating) {
+                        <app-stars [rating]="book.rating" />
+                      } @else if (
+                        book.readingStatus === 'reading' && book.pages && book.progressPage
+                      ) {
+                        <app-progress-bar
+                          [value]="book.progressPage"
+                          [max]="book.pages"
+                          [label]="
+                            'library.progress'
+                              | transloco: { page: book.progressPage, pages: book.pages }
+                          "
+                        />
+                      } @else {
+                        <p class="book__meta">{{ 'status.' + book.readingStatus | transloco }}</p>
+                      }
                     }
-                  }
-                </div>
-              </a>
-            </li>
-          }
-        </ul>
+                  </div>
+                </a>
+              </li>
+            }
+          </ul>
+        }
       </div>
     }
   }

@@ -4,7 +4,12 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { createSampleLibrary } from '../../data/sample/sample-library';
 import { LibraryRepository } from '../../core/repositories/library.repository';
-import { COVER_ONLY_STORAGE_KEY, GRID_SIZE_STORAGE_KEY } from '../../core/preferences/library-view';
+import {
+  COVER_ONLY_STORAGE_KEY,
+  GRID_SIZE_STORAGE_KEY,
+  LIBRARY_VIEW_STORAGE_KEY,
+  MOSAIC_HIDE_UNKNOWN_STORAGE_KEY,
+} from '../../core/preferences/library-view';
 import { FakeLibraryRepository } from '../../testing/fake-library.repository';
 import { Library } from './library';
 
@@ -141,6 +146,116 @@ describe('Library', () => {
     );
     expect(element.querySelector('.cover__badge')).not.toBeNull();
     expect(localStorage.getItem(COVER_ONLY_STORAGE_KEY)).toBe('true');
+  });
+
+  it('renders covers in the page-sized mosaic and remembers the view', async () => {
+    const sample = createSampleLibrary(new Date('2026-01-01T00:00:00.000Z'));
+    repository.books.set([
+      { ...sample.books[0], cover: { kind: 'none' as const } },
+      { ...sample.books[8], cover: { kind: 'none' as const } },
+    ]);
+
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/library');
+    harness.detectChanges();
+
+    const element = harness.routeNativeElement!;
+    element.querySelectorAll<HTMLDetailsElement>('details')[1].open = true;
+    element.querySelector<HTMLInputElement>('input[name="library-view"][value="mosaic"]')!.click();
+    harness.detectChanges();
+
+    const grid = element.querySelector('.library__grid--mosaic');
+    expect(grid).not.toBeNull();
+    expect(grid!.getAttribute('aria-describedby')).toBe('library-mosaic-description');
+    expect(element.querySelectorAll('.book').length).toBe(2);
+    expect(element.querySelector('.book__details')).toBeNull();
+    expect(element.querySelector('input[name="grid-size"]')).toBeNull();
+
+    const spans = Array.from(element.querySelectorAll('.book')).map((item) =>
+      item.getAttribute('data-span'),
+    );
+    expect(spans.sort()).toEqual(['3', '9']);
+
+    const labels = Array.from(element.querySelectorAll('.book__link')).map((link) =>
+      link.getAttribute('aria-label'),
+    );
+    expect(labels.some((label) => label?.includes(sample.books[0].title))).toBe(true);
+    expect(labels.some((label) => label?.includes(sample.books[8].title))).toBe(true);
+    expect(labels.every((label) => label?.includes('library.mosaicPageMany'))).toBe(true);
+    expect(localStorage.getItem(LIBRARY_VIEW_STORAGE_KEY)).toBe('mosaic');
+
+    element.querySelector<HTMLInputElement>('input[name="library-view"][value="grid"]')!.click();
+    harness.detectChanges();
+
+    expect(element.querySelector('.library__grid--mosaic')).toBeNull();
+    expect(element.querySelector('input[name="grid-size"]')).not.toBeNull();
+    expect(localStorage.getItem(LIBRARY_VIEW_STORAGE_KEY)).toBe('grid');
+  });
+
+  it('can hide books without a page count in the mosaic', async () => {
+    const sample = createSampleLibrary(new Date('2026-01-01T00:00:00.000Z'));
+    repository.books.set([
+      { ...sample.books[0], cover: { kind: 'none' as const } },
+      { ...sample.books[1], pages: undefined, cover: { kind: 'none' as const } },
+    ]);
+
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/library');
+    harness.detectChanges();
+
+    const element = harness.routeNativeElement!;
+    element.querySelectorAll<HTMLDetailsElement>('details')[1].open = true;
+    element.querySelector<HTMLInputElement>('input[name="library-view"][value="mosaic"]')!.click();
+    harness.detectChanges();
+
+    element.querySelector<HTMLInputElement>('[role="switch"]')!.click();
+    harness.detectChanges();
+
+    expect(element.querySelectorAll('.book').length).toBe(1);
+    expect(element.querySelector('.book__link')!.getAttribute('aria-label')).toContain(
+      sample.books[0].title,
+    );
+    expect(element.querySelector('.library__mosaic-note p')!.textContent).toContain(
+      'library.mosaicHiddenOne',
+    );
+    expect(localStorage.getItem(MOSAIC_HIDE_UNKNOWN_STORAGE_KEY)).toBe('true');
+
+    element.querySelector<HTMLButtonElement>('.library__mosaic-note .link-button')!.click();
+    harness.detectChanges();
+
+    expect(element.querySelectorAll('.book').length).toBe(2);
+    expect(element.querySelector('.library__mosaic-note')).toBeNull();
+    expect(localStorage.getItem(MOSAIC_HIDE_UNKNOWN_STORAGE_KEY)).toBe('false');
+  });
+
+  it('shows a specific empty state when every visible book is hidden by the page filter', async () => {
+    const sample = createSampleLibrary(new Date('2026-01-01T00:00:00.000Z'));
+    repository.books.set([
+      { ...sample.books[0], pages: undefined, cover: { kind: 'none' as const } },
+    ]);
+
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/library');
+    harness.detectChanges();
+
+    const element = harness.routeNativeElement!;
+    element.querySelectorAll<HTMLDetailsElement>('details')[1].open = true;
+    element.querySelector<HTMLInputElement>('input[name="library-view"][value="mosaic"]')!.click();
+    harness.detectChanges();
+
+    element.querySelector<HTMLInputElement>('[role="switch"]')!.click();
+    harness.detectChanges();
+
+    expect(element.querySelector('.library__grid--mosaic')).toBeNull();
+    expect(element.querySelector('app-empty-state')!.textContent).toContain(
+      'library.mosaicEmptyTitle',
+    );
+
+    element.querySelector<HTMLButtonElement>('app-empty-state button')!.click();
+    harness.detectChanges();
+
+    expect(element.querySelector('.library__grid--mosaic')).not.toBeNull();
+    expect(localStorage.getItem(MOSAIC_HIDE_UNKNOWN_STORAGE_KEY)).toBe('false');
   });
 
   it('filters by any of the selected genres', async () => {

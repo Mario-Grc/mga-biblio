@@ -26,9 +26,15 @@ import {
   isStatusFilter,
   sortBooks,
 } from '../../core/library/book-query';
+import { hasPageCount, mosaicSpan } from '../../core/library/mosaic-size';
+import { FormatNumberPipe } from '../../core/i18n/pipes/format-number.pipe';
 import { isGenreKey, type GenreKey } from '../../core/metadata/genres';
 import type { Book, BookFormat } from '../../core/models';
-import { GRID_SIZES, type GridSize } from '../../core/preferences/library-view';
+import {
+  GRID_SIZES,
+  type GridSize,
+  type LibraryViewMode,
+} from '../../core/preferences/library-view';
 import { LibraryViewService } from '../../core/preferences/library-view.service';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { Cover } from '../../shared/cover/cover';
@@ -55,7 +61,17 @@ const GRID_SIZE_LABEL_KEYS: Record<GridSize, string> = {
 };
 
 @Component({
-  imports: [Cover, DetailsDismiss, EmptyState, Icon, ProgressBar, RouterLink, Stars, TranslocoPipe],
+  imports: [
+    Cover,
+    DetailsDismiss,
+    EmptyState,
+    FormatNumberPipe,
+    Icon,
+    ProgressBar,
+    RouterLink,
+    Stars,
+    TranslocoPipe,
+  ],
   selector: 'app-library',
   styleUrl: './library.scss',
   templateUrl: './library.html',
@@ -119,8 +135,30 @@ export class Library {
       this.languageService.language(),
     ),
   );
+  readonly displayedBooks = computed(() => {
+    const books = this.filteredBooks();
+
+    if (this.view.mode() !== 'mosaic' || !this.view.hideUnknownPages()) {
+      return books;
+    }
+
+    return books.filter((book) => hasPageCount(book.pages));
+  });
+  readonly mosaicItems = computed(() =>
+    this.displayedBooks().map((book) => ({
+      book,
+      span: mosaicSpan(book.pages),
+    })),
+  );
+  readonly hiddenUnknownCount = computed(() => {
+    if (this.view.mode() !== 'mosaic') {
+      return 0;
+    }
+
+    return this.filteredBooks().length - this.displayedBooks().length;
+  });
   readonly firstCoverId = computed(
-    () => this.filteredBooks().find((book) => book.cover.kind !== 'none')?.id ?? null,
+    () => this.displayedBooks().find((book) => book.cover.kind !== 'none')?.id ?? null,
   );
   readonly statusCounts = computed(() =>
     countByStatus(filterBooks(this.visibleBooks(), { ...this.filters(), status: 'all' })),
@@ -182,6 +220,10 @@ export class Library {
     value,
     labelKey: GRID_SIZE_LABEL_KEYS[value],
   }));
+  readonly viewModeOptions = [
+    { value: 'grid', labelKey: 'library.viewGrid' },
+    { value: 'mosaic', labelKey: 'library.viewMosaic' },
+  ] as const;
   readonly shelfTitleKey = computed(() => {
     const id = this.id();
     const shelf = this.shelf();
@@ -233,6 +275,16 @@ export class Library {
     return this.lentBookIds().has(book.id);
   }
 
+  mosaicLabel(book: Book): string {
+    const parts = [book.title, book.authors.join(', ')];
+
+    if (hasPageCount(book.pages)) {
+      parts.push(this.pageCountLabel(book.pages));
+    }
+
+    return parts.join(', ');
+  }
+
   setQuery(event: Event): void {
     this.query.set((event.target as HTMLInputElement).value);
   }
@@ -254,6 +306,18 @@ export class Library {
 
   setCoverOnly(event: Event): void {
     this.view.setCoverOnly((event.target as HTMLInputElement).checked);
+  }
+
+  setViewMode(mode: LibraryViewMode): void {
+    this.view.setMode(mode);
+  }
+
+  setHideUnknownPages(event: Event): void {
+    this.view.setHideUnknownPages((event.target as HTMLInputElement).checked);
+  }
+
+  showAllMosaicBooks(): void {
+    this.view.setHideUnknownPages(false);
   }
 
   toggleGenre(value: GenreKey, event: Event): void {
@@ -329,6 +393,13 @@ export class Library {
 
   private languageLabel(code: string): string {
     return code === 'es' || code === 'en' ? this.transloco.translate(`language.${code}`) : code;
+  }
+
+  private pageCountLabel(pages: number): string {
+    return this.transloco.translate(
+      pages === 1 ? 'library.mosaicPageOne' : 'library.mosaicPageMany',
+      { count: this.formatService.formatNumber(pages) },
+    );
   }
 
   private updateQuery(changes: QueryChanges): void {
