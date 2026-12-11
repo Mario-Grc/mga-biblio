@@ -45,9 +45,7 @@ export const routes: Routes = [
       },
       {
         path: 'loans',
-        data: { titleKey: 'nav.loans' },
-        loadComponent: () =>
-          import('./features/placeholder/placeholder').then((component) => component.Placeholder),
+        loadComponent: () => import('./features/loans/loans').then((component) => component.Loans),
       },
       {
         path: 'stats',

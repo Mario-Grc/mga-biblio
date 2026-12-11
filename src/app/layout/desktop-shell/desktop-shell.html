@@ -41,11 +41,15 @@
         ariaCurrentWhenActive="page"
       >
         <span class="sidebar__link-label">
-          <app-icon name="arrows-left-right" />
+          <span class="sidebar__link-icon">
+            <app-icon name="arrows-left-right" />
+            @if (state.overdueCount() > 0) {
+              <span class="sidebar__overdue" aria-hidden="true">{{ state.overdueCount() }}</span>
+            }
+          </span>
           <span>
             {{ 'nav.loans' | transloco }}
             @if (state.overdueCount() > 0) {
-              <span class="sidebar__overdue" aria-hidden="true">*</span>
               <span class="visually-hidden">
                 {{
                   (state.overdueCount() === 1 ? 'nav.overdueOne' : 'nav.overdueMany')

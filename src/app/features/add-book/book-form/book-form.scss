@@ -45,12 +45,12 @@
 
 @media (hover: hover) {
   .cover-field__remove:hover:not(:disabled) {
-    color: var(--shelf-red);
+    color: var(--danger);
   }
 }
 
 .cover-field__remove:focus-visible {
-  color: var(--shelf-red);
+  color: var(--danger);
 }
 
 @include until($breakpoint-sm) {

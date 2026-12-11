@@ -1,0 +1,132 @@
+<main class="loans" [attr.aria-busy]="!ready()">
+  <h1 class="visually-hidden">{{ 'loans.title' | transloco }}</h1>
+
+  @if (initializationError()) {
+    <app-empty-state
+      [title]="'loans.errorTitle' | transloco"
+      [description]="'loans.errorDescription' | transloco"
+    >
+      <button class="button button--primary" type="button" (click)="retryInitialization()">
+        {{ 'loans.retry' | transloco }}
+      </button>
+    </app-empty-state>
+  } @else if (!ready()) {
+    <p role="status">{{ 'loans.loading' | transloco }}</p>
+  } @else {
+    @if (returnError()) {
+      <p class="field__error" role="alert">{{ 'loans.actionError' | transloco }}</p>
+    }
+
+    @if (notice(); as currentNotice) {
+      <p #notice class="notice" role="status" tabindex="-1">
+        {{ currentNotice.key | transloco: currentNotice.params }}
+      </p>
+    }
+
+    @if (active().length === 0 && history().length === 0) {
+      <app-empty-state
+        [title]="'loans.emptyTitle' | transloco"
+        [description]="'loans.emptyDescription' | transloco"
+      >
+        <a class="button button--primary" routerLink="/library">
+          {{ 'loans.goToLibrary' | transloco }}
+        </a>
+      </app-empty-state>
+    } @else {
+      <section class="loans__section" aria-labelledby="loans-active-title">
+        <h2 class="loans__section-title" id="loans-active-title">
+          {{ 'loans.activeTitle' | transloco }}
+        </h2>
+
+        @if (active().length === 0) {
+          <p class="loans__empty">{{ 'loans.activeEmpty' | transloco }}</p>
+        } @else {
+          <p class="loans__summary">
+            {{
+              (activeCount() === 1 ? 'loans.summaryOne' : 'loans.summaryMany')
+                | transloco: { count: format.formatNumber(activeCount()) }
+            }}
+            @if (overdueCount() > 0) {
+              <span class="loans__summary-overdue">
+                {{
+                  (overdueCount() === 1 ? 'loans.summaryOverdueOne' : 'loans.summaryOverdueMany')
+                    | transloco: { count: format.formatNumber(overdueCount()) }
+                }}
+              </span>
+            }
+          </p>
+
+          <ul class="loans__list" role="list">
+            @for (item of active(); track item.loan.id) {
+              <li class="loans__item">
+                <div class="loans__cover">
+                  <app-cover [book]="item.book" [priority]="$first" />
+                </div>
+
+                <div class="loans__body">
+                  <h3 class="loans__title">
+                    <a [routerLink]="['/book', item.book.id]">{{ item.book.title }}</a>
+                  </h3>
+                  <p class="loans__authors">{{ item.book.authors.join(', ') }}</p>
+                  <p class="loans__held">
+                    {{ item.held.key | transloco: item.held.params }}
+                  </p>
+
+                  @if (item.due) {
+                    <p class="loans__due" [class.loans__due--overdue]="item.overdue">
+                      {{
+                        (item.overdue ? 'loans.overdueOn' : 'loans.dueOn')
+                          | transloco: { date: item.due }
+                      }}
+                    </p>
+                  }
+                </div>
+
+                <div class="loans__actions">
+                  <button
+                    class="button button--secondary"
+                    type="button"
+                    [disabled]="returningId() !== null"
+                    [attr.aria-busy]="returningId() === item.loan.id"
+                    [attr.aria-label]="'loans.returnLabel' | transloco: { title: item.book.title }"
+                    (click)="returnLoan(item)"
+                  >
+                    {{
+                      (returningId() === item.loan.id ? 'loan.returning' : 'loan.return')
+                        | transloco
+                    }}
+                  </button>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      @if (history().length > 0) {
+        <section class="loans__section" aria-labelledby="loans-history-title">
+          <h2 class="loans__section-title" id="loans-history-title">
+            {{ 'loans.historyTitle' | transloco }}
+          </h2>
+
+          <ul class="loans__history" role="list">
+            @for (item of history(); track item.loan.id) {
+              <li class="loans__history-item">
+                <div class="loans__history-body">
+                  <h3 class="loans__history-title">{{ item.book.title }}</h3>
+                  <p class="loans__history-person">
+                    {{ 'loans.lentTo' | transloco: { person: item.loan.person } }}
+                  </p>
+                </div>
+
+                <p class="loans__history-dates">
+                  {{ 'loans.historyDates' | transloco: { from: item.from, to: item.to } }}
+                </p>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  }
+</main>

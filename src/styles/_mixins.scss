@@ -50,3 +50,19 @@ $breakpoint-xl: 75rem;
     @content;
   }
 }
+
+@mixin count-badge {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  min-width: 1rem;
+  height: 1rem;
+  padding-inline: 0.1875rem;
+  color: var(--background);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  background: var(--danger);
+  border-radius: var(--radius-pill);
+}

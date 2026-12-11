@@ -109,7 +109,7 @@
     <span class="mobile-tabs__icon">
       <app-icon name="arrows-left-right" />
       @if (state.overdueCount() > 0) {
-        <span class="mobile-tabs__overdue" aria-hidden="true">*</span>
+        <span class="mobile-tabs__overdue" aria-hidden="true">{{ state.overdueCount() }}</span>
       }
     </span>
     <span class="mobile-tabs__label" [class.visually-hidden]="hideTabLabels()">{{

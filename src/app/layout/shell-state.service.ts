@@ -1,4 +1,5 @@
 import { computed, inject, Service } from '@angular/core';
+import { localToday } from '../core/library/book-actions';
 import { isLoanOverdue } from '../core/library/book-query';
 import { sortShelves } from '../core/library/shelf-actions';
 import { LibraryRepository } from '../core/repositories/library.repository';
@@ -6,7 +7,7 @@ import { LibraryRepository } from '../core/repositories/library.repository';
 @Service()
 export class ShellStateService {
   private readonly repository = inject(LibraryRepository);
-  private readonly today = new Date().toISOString().slice(0, 10);
+  private readonly today = localToday();
 
   readonly ownedBooks = computed(() =>
     this.repository.books().filter((book) => book.ownership === 'owned'),
@@ -15,7 +16,14 @@ export class ShellStateService {
   readonly wishlistCount = computed(
     () => this.repository.books().filter((book) => book.ownership === 'wishlist').length,
   );
-  readonly activeLoans = computed(() => this.repository.loans().filter((loan) => !loan.returnedAt));
+  readonly activeLoans = computed(() => {
+    const bookIds = new Set(this.repository.books().map((book) => book.id));
+
+    // Loans whose book no longer exists are ignored so the counter matches the page.
+    return this.repository
+      .loans()
+      .filter((loan) => loan.direction === 'lent' && !loan.returnedAt && bookIds.has(loan.bookId));
+  });
   readonly loansCount = computed(() => this.activeLoans().length);
   readonly overdueCount = computed(
     () => this.activeLoans().filter((loan) => isLoanOverdue(loan, this.today)).length,
