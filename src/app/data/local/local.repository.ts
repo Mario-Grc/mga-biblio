@@ -1,4 +1,5 @@
 import { signal } from '@angular/core';
+import { dataUrlToBlob } from '../../core/covers/data-url';
 import { detachShelfFromBooks } from '../../core/library/shelf-actions';
 import { normalizeGenres } from '../../core/metadata/genres';
 import type { Book, LibraryExport, Loan, Shelf, UserSettings } from '../../core/models';
@@ -303,7 +304,7 @@ export class LocalRepository extends LibraryRepository {
         await this.db.meta.put({ key: 'settings', value: data.settings });
 
         for (const [bookId, dataUrl] of Object.entries(data.covers)) {
-          const image = await this.dataUrlToBlob(dataUrl);
+          const image = dataUrlToBlob(dataUrl);
           await this.db.covers.put({ bookId, image });
         }
       },
@@ -378,10 +379,5 @@ export class LocalRepository extends LibraryRepository {
       reader.onerror = () => reject(reader.error);
       reader.readAsDataURL(blob);
     });
-  }
-
-  private async dataUrlToBlob(dataUrl: string): Promise<Blob> {
-    const response = await fetch(dataUrl);
-    return response.blob();
   }
 }

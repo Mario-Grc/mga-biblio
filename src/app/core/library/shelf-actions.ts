@@ -22,9 +22,23 @@ export function normalizeShelfName(value: string): string {
 }
 
 /**
- * Single source of truth for the shelf name rules. Comparison ignores case
- * and vowel accents (via `Intl.Collator`); the letter `ñ` remains distinct,
- * which is the expected behaviour in Spanish.
+ * The shared name comparison: case and vowel accents are ignored (via
+ * `Intl.Collator`); the letter `ñ` remains distinct, which is the expected
+ * behaviour in Spanish.
+ */
+export function shelfNamesEqual(a: string, b: string, locale: string): boolean {
+  const normalizedA = normalizeShelfName(a);
+  const normalizedB = normalizeShelfName(b);
+
+  if (!normalizedA || !normalizedB) {
+    return false;
+  }
+
+  return new Intl.Collator(locale, { sensitivity: 'base' }).compare(normalizedA, normalizedB) === 0;
+}
+
+/**
+ * Single source of truth for the shelf name rules.
  */
 export function shelfNameError(name: string, context: ShelfNameContext): ShelfNameError | null {
   const normalized = normalizeShelfName(name);
@@ -37,7 +51,6 @@ export function shelfNameError(name: string, context: ShelfNameContext): ShelfNa
     return 'tooLong';
   }
 
-  const collator = new Intl.Collator(context.locale, { sensitivity: 'base' });
   const reserved = context.reservedNames ?? FAVORITES_SHELF_NAMES;
   const existingNames = context.shelves
     .filter((shelf) => shelf.kind === 'custom' && shelf.id !== context.excludeId)
@@ -45,7 +58,7 @@ export function shelfNameError(name: string, context: ShelfNameContext): ShelfNa
     .concat(reserved);
 
   const duplicate = existingNames.some(
-    (existing) => existing !== '' && collator.compare(existing, normalized) === 0,
+    (existing) => existing !== '' && shelfNamesEqual(existing, normalized, context.locale),
   );
 
   return duplicate ? 'duplicate' : null;

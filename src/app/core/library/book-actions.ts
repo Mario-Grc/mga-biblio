@@ -49,3 +49,8 @@ export function normalizeNote(text: string): string | undefined {
   const trimmed = text.trim();
   return trimmed ? trimmed : undefined;
 }
+
+/** Title, authors and cover: the same idea as `isBookDraftComplete`. */
+export function isBookComplete(book: Pick<Book, 'title' | 'authors' | 'cover'>): boolean {
+  return book.title.trim() !== '' && book.authors.length > 0 && book.cover.kind !== 'none';
+}

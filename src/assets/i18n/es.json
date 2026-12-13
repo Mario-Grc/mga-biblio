@@ -391,6 +391,103 @@
       "description": "Crea, renombra y elimina estanterías. Eliminar una estantería no borra sus libros.",
       "loading": "Cargando estanterías",
       "error": "No se pudieron cargar las estanterías."
+    },
+    "backup": {
+      "title": "Copia de seguridad",
+      "description": "Los datos viven en este navegador y no se comparten con otros dispositivos ni con la app instalada. Exporta una copia para moverlos o guardarlos fuera.",
+      "export": {
+        "title": "Exportar",
+        "description": "Descarga todos tus datos para guardarlos o pasarlos a otro navegador.",
+        "exporting": "Exportando...",
+        "json": "Copia completa (JSON)",
+        "jsonHint": "Restaura libros, estanterías, préstamos, portadas propias y ajustes.",
+        "csv": "Libros (CSV)",
+        "csvHint": "Para hojas de cálculo. No lleva préstamos, portadas propias, ajustes ni los libros por completar.",
+        "success": "Copia descargada",
+        "error": "No se pudo crear la copia. Inténtalo de nuevo."
+      },
+      "import": {
+        "title": "Importar",
+        "description": "Elige una copia en JSON o un CSV de libros. Antes de guardar nada verás qué libros hay y qué ocurrirá con los que ya tienes.",
+        "action": "Elegir archivo"
+      }
+    }
+  },
+  "importDialog": {
+    "title": "Importar copia",
+    "close": "Cerrar",
+    "choose": "Elegir archivo",
+    "fileLabel": "Archivo de copia de seguridad",
+    "fileHint": "JSON o CSV de hasta 50 MB.",
+    "reading": "Leyendo el archivo...",
+    "changeFile": "Cambiar archivo",
+    "preview": {
+      "title": "Vista previa",
+      "file": "Archivo",
+      "kindJson": "Copia completa (JSON)",
+      "kindCsv": "Libros (CSV)",
+      "total": "Libros en el archivo",
+      "new": "Libros nuevos",
+      "conflicts": "Coincidencias",
+      "errors": "Filas con error",
+      "dropped": "Libros descartados",
+      "newShelves": "Estanterías nuevas",
+      "loans": "Préstamos",
+      "covers": "Portadas incluidas",
+      "settings": "Ajustes",
+      "settingsValue": "Se restauran",
+      "unknownGenresOne": "1 fila con géneros no reconocidos. Esos géneros se descartarán.",
+      "unknownGenresOther": "{{ count }} filas con géneros no reconocidos. Esos géneros se descartarán.",
+      "errorLines": "{{ count }} filas con error. No se importarán.",
+      "errorLine": "Línea {{ line }}:",
+      "errorReason": {
+        "missingTitle": "falta el título",
+        "missingAuthors": "faltan los autores",
+        "duplicateId": "id repetido",
+        "invalidRow": "la fila no coincide con las columnas"
+      }
+    },
+    "conflict": {
+      "legend": "Con los libros que ya tienes",
+      "skip": {
+        "label": "Omitir",
+        "description": "No toca los libros que coincidan."
+      },
+      "combine": {
+        "label": "Combinar",
+        "description": "Rellena solo los datos que faltan y une estanterías, géneros y etiquetas."
+      },
+      "replace": {
+        "label": "Reemplazar",
+        "description": "Sustituye los datos de los libros que coincidan por los del archivo."
+      }
+    },
+    "import": "Importar copia",
+    "importing": "Importando...",
+    "cancel": "Cancelar",
+    "chooseAnother": "Elegir otro archivo",
+    "retry": "Reintentar",
+    "done": "Cerrar",
+    "result": {
+      "title": "Importación terminada",
+      "addedOne": "1 libro nuevo",
+      "addedOther": "{{ count }} libros nuevos",
+      "updatedOne": "1 libro actualizado",
+      "updatedOther": "{{ count }} libros actualizados",
+      "skippedOne": "1 libro omitido",
+      "skippedOther": "{{ count }} libros omitidos",
+      "errors": "{{ count }} filas con error no se importaron."
+    },
+    "error": {
+      "file": "No se pudo leer el archivo.",
+      "fileKind": "El archivo no es una copia de mgaBiblio.",
+      "tooLarge": "El archivo supera los 50 MB. Elige uno más pequeño.",
+      "json": "El archivo JSON no es válido.",
+      "version": "La copia es de una versión más reciente de la app.",
+      "csv": "El CSV no tiene las columnas de mgaBiblio.",
+      "read": "No se pudo leer el archivo. Comprueba que sigue disponible.",
+      "import": "No se pudo importar la copia. No se ha guardado ningún cambio.",
+      "quota": "No hay espacio suficiente en el navegador para guardar la copia."
     }
   },
   "addBook": {

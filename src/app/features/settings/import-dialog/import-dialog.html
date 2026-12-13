@@ -1,0 +1,249 @@
+<app-dialog
+  [title]="'importDialog.title' | transloco"
+  [closeLabel]="'importDialog.close' | transloco"
+  (closed)="onClosed()"
+>
+  @switch (state()) {
+    @case ('choose') {
+      <div class="import-dialog__choose">
+        <label class="import-dialog__file">
+          <span class="visually-hidden">{{ 'importDialog.fileLabel' | transloco }}</span>
+          <span class="button button--secondary">{{ 'importDialog.choose' | transloco }}</span>
+          <input
+            #fileInput
+            class="visually-hidden"
+            type="file"
+            accept=".json,.csv,application/json,text/csv"
+            aria-describedby="import-file-hint"
+            (change)="onFileSelected($event)"
+          />
+        </label>
+        <p class="field__hint" id="import-file-hint">{{ 'importDialog.fileHint' | transloco }}</p>
+      </div>
+    }
+
+    @case ('reading') {
+      <p class="import-dialog__status" role="status">{{ 'importDialog.reading' | transloco }}</p>
+    }
+
+    @case ('preview') {
+      @if (preparation(); as preparation) {
+        @if (preview(); as preview) {
+          <h3 #previewTitle class="import-dialog__subtitle" tabindex="-1">
+            {{ 'importDialog.preview.title' | transloco }}
+          </h3>
+          <div class="import-dialog__file-summary">
+            <p class="import-dialog__file-label">
+              {{ 'importDialog.preview.file' | transloco }}
+            </p>
+            <p class="import-dialog__file-name">{{ fileName() }}</p>
+            <p class="import-dialog__file-kind">
+              {{
+                (fileKind() === 'json'
+                  ? 'importDialog.preview.kindJson'
+                  : 'importDialog.preview.kindCsv'
+                ) | transloco
+              }}
+            </p>
+          </div>
+
+          <dl class="import-dialog__pairs">
+            <div class="import-dialog__pair">
+              <dt>{{ 'importDialog.preview.total' | transloco }}</dt>
+              <dd>{{ formatCount(preview.totalBooks) }}</dd>
+            </div>
+            <div class="import-dialog__pair">
+              <dt>{{ 'importDialog.preview.new' | transloco }}</dt>
+              <dd>{{ formatCount(preview.newBooks) }}</dd>
+            </div>
+            <div class="import-dialog__pair">
+              <dt>{{ 'importDialog.preview.conflicts' | transloco }}</dt>
+              <dd>{{ formatCount(preview.conflicts) }}</dd>
+            </div>
+            <div class="import-dialog__pair">
+              <dt>{{ 'importDialog.preview.errors' | transloco }}</dt>
+              <dd>{{ formatCount(preview.errors) }}</dd>
+            </div>
+            <div class="import-dialog__pair">
+              <dt>{{ 'importDialog.preview.dropped' | transloco }}</dt>
+              <dd>{{ formatCount(preview.droppedBooks) }}</dd>
+            </div>
+            <div class="import-dialog__pair">
+              <dt>{{ 'importDialog.preview.newShelves' | transloco }}</dt>
+              <dd>{{ formatCount(preview.newShelves) }}</dd>
+            </div>
+            <div class="import-dialog__pair">
+              <dt>{{ 'importDialog.preview.loans' | transloco }}</dt>
+              <dd>{{ formatCount(preview.loans) }}</dd>
+            </div>
+            <div class="import-dialog__pair">
+              <dt>{{ 'importDialog.preview.covers' | transloco }}</dt>
+              <dd>{{ formatCount(preview.covers) }}</dd>
+            </div>
+            @if (preview.restoresSettings) {
+              <div class="import-dialog__pair">
+                <dt>{{ 'importDialog.preview.settings' | transloco }}</dt>
+                <dd>{{ 'importDialog.preview.settingsValue' | transloco }}</dd>
+              </div>
+            }
+          </dl>
+
+          @if (preparation.errors.length > 0) {
+            <div class="notice import-dialog__errors">
+              @if (preparation.errors.length <= 5) {
+                <ul class="import-dialog__error-list" role="list">
+                  @for (error of shownErrors(); track error.line + '-' + error.reason) {
+                    <li>
+                      {{ 'importDialog.preview.errorLine' | transloco: { line: error.line } }}
+                      {{ rowErrorKey(error.reason) | transloco }}
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p>
+                  {{
+                    'importDialog.preview.errorLines'
+                      | transloco: { count: formatCount(preparation.errors.length) }
+                  }}
+                </p>
+              }
+            </div>
+          }
+
+          @if (preview.unknownGenreRows > 0) {
+            <p class="notice" role="status">
+              {{
+                (preview.unknownGenreRows === 1
+                  ? 'importDialog.preview.unknownGenresOne'
+                  : 'importDialog.preview.unknownGenresOther'
+                ) | transloco: { count: formatCount(preview.unknownGenreRows) }
+              }}
+            </p>
+          }
+
+          @if (hasConflicts()) {
+            <fieldset class="import-dialog__conflicts">
+              <legend class="import-dialog__legend">
+                {{ 'importDialog.conflict.legend' | transloco }}
+              </legend>
+
+              @for (option of conflictModes; track option) {
+                <label class="choice import-dialog__choice">
+                  <input
+                    type="radio"
+                    name="import-conflict"
+                    [value]="option"
+                    [checked]="mode() === option"
+                    (change)="setMode(option)"
+                  />
+                  <span class="import-dialog__choice-text">
+                    <span class="import-dialog__choice-label">
+                      {{ 'importDialog.conflict.' + option + '.label' | transloco }}
+                    </span>
+                    <span class="import-dialog__choice-description">
+                      {{ 'importDialog.conflict.' + option + '.description' | transloco }}
+                    </span>
+                  </span>
+                </label>
+              }
+            </fieldset>
+          }
+
+          <div class="import-dialog__actions">
+            <button class="button button--secondary" type="button" (click)="changeFile()">
+              {{ 'importDialog.changeFile' | transloco }}
+            </button>
+            <button class="button button--secondary" type="button" (click)="close()">
+              {{ 'importDialog.cancel' | transloco }}
+            </button>
+            <button class="button button--primary" type="button" (click)="runImport()">
+              {{ 'importDialog.import' | transloco }}
+            </button>
+          </div>
+        }
+      }
+    }
+
+    @case ('importing') {
+      <p class="import-dialog__status" role="status">{{ 'importDialog.importing' | transloco }}</p>
+      <div class="import-dialog__actions">
+        <button class="button button--secondary" type="button" disabled>
+          {{ 'importDialog.cancel' | transloco }}
+        </button>
+        <button class="button button--primary" type="button" disabled>
+          {{ 'importDialog.importing' | transloco }}
+        </button>
+      </div>
+    }
+
+    @case ('result') {
+      @if (summary(); as summary) {
+        <h3 class="import-dialog__subtitle" tabindex="-1">
+          {{ 'importDialog.result.title' | transloco }}
+        </h3>
+
+        <ul class="import-dialog__result-list" role="list">
+          <li>
+            {{
+              (summary.added === 1
+                ? 'importDialog.result.addedOne'
+                : 'importDialog.result.addedOther'
+              ) | transloco: { count: formatCount(summary.added) }
+            }}
+          </li>
+          <li>
+            {{
+              (summary.updated === 1
+                ? 'importDialog.result.updatedOne'
+                : 'importDialog.result.updatedOther'
+              ) | transloco: { count: formatCount(summary.updated) }
+            }}
+          </li>
+          <li>
+            {{
+              (summary.skipped === 1
+                ? 'importDialog.result.skippedOne'
+                : 'importDialog.result.skippedOther'
+              ) | transloco: { count: formatCount(summary.skipped) }
+            }}
+          </li>
+        </ul>
+
+        @if (preparation()?.errors?.length) {
+          <p class="notice" role="status">
+            {{
+              'importDialog.result.errors'
+                | transloco: { count: formatCount(preparation()?.errors?.length ?? 0) }
+            }}
+          </p>
+        }
+
+        <div class="import-dialog__actions">
+          <button #resultClose class="button button--primary" type="button" (click)="close()">
+            {{ 'importDialog.done' | transloco }}
+          </button>
+        </div>
+      }
+    }
+
+    @case ('error') {
+      @if (errorMessageKey(); as errorKey) {
+        <p class="field__error" role="alert">{{ errorKey | transloco }}</p>
+      }
+
+      <div class="import-dialog__actions">
+        <button class="button button--secondary" type="button" (click)="changeFile()">
+          {{ 'importDialog.chooseAnother' | transloco }}
+        </button>
+        @if (canRetry()) {
+          <button class="button button--primary" type="button" (click)="retry()">
+            {{ 'importDialog.retry' | transloco }}
+          </button>
+        }
+        <button class="button button--secondary" type="button" (click)="close()">
+          {{ 'importDialog.cancel' | transloco }}
+        </button>
+      </div>
+    }
+  }
+</app-dialog>

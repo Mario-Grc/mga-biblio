@@ -259,9 +259,86 @@
       <p class="settings__error" role="alert">{{ 'shelf.deleteError' | transloco }}</p>
     }
   </section>
+
+  <section class="settings__section" aria-labelledby="settings-backup">
+    <h2 class="settings__section-title" id="settings-backup">
+      {{ 'settings.backup.title' | transloco }}
+    </h2>
+    <p class="settings__section-description">{{ 'settings.backup.description' | transloco }}</p>
+
+    <div class="panel">
+      <div class="setting setting--stacked">
+        <div class="setting__text">
+          <h3 class="setting__title">{{ 'settings.backup.export.title' | transloco }}</h3>
+          <p class="setting__description">{{ 'settings.backup.export.description' | transloco }}</p>
+        </div>
+
+        <div class="backup-actions">
+          <div class="backup-action">
+            <button
+              class="button button--primary"
+              type="button"
+              [disabled]="!ready() || backupExporting() !== null"
+              (click)="exportJson()"
+            >
+              {{ 'settings.backup.export.json' | transloco }}
+            </button>
+            <p class="backup-action__hint">
+              {{ 'settings.backup.export.jsonHint' | transloco }}
+            </p>
+          </div>
+
+          <div class="backup-action">
+            <button
+              class="button button--secondary"
+              type="button"
+              [disabled]="!ready() || backupExporting() !== null"
+              (click)="exportCsv()"
+            >
+              {{ 'settings.backup.export.csv' | transloco }}
+            </button>
+            <p class="backup-action__hint">{{ 'settings.backup.export.csvHint' | transloco }}</p>
+          </div>
+        </div>
+
+        @if (backupExporting()) {
+          <p class="settings__notice" role="status">
+            {{ 'settings.backup.export.exporting' | transloco }}
+          </p>
+        } @else if (backupStatus() === 'success') {
+          <p class="settings__notice" role="status">
+            {{ 'settings.backup.export.success' | transloco }}
+          </p>
+        } @else if (backupStatus() === 'error') {
+          <p class="settings__error" role="alert">
+            {{ 'settings.backup.export.error' | transloco }}
+          </p>
+        }
+      </div>
+
+      <div class="setting setting--stacked">
+        <div class="setting__text">
+          <h3 class="setting__title">{{ 'settings.backup.import.title' | transloco }}</h3>
+          <p class="setting__description">{{ 'settings.backup.import.description' | transloco }}</p>
+        </div>
+
+        <p class="settings__notice settings__notice--action">
+          <button
+            class="button button--secondary"
+            type="button"
+            [disabled]="!ready()"
+            (click)="openImport()"
+          >
+            {{ 'settings.backup.import.action' | transloco }}
+          </button>
+        </p>
+      </div>
+    </div>
+  </section>
 </main>
 
 <app-shelf-dialog />
+<app-import-dialog />
 
 <app-confirm-dialog
   [title]="'shelf.deleteTitle' | transloco"

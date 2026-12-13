@@ -391,6 +391,103 @@
       "description": "Create, rename and delete shelves. Deleting a shelf doesn't delete its books.",
       "loading": "Loading shelves",
       "error": "The shelves couldn't be loaded."
+    },
+    "backup": {
+      "title": "Backup",
+      "description": "Your data lives in this browser and is not shared with other devices or with the installed app. Export a copy to move it or keep it elsewhere.",
+      "export": {
+        "title": "Export",
+        "description": "Download all your data to keep it or move it to another browser.",
+        "exporting": "Exporting...",
+        "json": "Full backup (JSON)",
+        "jsonHint": "Restores books, shelves, loans, custom covers and settings.",
+        "csv": "Books (CSV)",
+        "csvHint": "For spreadsheets. It has no loans, custom covers, settings or books that need details.",
+        "success": "Backup downloaded",
+        "error": "The backup could not be created. Try again."
+      },
+      "import": {
+        "title": "Import",
+        "description": "Choose a JSON backup or a CSV of books. Before saving anything you will see which books it has and what will happen to the ones you already have.",
+        "action": "Choose file"
+      }
+    }
+  },
+  "importDialog": {
+    "title": "Import backup",
+    "close": "Close",
+    "choose": "Choose file",
+    "fileLabel": "Backup file",
+    "fileHint": "JSON or CSV up to 50 MB.",
+    "reading": "Reading the file...",
+    "changeFile": "Change file",
+    "preview": {
+      "title": "Preview",
+      "file": "File",
+      "kindJson": "Full backup (JSON)",
+      "kindCsv": "Books (CSV)",
+      "total": "Books in the file",
+      "new": "New books",
+      "conflicts": "Matches",
+      "errors": "Rows with errors",
+      "dropped": "Discarded books",
+      "newShelves": "New shelves",
+      "loans": "Loans",
+      "covers": "Covers included",
+      "settings": "Settings",
+      "settingsValue": "Restored",
+      "unknownGenresOne": "1 row with unknown genres. Those genres will be discarded.",
+      "unknownGenresOther": "{{ count }} rows with unknown genres. Those genres will be discarded.",
+      "errorLines": "{{ count }} rows with errors. They will not be imported.",
+      "errorLine": "Line {{ line }}:",
+      "errorReason": {
+        "missingTitle": "missing title",
+        "missingAuthors": "missing authors",
+        "duplicateId": "duplicate id",
+        "invalidRow": "the row doesn't match the columns"
+      }
+    },
+    "conflict": {
+      "legend": "With the books you already have",
+      "skip": {
+        "label": "Skip",
+        "description": "Leaves matching books untouched."
+      },
+      "combine": {
+        "label": "Combine",
+        "description": "Fills only the missing details and merges shelves, genres and tags."
+      },
+      "replace": {
+        "label": "Replace",
+        "description": "Replaces matching books with the data in the file."
+      }
+    },
+    "import": "Import backup",
+    "importing": "Importing...",
+    "cancel": "Cancel",
+    "chooseAnother": "Choose another file",
+    "retry": "Try again",
+    "done": "Close",
+    "result": {
+      "title": "Import finished",
+      "addedOne": "1 new book",
+      "addedOther": "{{ count }} new books",
+      "updatedOne": "1 updated book",
+      "updatedOther": "{{ count }} updated books",
+      "skippedOne": "1 skipped book",
+      "skippedOther": "{{ count }} skipped books",
+      "errors": "{{ count }} rows with errors were not imported."
+    },
+    "error": {
+      "file": "The file could not be read.",
+      "fileKind": "The file is not a mgaBiblio backup.",
+      "tooLarge": "The file is larger than 50 MB. Choose a smaller one.",
+      "json": "The JSON file is not valid.",
+      "version": "The backup comes from a newer version of the app.",
+      "csv": "The CSV doesn't have the mgaBiblio columns.",
+      "read": "The file could not be read. Check that it is still available.",
+      "import": "The backup could not be imported. No changes were saved.",
+      "quota": "There is not enough space in the browser to save the backup."
     }
   },
   "addBook": {

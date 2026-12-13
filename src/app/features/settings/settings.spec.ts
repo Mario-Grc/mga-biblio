@@ -2,12 +2,14 @@ import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import en from '../../../assets/i18n/en.json';
 import es from '../../../assets/i18n/es.json';
+import { FileService } from '../../core/files/file.service';
 import { LanguageService } from '../../core/i18n/language.service';
-import { createFavoritesShelf, type Shelf } from '../../core/models';
+import { createFavoritesShelf, type Book, type Shelf } from '../../core/models';
 import { AppearanceService } from '../../core/preferences/appearance.service';
 import { CURRENCY_STORAGE_KEY } from '../../core/preferences/currency';
 import { CurrencyService } from '../../core/preferences/currency.service';
 import { LibraryRepository } from '../../core/repositories/library.repository';
+import { FakeFileService } from '../../testing/fake-file.service';
 import { FakeLibraryRepository } from '../../testing/fake-library.repository';
 import { MetadataService } from '../../core/metadata/metadata.service';
 import { METADATA_PROVIDERS } from '../../core/metadata/metadata.providers';
@@ -41,6 +43,7 @@ class Source implements MetadataProvider {
 
 describe('Settings', () => {
   let repository: FakeLibraryRepository;
+  let files: FakeFileService;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -54,11 +57,13 @@ describe('Settings', () => {
       ],
       providers: [
         { provide: LibraryRepository, useClass: FakeLibraryRepository },
+        { provide: FileService, useClass: FakeFileService },
         { provide: METADATA_PROVIDERS, useValue: [new Source()] },
       ],
     }).compileComponents();
 
     repository = TestBed.inject(LibraryRepository) as FakeLibraryRepository;
+    files = TestBed.inject(FileService) as FakeFileService;
     localStorage.clear();
     document.documentElement.removeAttribute('data-text-size');
     document.documentElement.removeAttribute('data-theme');
@@ -317,5 +322,155 @@ describe('Settings', () => {
     expect(section.querySelector('.shelf-row')).toBeNull();
     expect(section.querySelector('.settings__new-shelf')).toBeNull();
     expect(section.querySelector('.settings__notice')).not.toBeNull();
+  });
+
+  describe('backup', () => {
+    function testBook(overrides: Partial<Book> = {}): Book {
+      return {
+        id: 'book-1',
+        title: 'Cien años de soledad',
+        authors: ['Gabriel García Márquez'],
+        cover: { kind: 'none' },
+        genres: [],
+        ownership: 'owned',
+        readingStatus: 'pending',
+        shelfIds: [],
+        tags: [],
+        source: 'import',
+        addedAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+        ...overrides,
+      };
+    }
+
+    function backupSection(fixture: ReturnType<typeof TestBed.createComponent<Settings>>): HTMLElement {
+      return fixture.nativeElement.querySelector(
+        'section[aria-labelledby="settings-backup"]',
+      ) as HTMLElement;
+    }
+
+    it('shows the backup section with both exports and import', () => {
+      const fixture = TestBed.createComponent(Settings);
+      fixture.detectChanges();
+
+      const section = backupSection(fixture);
+
+      expect(section).not.toBeNull();
+      expect(section.querySelectorAll('button')).toHaveLength(3);
+    });
+
+    it('disables the import action while the repository is not ready', () => {
+      repository.ready.set(false);
+      const fixture = TestBed.createComponent(Settings);
+      fixture.detectChanges();
+
+      const buttons = backupSection(fixture).querySelectorAll('button');
+
+      expect((buttons[buttons.length - 1] as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it('exports the full backup as JSON', async () => {
+      const fixture = TestBed.createComponent(Settings);
+      fixture.detectChanges();
+      const exportAll = vi.spyOn(repository, 'exportAll');
+
+      (
+        backupSection(fixture).querySelector('.button--primary') as HTMLButtonElement
+      ).click();
+      await fixture.whenStable();
+
+      expect(exportAll).toHaveBeenCalledTimes(1);
+      expect(files.saved).toHaveLength(1);
+      expect(files.saved[0].name).toMatch(/^mga-biblio-\d{4}-\d{2}-\d{2}\.json$/);
+      expect(files.saved[0].type).toBe('application/json;charset=utf-8');
+      expect(JSON.parse(files.saved[0].content).version).toBe(1);
+      expect(fixture.componentInstance.backupStatus()).toBe('success');
+    });
+
+    it('exports the books as CSV without books marked for review', async () => {
+      repository.books.set([
+        testBook({ id: 'keep', title: 'Visible' }),
+        testBook({ id: 'review', title: 'Pendiente', review: 'incomplete' }),
+      ]);
+      const fixture = TestBed.createComponent(Settings);
+      fixture.detectChanges();
+      const buttons = backupSection(fixture).querySelectorAll('button');
+
+      (buttons[1] as HTMLButtonElement).click();
+      await fixture.whenStable();
+
+      expect(files.saved).toHaveLength(1);
+      expect(files.saved[0].name).toMatch(/^mga-biblio-\d{4}-\d{2}-\d{2}\.csv$/);
+      expect(files.saved[0].type).toBe('text/csv;charset=utf-8');
+      expect(files.saved[0].content.startsWith('\uFEFFsep=,\r\n')).toBe(true);
+      expect(files.saved[0].content).toContain('Visible');
+      expect(files.saved[0].content).not.toContain('Pendiente');
+    });
+
+    it('exports an empty library as CSV with headers only', async () => {
+      const fixture = TestBed.createComponent(Settings);
+      fixture.detectChanges();
+
+      (backupSection(fixture).querySelectorAll('button')[1] as HTMLButtonElement).click();
+      await fixture.whenStable();
+
+      const lines = files.saved[0].content.split('\r\n');
+
+      expect(lines[0]).toBe('\uFEFFsep=,');
+      expect(lines[1]).toContain('title');
+      expect(lines[2]).toBe('');
+    });
+
+    it('shows the exporting state while the backup is prepared', async () => {
+      let finish: ((value: Awaited<ReturnType<typeof repository.exportAll>>) => void) | undefined;
+      const pending = new Promise<Awaited<ReturnType<typeof repository.exportAll>>>((resolve) => {
+        finish = resolve;
+      });
+      vi.spyOn(repository, 'exportAll').mockReturnValue(pending);
+      const fixture = TestBed.createComponent(Settings);
+      fixture.detectChanges();
+
+      (backupSection(fixture).querySelector('.button--primary') as HTMLButtonElement).click();
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.backupExporting()).toBe('json');
+      expect(backupSection(fixture).querySelector('.settings__notice')).not.toBeNull();
+
+      finish!({
+        version: 1,
+        exportedAt: '2026-01-01T00:00:00.000Z',
+        books: [],
+        shelves: [],
+        loans: [],
+        settings: repository.settings(),
+        covers: {},
+      });
+      await fixture.whenStable();
+
+      expect(fixture.componentInstance.backupExporting()).toBeNull();
+    });
+
+    it('shows an error when the backup cannot be created', async () => {
+      vi.spyOn(repository, 'exportAll').mockRejectedValue(new Error('failed'));
+      const fixture = TestBed.createComponent(Settings);
+      fixture.detectChanges();
+
+      (backupSection(fixture).querySelector('.button--primary') as HTMLButtonElement).click();
+      await fixture.whenStable();
+
+      expect(files.saved).toHaveLength(0);
+      expect(fixture.componentInstance.backupStatus()).toBe('error');
+      expect(backupSection(fixture).querySelector('.settings__error')).not.toBeNull();
+    });
+
+    it('opens the import dialog', () => {
+      const fixture = TestBed.createComponent(Settings);
+      fixture.detectChanges();
+      const open = vi.spyOn(fixture.componentInstance.importDialog(), 'open');
+
+      (backupSection(fixture).querySelectorAll('button')[2] as HTMLButtonElement).click();
+
+      expect(open).toHaveBeenCalledWith();
+    });
   });
 });

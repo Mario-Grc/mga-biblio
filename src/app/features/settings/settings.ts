@@ -1,8 +1,11 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { FileService } from '../../core/files/file.service';
 import { FormatService } from '../../core/i18n/format.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import type { Language } from '../../core/i18n/language';
+import { booksToCsv } from '../../core/import-export/csv-books';
+import { localToday } from '../../core/library/book-actions';
 import { sortShelves } from '../../core/library/shelf-actions';
 import { isMetadataProviderEnabled, type Shelf } from '../../core/models';
 import { MetadataService } from '../../core/metadata/metadata.service';
@@ -18,9 +21,10 @@ import {
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import { ShelfDialog } from '../../shared/shelf-dialog/shelf-dialog';
+import { ImportDialog } from './import-dialog/import-dialog';
 
 @Component({
-  imports: [ConfirmDialog, ShelfDialog, TranslocoPipe],
+  imports: [ConfirmDialog, ImportDialog, ShelfDialog, TranslocoPipe],
   selector: 'app-settings',
   styleUrl: './settings.scss',
   templateUrl: './settings.html',
@@ -28,6 +32,7 @@ import { ShelfDialog } from '../../shared/shelf-dialog/shelf-dialog';
 export class Settings {
   private readonly repository = inject(LibraryRepository);
   private readonly metadata = inject(MetadataService);
+  private readonly files = inject(FileService);
 
   readonly appearance = inject(AppearanceService);
   readonly language = inject(LanguageService);
@@ -49,9 +54,13 @@ export class Settings {
 
   readonly shelfDialog = viewChild.required(ShelfDialog);
   readonly deleteDialog = viewChild.required(ConfirmDialog);
+  readonly importDialog = viewChild.required(ImportDialog);
   readonly shelfToDelete = signal<Shelf | null>(null);
   readonly deleteError = signal(false);
   readonly deleting = signal(false);
+
+  readonly backupExporting = signal<'json' | 'csv' | null>(null);
+  readonly backupStatus = signal<'success' | 'error' | null>(null);
 
   isEnabled(providerId: string): boolean {
     return isMetadataProviderEnabled(this.repository.settings(), providerId);
@@ -126,6 +135,46 @@ export class Settings {
       this.deleteError.set(true);
     } finally {
       this.deleting.set(false);
+    }
+  }
+
+  openImport(): void {
+    this.importDialog().open();
+  }
+
+  exportJson(): Promise<void> {
+    return this.exportBackup('json');
+  }
+
+  exportCsv(): Promise<void> {
+    return this.exportBackup('csv');
+  }
+
+  private async exportBackup(kind: 'json' | 'csv'): Promise<void> {
+    if (this.backupExporting()) {
+      return;
+    }
+
+    this.backupExporting.set(kind);
+    this.backupStatus.set(null);
+
+    try {
+      const content =
+        kind === 'json'
+          ? JSON.stringify(await this.repository.exportAll(), null, 2)
+          : booksToCsv(this.repository.books(), this.repository.shelves());
+
+      this.files.save({
+        name: `mga-biblio-${localToday()}.${kind}`,
+        type:
+          kind === 'json' ? 'application/json;charset=utf-8' : 'text/csv;charset=utf-8',
+        content,
+      });
+      this.backupStatus.set('success');
+    } catch {
+      this.backupStatus.set('error');
+    } finally {
+      this.backupExporting.set(null);
     }
   }
 }

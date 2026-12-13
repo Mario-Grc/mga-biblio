@@ -13,6 +13,7 @@ import { provideMetadataProviders } from './core/metadata/metadata.providers';
 import { provideScanner } from './core/scanner/scanner.providers';
 import { LanguageService } from './core/i18n/language.service';
 import { TranslocoHttpLoader } from './core/i18n/transloco-loader';
+import { provideFileService } from './core/files/file.providers';
 import { AppearanceService } from './core/preferences/appearance.service';
 import { provideLibraryRepository } from './data/library-repository.provider';
 import { routes } from './app.routes';
@@ -29,6 +30,7 @@ export const appConfig: ApplicationConfig = {
     provideLibraryRepository(),
     provideMetadataProviders(),
     provideScanner(),
+    provideFileService(),
     provideTransloco({
       config: translocoConfig({
         availableLangs: [...SUPPORTED_LANGUAGES],

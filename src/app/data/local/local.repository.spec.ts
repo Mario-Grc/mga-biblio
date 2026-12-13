@@ -1,5 +1,6 @@
-import type { Book, GenreKey } from '../../core/models';
-import { normalizeStoredBook } from './local.repository';
+import 'fake-indexeddb/auto';
+import { createDefaultUserSettings, type Book, type LibraryExport } from '../../core/models';
+import { normalizeStoredBook, LocalRepository } from './local.repository';
 
 function book(overrides: Partial<Book> = {}): Book {
   return {
@@ -19,11 +20,26 @@ function book(overrides: Partial<Book> = {}): Book {
   };
 }
 
+function library(overrides: Partial<LibraryExport> = {}): LibraryExport {
+  return {
+    version: 1,
+    exportedAt: '2026-06-01T00:00:00.000Z',
+    books: [],
+    shelves: [],
+    loans: [],
+    settings: createDefaultUserSettings(),
+    covers: {},
+    ...overrides,
+  };
+}
+
+function databaseName(): string {
+  return `mga-biblio-test-${crypto.randomUUID()}`;
+}
+
 describe('normalizeStoredBook', () => {
   it('keeps known genres and drops unknown values and duplicates', () => {
-    const stored = book({
-      genres: ['classic', 'classic', 'unknown'] as GenreKey[],
-    });
+    const stored = book({ genres: ['classic', 'classic', 'unknown'] as never });
 
     expect(normalizeStoredBook(stored).genres).toEqual(['classic']);
   });
@@ -41,10 +57,118 @@ describe('normalizeStoredBook', () => {
   });
 
   it('does not mutate the stored record', () => {
-    const stored = book({ genres: ['mystery', 'unknown'] as GenreKey[] });
+    const stored = book({ genres: ['mystery', 'unknown'] as never });
 
     normalizeStoredBook(stored);
 
     expect(stored.genres).toEqual(['mystery', 'unknown']);
+  });
+});
+
+describe('LocalRepository.importAll', () => {
+  it('merges books, shelves, loans, settings and covers', async () => {
+    const repository = new LocalRepository(databaseName());
+    await repository.init();
+    await repository.createBook(book({ id: 'existing', title: 'Existing' }));
+
+    const data = library({
+      books: [
+        book({ id: 'existing', title: 'Updated' }),
+        book({ id: 'new', title: 'New' }),
+      ],
+      shelves: [
+        {
+          id: 'classics',
+          kind: 'custom',
+          name: 'Clásicos',
+          color: 'brown',
+          order: 1,
+          createdAt: '2026-01-01T00:00:00.000Z',
+        },
+      ],
+      loans: [
+        {
+          id: 'loan-1',
+          bookId: 'new',
+          direction: 'lent',
+          person: 'Ana',
+          since: '2026-05-01',
+        },
+      ],
+      settings: {
+        readingGoal: { year: 2026, target: 12 },
+        metadataProviders: { openLibrary: false },
+      },
+      covers: { new: 'data:image/png;base64,aGVsbG8=' },
+    });
+
+    await repository.importAll(data, 'merge');
+
+    expect(repository.books()).toHaveLength(2);
+    expect(repository.books().find((entry) => entry.id === 'existing')?.title).toBe('Updated');
+    expect(repository.shelves().some((shelf) => shelf.id === 'classics')).toBe(true);
+    expect(repository.loans()).toHaveLength(1);
+    expect(repository.settings().readingGoal).toEqual({ year: 2026, target: 12 });
+    expect(repository.settings().metadataProviders['openLibrary']).toBe(false);
+
+    const cover = await repository.getCover('new');
+
+    // fake-indexeddb does not clone jsdom's Blob, so only the stored record is
+    // checked here; the bytes and MIME type are covered by data-url.spec.ts.
+    expect(cover).not.toBeNull();
+  });
+
+  it('replaces the whole library in replace mode', async () => {
+    const repository = new LocalRepository(databaseName());
+    await repository.init();
+    await repository.createBook(book({ id: 'old' }));
+    await repository.saveShelf({
+      id: 'old-shelf',
+      kind: 'custom',
+      name: 'Antigua',
+      color: 'gray',
+      order: 1,
+      createdAt: '2026-01-01T00:00:00.000Z',
+    });
+
+    await repository.importAll(
+      library({
+        books: [book({ id: 'fresh' })],
+        shelves: [
+          {
+            id: 'fresh-shelf',
+            kind: 'custom',
+            name: 'Nueva',
+            color: 'teal',
+            order: 2,
+            createdAt: '2026-02-01T00:00:00.000Z',
+          },
+        ],
+      }),
+      'replace',
+    );
+
+    expect(repository.books().map((entry) => entry.id)).toEqual(['fresh']);
+    expect(repository.shelves().map((shelf) => shelf.id).sort()).toEqual(['favorites', 'fresh-shelf']);
+    expect(repository.loans()).toEqual([]);
+  });
+
+  it('writes nothing when a cover is not a valid base64 data URL', async () => {
+    const repository = new LocalRepository(databaseName());
+    await repository.init();
+    await repository.createBook(book({ id: 'existing', title: 'Existing' }));
+
+    await expect(
+      repository.importAll(
+        library({
+          books: [book({ id: 'new' })],
+          covers: { new: 'https://example.com/cover.jpg' },
+        }),
+        'merge',
+      ),
+    ).rejects.toThrow();
+
+    expect(repository.books().map((entry) => entry.id)).toEqual(['existing']);
+    expect(repository.books()[0].title).toBe('Existing');
   });
 });
