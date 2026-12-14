@@ -411,6 +411,23 @@
         "description": "Choose a JSON backup or a CSV of books. Before saving anything you will see which books it has and what will happen to the ones you already have.",
         "action": "Choose file"
       }
+    },
+    "dataClear": {
+      "title": "Delete data",
+      "description": "Delete all library data stored in this browser.",
+      "descriptionAction": "Deletes every book and all other data stored in this browser. It cannot be recovered.",
+      "action": "Delete data",
+      "dialogTitle": "Delete all data?",
+      "dialogMessage": "All books and wishlist items, your own shelves, loans and custom covers in this browser will be deleted, and settings will return to their defaults. This cannot be undone.",
+      "dialogHint": "If you want to keep them, export a full copy (JSON) first in the Backup section. Your language, theme, text size and currency preferences are not deleted.",
+      "typeLabel": "Type {{ word }} to confirm",
+      "confirmWord": "DELETE",
+      "confirm": "Delete data",
+      "cancel": "Cancel",
+      "close": "Close",
+      "clearing": "Deleting data...",
+      "success": "Data deleted",
+      "error": "The data could not be deleted. Try again."
     }
   },
   "importDialog": {

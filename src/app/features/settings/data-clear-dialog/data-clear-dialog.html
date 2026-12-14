@@ -1,0 +1,44 @@
+<app-dialog
+  [title]="'settings.dataClear.dialogTitle' | transloco"
+  [closeLabel]="'settings.dataClear.close' | transloco"
+>
+  <form novalidate (submit)="confirm($event)">
+    <p class="data-clear-dialog__message">{{ 'settings.dataClear.dialogMessage' | transloco }}</p>
+
+    <p class="data-clear-dialog__hint" id="data-clear-word-hint">
+      {{ 'settings.dataClear.dialogHint' | transloco }}
+    </p>
+
+    <div class="field data-clear-dialog__field">
+      <label class="field__label" for="data-clear-word">
+        {{ 'settings.dataClear.typeLabel' | transloco: { word: expectedWord() } }}
+      </label>
+      <input
+        #wordInput
+        id="data-clear-word"
+        type="text"
+        autocomplete="off"
+        autocapitalize="off"
+        autocorrect="off"
+        spellcheck="false"
+        aria-describedby="data-clear-word-hint"
+        [value]="text()"
+        (input)="setText($event)"
+      />
+    </div>
+
+    <div class="data-clear-dialog__actions">
+      <button class="button button--secondary" type="button" (click)="close()">
+        {{ 'settings.dataClear.cancel' | transloco }}
+      </button>
+      <button
+        class="button button--primary"
+        type="button"
+        [disabled]="!canConfirm()"
+        (click)="confirm()"
+      >
+        {{ 'settings.dataClear.confirm' | transloco }}
+      </button>
+    </div>
+  </form>
+</app-dialog>

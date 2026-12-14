@@ -343,7 +343,9 @@ describe('Settings', () => {
       };
     }
 
-    function backupSection(fixture: ReturnType<typeof TestBed.createComponent<Settings>>): HTMLElement {
+    function backupSection(
+      fixture: ReturnType<typeof TestBed.createComponent<Settings>>,
+    ): HTMLElement {
       return fixture.nativeElement.querySelector(
         'section[aria-labelledby="settings-backup"]',
       ) as HTMLElement;
@@ -374,9 +376,7 @@ describe('Settings', () => {
       fixture.detectChanges();
       const exportAll = vi.spyOn(repository, 'exportAll');
 
-      (
-        backupSection(fixture).querySelector('.button--primary') as HTMLButtonElement
-      ).click();
+      (backupSection(fixture).querySelector('.button--primary') as HTMLButtonElement).click();
       await fixture.whenStable();
 
       expect(exportAll).toHaveBeenCalledTimes(1);
@@ -471,6 +471,185 @@ describe('Settings', () => {
       (backupSection(fixture).querySelectorAll('button')[2] as HTMLButtonElement).click();
 
       expect(open).toHaveBeenCalledWith();
+    });
+  });
+
+  describe('data clear', () => {
+    function clearSection(
+      fixture: ReturnType<typeof TestBed.createComponent<Settings>>,
+    ): HTMLElement {
+      return fixture.nativeElement.querySelector(
+        'section[aria-labelledby="settings-data-clear"]',
+      ) as HTMLElement;
+    }
+
+    function trigger(
+      fixture: ReturnType<typeof TestBed.createComponent<Settings>>,
+    ): HTMLButtonElement {
+      return clearSection(fixture).querySelector('.link-button--danger') as HTMLButtonElement;
+    }
+
+    function confirmClear(fixture: ReturnType<typeof TestBed.createComponent<Settings>>): void {
+      trigger(fixture).click();
+      fixture.detectChanges();
+
+      const input = fixture.nativeElement.querySelector('#data-clear-word') as HTMLInputElement;
+      input.value = 'delete';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+
+      (
+        fixture.nativeElement.querySelector(
+          'app-data-clear-dialog .data-clear-dialog__actions .button--primary',
+        ) as HTMLButtonElement
+      ).click();
+    }
+
+    it('shows the data clear section with the action enabled even when empty', () => {
+      const fixture = TestBed.createComponent(Settings);
+      fixture.detectChanges();
+
+      expect(clearSection(fixture)).not.toBeNull();
+      expect(trigger(fixture).disabled).toBe(false);
+      expect(repository.books()).toHaveLength(0);
+    });
+
+    it('disables the action while the repository is not ready', () => {
+      repository.ready.set(false);
+      const fixture = TestBed.createComponent(Settings);
+      fixture.detectChanges();
+
+      expect(trigger(fixture).disabled).toBe(true);
+    });
+
+    it('does not delete anything when the dialog is cancelled', async () => {
+      const fixture = TestBed.createComponent(Settings);
+      fixture.detectChanges();
+      const clearAll = vi.spyOn(repository, 'clearAll');
+
+      trigger(fixture).click();
+      fixture.detectChanges();
+      (
+        fixture.nativeElement.querySelector(
+          'app-data-clear-dialog .data-clear-dialog__actions .button--secondary',
+        ) as HTMLButtonElement
+      ).click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(clearAll).not.toHaveBeenCalled();
+    });
+
+    it('clears every book, loan and custom shelf after confirming with the word', async () => {
+      repository.books.set([
+        {
+          id: 'book-1',
+          title: 'Cien años de soledad',
+          authors: ['Gabriel García Márquez'],
+          cover: { kind: 'none' },
+          genres: [],
+          ownership: 'owned',
+          readingStatus: 'pending',
+          shelfIds: ['classics'],
+          tags: [],
+          source: 'manual',
+          addedAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+        },
+      ]);
+      repository.loans.set([
+        {
+          id: 'loan-1',
+          bookId: 'book-1',
+          direction: 'lent',
+          person: 'Ana',
+          since: '2026-01-02',
+        },
+      ]);
+      repository.shelves.set([favorites, customShelf]);
+      repository.settings.set({
+        readingGoal: { year: 2026, target: 24 },
+        metadataProviders: { openLibrary: false },
+      });
+      const fixture = TestBed.createComponent(Settings);
+      fixture.detectChanges();
+      const clearAll = vi.spyOn(repository, 'clearAll');
+
+      confirmClear(fixture);
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(clearAll).toHaveBeenCalledTimes(1);
+      expect(repository.books()).toHaveLength(0);
+      expect(repository.loans()).toHaveLength(0);
+      expect(repository.shelves()).toHaveLength(1);
+      expect(repository.shelves()[0].kind).toBe('favorites');
+      expect(repository.settings().readingGoal).toBeUndefined();
+      expect(repository.settings().metadataProviders['openLibrary']).toBe(true);
+      expect(clearSection(fixture).querySelector('[role="status"]')?.textContent).toContain(
+        'Data deleted',
+      );
+      // The notice receives focus so it is scrolled into view (end of a long page).
+      expect(document.activeElement).toBe(clearSection(fixture).querySelector('[role="status"]'));
+      expect(trigger(fixture).disabled).toBe(false);
+    });
+
+    it('shows the clearing state while the data is being deleted', async () => {
+      const fixture = TestBed.createComponent(Settings);
+      fixture.detectChanges();
+
+      let finish: (() => void) | undefined;
+      vi.spyOn(repository, 'clearAll').mockReturnValue(
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+      );
+
+      confirmClear(fixture);
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.clearingData()).toBe(true);
+      expect(trigger(fixture).disabled).toBe(true);
+      expect(clearSection(fixture).querySelector('[role="status"]')?.textContent).toContain(
+        'Deleting data...',
+      );
+
+      finish!();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.clearingData()).toBe(false);
+    });
+
+    it('shows an error and keeps the data when the repository fails', async () => {
+      repository.books.set([
+        {
+          id: 'book-1',
+          title: 'Cien años de soledad',
+          authors: ['Gabriel García Márquez'],
+          cover: { kind: 'none' },
+          genres: [],
+          ownership: 'owned',
+          readingStatus: 'pending',
+          shelfIds: [],
+          tags: [],
+          source: 'manual',
+          addedAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+        },
+      ]);
+      vi.spyOn(repository, 'clearAll').mockRejectedValue(new Error('failed'));
+      const fixture = TestBed.createComponent(Settings);
+      fixture.detectChanges();
+
+      confirmClear(fixture);
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(repository.books()).toHaveLength(1);
+      expect(fixture.componentInstance.clearStatus()).toBe('error');
+      expect(clearSection(fixture).querySelector('.settings__error')).not.toBeNull();
+      expect(clearSection(fixture).querySelector('[role="status"]')).toBeNull();
     });
   });
 });

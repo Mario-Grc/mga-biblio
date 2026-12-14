@@ -72,10 +72,7 @@ describe('LocalRepository.importAll', () => {
     await repository.createBook(book({ id: 'existing', title: 'Existing' }));
 
     const data = library({
-      books: [
-        book({ id: 'existing', title: 'Updated' }),
-        book({ id: 'new', title: 'New' }),
-      ],
+      books: [book({ id: 'existing', title: 'Updated' }), book({ id: 'new', title: 'New' })],
       shelves: [
         {
           id: 'classics',
@@ -149,7 +146,12 @@ describe('LocalRepository.importAll', () => {
     );
 
     expect(repository.books().map((entry) => entry.id)).toEqual(['fresh']);
-    expect(repository.shelves().map((shelf) => shelf.id).sort()).toEqual(['favorites', 'fresh-shelf']);
+    expect(
+      repository
+        .shelves()
+        .map((shelf) => shelf.id)
+        .sort(),
+    ).toEqual(['favorites', 'fresh-shelf']);
     expect(repository.loans()).toEqual([]);
   });
 
@@ -170,5 +172,60 @@ describe('LocalRepository.importAll', () => {
 
     expect(repository.books().map((entry) => entry.id)).toEqual(['existing']);
     expect(repository.books()[0].title).toBe('Existing');
+  });
+});
+
+describe('LocalRepository.clearAll', () => {
+  it('removes books, shelves, loans, covers and settings, keeping only Favorites', async () => {
+    const repository = new LocalRepository(databaseName());
+    await repository.init();
+
+    await repository.createBook(book({ id: 'book-1', shelfIds: ['classics'] }));
+    await repository.saveShelf({
+      id: 'classics',
+      kind: 'custom',
+      name: 'Clásicos',
+      color: 'brown',
+      order: 1,
+      createdAt: '2026-01-01T00:00:00.000Z',
+    });
+    await repository.saveLoan({
+      id: 'loan-1',
+      bookId: 'book-1',
+      direction: 'lent',
+      person: 'Ana',
+      since: '2026-01-02',
+    });
+    await repository.saveCover('book-1', new Blob(['cover'], { type: 'image/jpeg' }));
+    await repository.saveSettings({
+      readingGoal: { year: 2026, target: 24 },
+      metadataProviders: { openLibrary: false },
+    });
+
+    expect(await repository.getCover('book-1')).not.toBeNull();
+
+    await repository.clearAll();
+
+    expect(repository.books()).toEqual([]);
+    expect(repository.loans()).toEqual([]);
+    expect(repository.shelves()).toHaveLength(1);
+    expect(repository.shelves()[0].kind).toBe('favorites');
+    expect(repository.shelves()[0].id).toBe('favorites');
+    expect(await repository.getCover('book-1')).toBeNull();
+    expect(repository.settings()).toEqual(createDefaultUserSettings());
+  });
+
+  it('stays empty and usable when clearing an already empty library', async () => {
+    const repository = new LocalRepository(databaseName());
+    await repository.init();
+
+    await repository.clearAll();
+
+    expect(repository.books()).toEqual([]);
+    expect(repository.shelves()).toHaveLength(1);
+    expect(repository.shelves()[0].kind).toBe('favorites');
+
+    await repository.createBook(book({ id: 'after-clear' }));
+    expect(repository.books().map((entry) => entry.id)).toEqual(['after-clear']);
   });
 });

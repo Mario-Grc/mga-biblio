@@ -1,4 +1,12 @@
-import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  afterRenderEffect,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { FileService } from '../../core/files/file.service';
 import { FormatService } from '../../core/i18n/format.service';
@@ -21,10 +29,11 @@ import {
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import { ShelfDialog } from '../../shared/shelf-dialog/shelf-dialog';
+import { DataClearDialog } from './data-clear-dialog/data-clear-dialog';
 import { ImportDialog } from './import-dialog/import-dialog';
 
 @Component({
-  imports: [ConfirmDialog, ImportDialog, ShelfDialog, TranslocoPipe],
+  imports: [ConfirmDialog, DataClearDialog, ImportDialog, ShelfDialog, TranslocoPipe],
   selector: 'app-settings',
   styleUrl: './settings.scss',
   templateUrl: './settings.html',
@@ -55,12 +64,40 @@ export class Settings {
   readonly shelfDialog = viewChild.required(ShelfDialog);
   readonly deleteDialog = viewChild.required(ConfirmDialog);
   readonly importDialog = viewChild.required(ImportDialog);
+  readonly dataClearDialog = viewChild.required(DataClearDialog);
   readonly shelfToDelete = signal<Shelf | null>(null);
   readonly deleteError = signal(false);
   readonly deleting = signal(false);
 
   readonly backupExporting = signal<'json' | 'csv' | null>(null);
   readonly backupStatus = signal<'success' | 'error' | null>(null);
+
+  readonly clearingData = signal(false);
+  readonly clearStatus = signal<'success' | 'error' | null>(null);
+  private readonly clearNoticeElement = viewChild<ElementRef<HTMLElement>>('clearNotice');
+  private readonly focusClearNotice = signal(false);
+
+  constructor() {
+    // Bring the success notice into view: it sits at the end of a long page,
+    // below the fold. Same pattern as the loans notice.
+    afterRenderEffect({
+      write: () => {
+        if (!this.focusClearNotice()) {
+          return;
+        }
+
+        const notice = this.clearNoticeElement();
+
+        if (!notice) {
+          return;
+        }
+
+        this.focusClearNotice.set(false);
+        notice.nativeElement.scrollIntoView?.({ block: 'center' });
+        notice.nativeElement.focus();
+      },
+    });
+  }
 
   isEnabled(providerId: string): boolean {
     return isMetadataProviderEnabled(this.repository.settings(), providerId);
@@ -142,6 +179,31 @@ export class Settings {
     this.importDialog().open();
   }
 
+  openClearData(): void {
+    this.clearStatus.set(null);
+    this.focusClearNotice.set(false);
+    this.dataClearDialog().open();
+  }
+
+  async confirmClearData(): Promise<void> {
+    if (this.clearingData()) {
+      return;
+    }
+
+    this.clearingData.set(true);
+    this.clearStatus.set(null);
+
+    try {
+      await this.repository.clearAll();
+      this.clearStatus.set('success');
+      this.focusClearNotice.set(true);
+    } catch {
+      this.clearStatus.set('error');
+    } finally {
+      this.clearingData.set(false);
+    }
+  }
+
   exportJson(): Promise<void> {
     return this.exportBackup('json');
   }
@@ -166,8 +228,7 @@ export class Settings {
 
       this.files.save({
         name: `mga-biblio-${localToday()}.${kind}`,
-        type:
-          kind === 'json' ? 'application/json;charset=utf-8' : 'text/csv;charset=utf-8',
+        type: kind === 'json' ? 'application/json;charset=utf-8' : 'text/csv;charset=utf-8',
         content,
       });
       this.backupStatus.set('success');

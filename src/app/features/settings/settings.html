@@ -335,10 +335,60 @@
       </div>
     </div>
   </section>
+
+  <section class="settings__section" aria-labelledby="settings-data-clear">
+    <h2 class="settings__section-title" id="settings-data-clear">
+      {{ 'settings.dataClear.title' | transloco }}
+    </h2>
+    <p class="settings__section-description">{{ 'settings.dataClear.description' | transloco }}</p>
+
+    <div class="panel">
+      <div class="setting setting--stacked">
+        <div class="setting__text">
+          <h3 class="setting__title">{{ 'settings.dataClear.action' | transloco }}</h3>
+          <p class="setting__description">
+            {{ 'settings.dataClear.descriptionAction' | transloco }}
+          </p>
+        </div>
+
+        <p class="settings__notice settings__notice--action">
+          <button
+            class="link-button link-button--danger"
+            type="button"
+            [disabled]="!ready() || clearingData()"
+            (click)="openClearData()"
+          >
+            {{ 'settings.dataClear.action' | transloco }}
+          </button>
+        </p>
+      </div>
+    </div>
+
+    @if (clearingData()) {
+      <p class="notice settings__notice settings__clear-notice" role="status">
+        {{ 'settings.dataClear.clearing' | transloco }}
+      </p>
+    } @else if (clearStatus() === 'success') {
+      <p
+        #clearNotice
+        class="notice settings__notice settings__clear-notice"
+        role="status"
+        tabindex="-1"
+      >
+        {{ 'settings.dataClear.success' | transloco }}
+      </p>
+    } @else if (clearStatus() === 'error') {
+      <p class="settings__error" role="alert">{{ 'settings.dataClear.error' | transloco }}</p>
+    }
+  </section>
 </main>
 
 <app-shelf-dialog />
 <app-import-dialog />
+<app-data-clear-dialog
+  [expectedWord]="'settings.dataClear.confirmWord' | transloco"
+  (confirmed)="confirmClearData()"
+/>
 
 <app-confirm-dialog
   [title]="'shelf.deleteTitle' | transloco"

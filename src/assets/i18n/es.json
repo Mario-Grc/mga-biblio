@@ -411,6 +411,23 @@
         "description": "Elige una copia en JSON o un CSV de libros. Antes de guardar nada verás qué libros hay y qué ocurrirá con los que ya tienes.",
         "action": "Elegir archivo"
       }
+    },
+    "dataClear": {
+      "title": "Borrar datos",
+      "description": "Borrar todos los datos de biblioteca guardados en este navegador.",
+      "descriptionAction": "Elimina todos los libros y demás datos guardados en este navegador. No se pueden recuperar.",
+      "action": "Borrar datos",
+      "dialogTitle": "¿Borrar todos los datos?",
+      "dialogMessage": "Se borrarán todos los libros y la lista de deseos, las estanterías propias, los préstamos y las portadas propias de este navegador, y los ajustes volverán a los valores por defecto. Esta acción no se puede deshacer.",
+      "dialogHint": "Si quieres conservarlos, exporta antes una copia completa (JSON) en la sección Copia de seguridad. Tus preferencias de idioma, tema, tamaño de texto y moneda no se borran.",
+      "typeLabel": "Escribe {{ word }} para confirmar",
+      "confirmWord": "BORRAR",
+      "confirm": "Borrar datos",
+      "cancel": "Cancelar",
+      "close": "Cerrar",
+      "clearing": "Borrando datos...",
+      "success": "Datos borrados",
+      "error": "No se pudieron borrar los datos. Inténtalo de nuevo."
     }
   },
   "importDialog": {

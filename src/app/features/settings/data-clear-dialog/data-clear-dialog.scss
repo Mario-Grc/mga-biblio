@@ -1,0 +1,23 @@
+.data-clear-dialog__message {
+  line-height: var(--leading-relaxed);
+  overflow-wrap: anywhere;
+}
+
+.data-clear-dialog__hint {
+  margin-top: var(--space-xs);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.data-clear-dialog__field {
+  margin-top: var(--space-md);
+}
+
+.data-clear-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  justify-content: flex-end;
+  margin-top: var(--space-xl);
+}

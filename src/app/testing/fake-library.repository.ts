@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { detachShelfFromBooks } from '../core/library/shelf-actions';
 import {
   createDefaultUserSettings,
+  createFavoritesShelf,
   type Book,
   type LibraryExport,
   type Loan,
@@ -100,7 +101,7 @@ export class FakeLibraryRepository extends LibraryRepository {
 
   async clearAll(): Promise<void> {
     this.books.set([]);
-    this.shelves.set([]);
+    this.shelves.set([createFavoritesShelf(new Date().toISOString())]);
     this.loans.set([]);
     this.settings.set(createDefaultUserSettings());
   }

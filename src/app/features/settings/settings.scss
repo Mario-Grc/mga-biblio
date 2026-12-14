@@ -182,6 +182,14 @@
   margin-top: 0;
 }
 
+// The confirmation that every datum was deleted must not be easy to miss:
+// sunken box (from `.notice`), base size and semibold.
+.settings__clear-notice {
+  margin-bottom: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+}
+
 .backup-actions {
   display: flex;
   flex-wrap: wrap;
