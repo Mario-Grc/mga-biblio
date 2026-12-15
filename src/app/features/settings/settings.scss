@@ -4,6 +4,119 @@
   display: block;
 }
 
+// Shared declaration sets, grouped so each value is written once. Rules that
+// need a different value override it below. The deleted-data confirmation
+// (.settings__clear-notice) gets its emphasis from the semibold/base groups.
+.settings__section-title,
+.settings__section-description,
+.setting__description,
+.source__description {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.preview__label,
+.source__note,
+.backup-action__hint,
+.settings__privacy {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+}
+
+.setting__title,
+.preview__title,
+.settings__clear-notice {
+  font-weight: var(--weight-semibold);
+}
+
+.setting__title,
+.settings__clear-notice {
+  font-size: var(--text-base);
+}
+
+.settings__section-title,
+.source__name,
+.shelf-row__name {
+  font-weight: var(--weight-medium);
+}
+
+.panel,
+.preview__sample,
+.preview__text,
+.settings__notice {
+  margin-top: var(--space-sm);
+}
+
+.settings__section-description,
+.setting__description {
+  margin-top: var(--space-2xs);
+}
+
+.setting,
+.source__row,
+.source__text,
+.backup-actions,
+.backup-action,
+.shelf-row,
+.shelf-row__text,
+.shelf-row__actions {
+  display: flex;
+}
+
+.setting,
+.source__text,
+.backup-action,
+.shelf-row__text {
+  flex-direction: column;
+}
+
+.source__text,
+.shelf-row__text {
+  gap: var(--space-3xs);
+  min-width: 0;
+}
+
+.setting,
+.preview,
+.source__row {
+  padding: var(--space-lg);
+}
+
+.setting + .setting,
+.setting + .preview,
+.source + .source,
+.shelf-row + .shelf-row {
+  border-top: var(--border-width) solid var(--line);
+}
+
+.settings__notice,
+.settings__clear-notice {
+  margin-bottom: 0;
+}
+
+.backup-actions,
+.shelf-row,
+.shelf-row__actions {
+  flex-wrap: wrap;
+}
+
+.source__row,
+.shelf-row {
+  align-items: center;
+}
+
+.shelf-row,
+.shelf-row__actions {
+  gap: var(--space-sm);
+}
+
+.panel,
+.preview__sample {
+  border: var(--border-width) solid var(--line);
+}
+
 .settings {
   max-width: 75rem;
   padding: var(--page-gutter);
@@ -18,56 +131,26 @@
   margin-top: var(--space-2xl);
 }
 
-.settings__section-title {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  line-height: var(--leading-snug);
-}
-
 .settings__section-description {
   max-width: 48rem;
-  margin-top: var(--space-2xs);
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  line-height: var(--leading-snug);
 }
 
 .panel {
-  margin-top: var(--space-sm);
   overflow: hidden;
   background: var(--surface);
-  border: var(--border-width) solid var(--line);
   border-radius: var(--radius-panel);
 }
 
 .setting {
-  display: flex;
-  flex-direction: column;
   gap: var(--space-md);
-  padding: var(--space-lg);
-}
-
-.setting + .setting,
-.setting + .preview {
-  border-top: var(--border-width) solid var(--line);
 }
 
 .setting__text {
   min-width: 0;
 }
 
-.setting__title {
-  font-size: var(--text-base);
-  font-weight: var(--weight-semibold);
-}
-
 .setting__description {
   max-width: 46ch;
-  margin-top: var(--space-2xs);
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  line-height: var(--leading-snug);
 }
 
 .setting > .setting__description:first-child {
@@ -78,54 +161,31 @@
   width: 100%;
 }
 
-.preview {
-  padding: var(--space-lg);
-}
-
-.preview__label {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  line-height: var(--leading-snug);
-}
-
 .preview__sample {
   max-width: 48rem;
   padding: var(--space-md);
-  margin-top: var(--space-sm);
   background: var(--background);
-  border: var(--border-width) solid var(--line);
   border-radius: var(--radius-control);
 }
 
 .preview__title {
   font-family: var(--font-serif);
   font-size: var(--text-xl);
-  font-weight: var(--weight-semibold);
-  line-height: var(--leading-snug);
 }
 
 .preview__meta {
   margin-top: var(--space-3xs);
   color: var(--text-muted);
-  font-size: var(--text-sm);
 }
 
 .preview__text {
   max-width: 58ch;
-  margin-top: var(--space-sm);
   line-height: var(--leading-relaxed);
 }
 
-.source + .source {
-  border-top: var(--border-width) solid var(--line);
-}
-
 .source__row {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
   gap: var(--space-lg);
-  padding: var(--space-lg);
   cursor: pointer;
   transition: background-color var(--duration-fast) var(--ease-out);
 }
@@ -136,28 +196,8 @@
   }
 }
 
-.source__text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3xs);
-  min-width: 0;
-}
-
-.source__name {
-  font-weight: var(--weight-medium);
-}
-
 .source__description {
   max-width: 58ch;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  line-height: var(--leading-snug);
-}
-
-.source__note {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  line-height: var(--leading-snug);
 }
 
 @media (hover: hover) {
@@ -172,8 +212,6 @@
 
 .settings__notice {
   max-width: 56rem;
-  margin-top: var(--space-sm);
-  margin-bottom: 0;
   font-size: var(--text-sm);
   line-height: var(--leading-snug);
 }
@@ -182,23 +220,18 @@
   margin-top: 0;
 }
 
-// The confirmation that every datum was deleted must not be easy to miss:
-// sunken box (from `.notice`), base size and semibold.
-.settings__clear-notice {
-  margin-bottom: 0;
-  font-size: var(--text-base);
+.settings__error {
+  margin-top: var(--space-sm);
+  font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
 }
 
 .backup-actions {
-  display: flex;
-  flex-wrap: wrap;
   gap: var(--space-md) var(--space-xl);
 }
 
 .backup-action {
-  display: flex;
-  flex-direction: column;
   gap: var(--space-2xs);
   align-items: flex-start;
   min-width: 12rem;
@@ -206,23 +239,11 @@
 
 .backup-action__hint {
   max-width: 34ch;
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  line-height: var(--leading-snug);
-}
-
-.settings__error {
-  margin-top: var(--space-sm);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
 }
 
 .settings__privacy {
   max-width: 52ch;
   margin-top: var(--space-md);
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  line-height: var(--leading-snug);
 }
 
 .shelves {
@@ -230,15 +251,7 @@
 }
 
 .shelf-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-  align-items: center;
   padding: var(--space-md) var(--space-lg);
-}
-
-.shelf-row + .shelf-row {
-  border-top: var(--border-width) solid var(--line);
 }
 
 .shelf-row__color {
@@ -249,16 +262,11 @@
 }
 
 .shelf-row__text {
-  display: flex;
   flex: 1 1 auto;
-  flex-direction: column;
-  gap: var(--space-3xs);
-  min-width: 0;
 }
 
 .shelf-row__name {
   overflow: hidden;
-  font-weight: var(--weight-medium);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -269,15 +277,18 @@
 }
 
 .shelf-row__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
   margin-left: auto;
 }
 
 @include from($breakpoint-md) {
   .settings {
     padding: var(--space-xl);
+  }
+}
+
+@include from($breakpoint-xl) {
+  .settings {
+    padding: var(--space-2xl);
   }
 }
 

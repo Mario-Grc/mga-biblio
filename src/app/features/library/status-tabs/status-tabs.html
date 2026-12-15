@@ -1,0 +1,14 @@
+<div class="status-tabs" role="group" [attr.aria-label]="'library.statusFilter' | transloco">
+  @for (tab of tabs(); track tab.value) {
+    <button
+      class="status-tabs__tab"
+      type="button"
+      [class.status-tabs__tab--active]="value() === tab.value"
+      [attr.aria-pressed]="value() === tab.value"
+      (click)="select(tab)"
+    >
+      {{ tab.labelKey | transloco }}
+      <span class="status-tabs__count">{{ counts()[tab.value] }}</span>
+    </button>
+  }
+</div>

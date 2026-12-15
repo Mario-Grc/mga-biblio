@@ -1,7 +1,6 @@
 import {
   Component,
   computed,
-  ElementRef,
   inject,
   viewChild,
   ViewContainerRef,
@@ -13,14 +12,14 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { filter, map } from 'rxjs';
 import { APP_NAME } from '../../core/app.config';
 import { AppearanceService } from '../../core/preferences/appearance.service';
-import { DetailsDismiss } from '../../shared/details-dismiss/details-dismiss';
 import { Icon } from '../../shared/icon/icon';
 import type { ShelfDialog } from '../../shared/shelf-dialog/shelf-dialog';
 import { ShellStateService } from '../shell-state.service';
 import { currentShelfFor } from './current-shelf';
+import { MobileMenu } from './mobile-menu/mobile-menu';
 
 @Component({
-  imports: [DetailsDismiss, Icon, RouterLink, RouterLinkActive, RouterOutlet, TranslocoPipe],
+  imports: [Icon, MobileMenu, RouterLink, RouterLinkActive, RouterOutlet, TranslocoPipe],
   selector: 'app-mobile-shell',
   styleUrl: './mobile-shell.scss',
   templateUrl: './mobile-shell.html',
@@ -46,7 +45,6 @@ export class MobileShell {
   );
   readonly currentShelf = computed(() => currentShelfFor(this.url(), this.state.shelves()));
 
-  private readonly menu = viewChild<ElementRef<HTMLDetailsElement>>('mobileMenu');
   private readonly activeOptions = {
     paths: 'subset' as const,
     queryParams: 'ignored' as const,
@@ -62,15 +60,7 @@ export class MobileShell {
     );
   }
 
-  closeMenu(): void {
-    const menu = this.menu()?.nativeElement;
-    if (menu) {
-      menu.open = false;
-    }
-  }
-
   openShelfDialog(): void {
-    this.closeMenu();
     void this.showShelfDialog();
   }
 
