@@ -1,0 +1,168 @@
+@use '../../../../styles/mixins' as *;
+
+:host {
+  display: block;
+}
+
+// Shared declaration sets, grouped so each value is written once. The control
+// surface itself comes from the shared .control class in _forms.scss.
+.library__toolbar,
+.toolbar-menu__summary,
+.toolbar-menu__head,
+.filters__option,
+.view__toggle {
+  display: flex;
+  align-items: center;
+}
+
+.library__sort-label,
+.filters__group legend,
+.view__label,
+.view__hint {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.library__sort,
+.filters__group,
+.view__group,
+.view__hint,
+.filters__clear {
+  margin-top: var(--space-md);
+}
+
+.library__toolbar {
+  flex-wrap: nowrap;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.library__search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.library__search input {
+  width: 100%;
+}
+
+.library__sort {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.library__sort select {
+  width: 100%;
+}
+
+.toolbar-menu {
+  flex: 0 0 auto;
+  position: relative;
+}
+
+.toolbar-menu__summary {
+  gap: var(--space-2xs);
+  list-style: none;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .toolbar-menu__summary:hover {
+    background: var(--surface-hover);
+    border-color: var(--text-muted);
+  }
+}
+
+.toolbar-menu__summary::-webkit-details-marker {
+  display: none;
+}
+
+.toolbar-menu__panel {
+  position: absolute;
+  top: calc(100% + var(--space-xs));
+  right: 0;
+  left: auto;
+  z-index: 1;
+  width: min(20rem, calc(100vw - var(--space-2xl)));
+  max-height: 70dvh;
+  padding: var(--space-md);
+  overflow-y: auto;
+  background: var(--surface);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-elevated);
+}
+
+.toolbar-menu__head {
+  justify-content: space-between;
+}
+
+.toolbar-menu__close {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+}
+
+.filters__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3xs);
+}
+
+.filters__group legend {
+  margin-bottom: var(--space-2xs);
+}
+
+.filters__option {
+  gap: var(--space-xs);
+  cursor: pointer;
+}
+
+.filters__clear {
+  color: var(--text);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+}
+
+.filters__clear:disabled {
+  color: var(--text-muted);
+}
+
+.view__label {
+  margin-bottom: var(--space-2xs);
+}
+
+.view__hint {
+  line-height: var(--leading-normal);
+}
+
+.view__toggle {
+  gap: var(--space-md);
+  justify-content: space-between;
+  margin-top: var(--space-lg);
+  cursor: pointer;
+}
+
+.view__toggle-title {
+  font-size: var(--text-sm);
+}
+
+@media (hover: hover) {
+  .view__toggle:hover .switch__track {
+    border-color: var(--text-muted);
+  }
+}
+
+@include until($breakpoint-md) {
+  .toolbar-menu__panel {
+    position: fixed;
+    top: auto;
+    right: var(--space-sm);
+    bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    left: var(--space-sm);
+    z-index: 3;
+    width: auto;
+    max-height: 75dvh;
+  }
+}

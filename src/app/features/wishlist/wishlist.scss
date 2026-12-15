@@ -136,10 +136,6 @@
 }
 
 @container wishlist (min-width: 48rem) {
-  .wishlist {
-    padding: var(--space-xl);
-  }
-
   .wishlist__list {
     gap: var(--space-lg);
   }
@@ -165,14 +161,20 @@
   }
 }
 
-@container wishlist (min-width: 75rem) {
-  .wishlist {
-    padding: var(--space-2xl);
-  }
-}
-
 @container wishlist (max-width: 29.9375rem) {
   .wishlist__item {
     grid-template-columns: 4.5rem minmax(0, 1fr);
+  }
+}
+
+@include from($breakpoint-md) {
+  .wishlist {
+    padding: var(--space-xl);
+  }
+}
+
+@include from($breakpoint-xl) {
+  .wishlist {
+    padding: var(--space-2xl);
   }
 }
