@@ -71,6 +71,14 @@
 .field select,
 .field textarea {
   width: 100%;
+}
+
+// Control surface shared by fields and standalone controls (search input,
+// sort select, menu summaries) that are not inside a .field.
+.field input,
+.field select,
+.field textarea,
+.control {
   min-height: 2.5rem;
   padding: var(--space-2xs) var(--space-sm);
   color: var(--text);

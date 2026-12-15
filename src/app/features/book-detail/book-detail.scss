@@ -237,6 +237,12 @@
   }
 }
 
+@include from($breakpoint-xl) {
+  .book-detail {
+    padding: var(--space-2xl);
+  }
+}
+
 @include from($breakpoint-lg) {
   .book-detail__layout {
     display: grid;

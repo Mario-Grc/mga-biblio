@@ -30,19 +30,15 @@ import { hasPageCount, mosaicSpan } from '../../core/library/mosaic-size';
 import { FormatNumberPipe } from '../../core/i18n/pipes/format-number.pipe';
 import { isGenreKey, type GenreKey } from '../../core/metadata/genres';
 import type { Book, BookFormat } from '../../core/models';
-import {
-  GRID_SIZES,
-  type GridSize,
-  type LibraryViewMode,
-} from '../../core/preferences/library-view';
 import { LibraryViewService } from '../../core/preferences/library-view.service';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { Cover } from '../../shared/cover/cover';
-import { DetailsDismiss } from '../../shared/details-dismiss/details-dismiss';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { Icon } from '../../shared/icon/icon';
 import { ProgressBar } from '../../shared/progress-bar/progress-bar';
 import { Stars } from '../../shared/stars/stars';
+import { LibraryToolbar } from './library-toolbar/library-toolbar';
+import { StatusTabs } from './status-tabs/status-tabs';
 
 type QueryChanges = {
   q?: string | null;
@@ -54,22 +50,17 @@ type QueryChanges = {
   review?: string | null;
 };
 
-const GRID_SIZE_LABEL_KEYS: Record<GridSize, string> = {
-  small: 'library.coverSizeSmall',
-  medium: 'library.coverSizeMedium',
-  large: 'library.coverSizeLarge',
-};
-
 @Component({
   imports: [
     Cover,
-    DetailsDismiss,
     EmptyState,
     FormatNumberPipe,
     Icon,
+    LibraryToolbar,
     ProgressBar,
     RouterLink,
     Stars,
+    StatusTabs,
     TranslocoPipe,
   ],
   selector: 'app-library',
@@ -209,21 +200,6 @@ export class Library {
     { value: 'pending', labelKey: 'status.pending' },
     { value: 'abandoned', labelKey: 'status.abandoned' },
   ] as const;
-  readonly sortOptions = [
-    { value: 'recent', labelKey: 'library.sortRecent' },
-    { value: 'title', labelKey: 'library.sortTitle' },
-    { value: 'author', labelKey: 'library.sortAuthor' },
-    { value: 'rating', labelKey: 'library.sortRating' },
-    { value: 'publishedYear', labelKey: 'library.sortPublishedYear' },
-  ] as const;
-  readonly gridSizeOptions = GRID_SIZES.map((value) => ({
-    value,
-    labelKey: GRID_SIZE_LABEL_KEYS[value],
-  }));
-  readonly viewModeOptions = [
-    { value: 'grid', labelKey: 'library.viewGrid' },
-    { value: 'mosaic', labelKey: 'library.viewMosaic' },
-  ] as const;
   readonly shelfTitleKey = computed(() => {
     const id = this.id();
     const shelf = this.shelf();
@@ -285,43 +261,19 @@ export class Library {
     return parts.join(', ');
   }
 
-  setQuery(event: Event): void {
-    this.query.set((event.target as HTMLInputElement).value);
-  }
-
   selectStatus(status: StatusFilter): void {
     this.updateQuery({ status: status === 'all' ? null : status });
   }
 
-  setSort(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    if (isBookSort(value)) {
-      this.updateQuery({ sort: value === 'recent' ? null : value });
-    }
-  }
-
-  setGridSize(size: GridSize): void {
-    this.view.setGridSize(size);
-  }
-
-  setCoverOnly(event: Event): void {
-    this.view.setCoverOnly((event.target as HTMLInputElement).checked);
-  }
-
-  setViewMode(mode: LibraryViewMode): void {
-    this.view.setMode(mode);
-  }
-
-  setHideUnknownPages(event: Event): void {
-    this.view.setHideUnknownPages((event.target as HTMLInputElement).checked);
+  setSort(value: BookSort): void {
+    this.updateQuery({ sort: value === 'recent' ? null : value });
   }
 
   showAllMosaicBooks(): void {
     this.view.setHideUnknownPages(false);
   }
 
-  toggleGenre(value: GenreKey, event: Event): void {
-    const checked = (event.target as HTMLInputElement).checked;
+  toggleGenre(value: GenreKey, checked: boolean): void {
     const next = checked
       ? [...this.genres(), value]
       : this.genres().filter((genre) => genre !== value);
@@ -329,8 +281,7 @@ export class Library {
     this.updateQuery({ genre: next.length > 0 ? next : null });
   }
 
-  toggleFormat(value: BookFormat, event: Event): void {
-    const checked = (event.target as HTMLInputElement).checked;
+  toggleFormat(value: BookFormat, checked: boolean): void {
     const next = checked
       ? [...this.formats(), value]
       : this.formats().filter((format) => format !== value);
@@ -338,8 +289,7 @@ export class Library {
     this.updateQuery({ format: next.length > 0 ? next : null });
   }
 
-  toggleLanguage(value: string, event: Event): void {
-    const checked = (event.target as HTMLInputElement).checked;
+  toggleLanguage(value: string, checked: boolean): void {
     const next = checked
       ? [...this.languages(), value]
       : this.languages().filter((language) => language !== value);
@@ -381,10 +331,6 @@ export class Library {
 
   retryInitialization(): void {
     void this.repository.init().catch(() => undefined);
-  }
-
-  closePanel(details: HTMLDetailsElement): void {
-    details.open = false;
   }
 
   private genreLabel(genre: GenreKey): string {
