@@ -29,6 +29,31 @@ export class CoverService {
     return request;
   }
 
+  /**
+   * Loads a whole batch of custom covers in a single repository round trip
+   * and warms the cache, so list views do not resolve them one by one.
+   */
+  async preload(bookIds: readonly string[]): Promise<void> {
+    const missing = [...new Set(bookIds)].filter(
+      (bookId) => bookId && !this.cache.has(bookId) && !this.pending.has(bookId),
+    );
+
+    if (missing.length === 0) {
+      return;
+    }
+
+    const loadAll = this.loadMany(missing).catch(() => undefined);
+
+    for (const bookId of missing) {
+      const request = loadAll
+        .then(() => this.cache.get(bookId) ?? null)
+        .finally(() => this.pending.delete(bookId));
+      this.pending.set(bookId, request);
+    }
+
+    await loadAll;
+  }
+
   invalidate(bookId: string): void {
     const url = this.cache.get(bookId);
 
@@ -42,9 +67,21 @@ export class CoverService {
 
   private async load(bookId: string): Promise<string | null> {
     const cover = await this.repository.getCover(bookId);
-    const url = typeof cover === 'string' ? cover : cover ? URL.createObjectURL(cover) : null;
+    const url = this.toObjectUrl(cover);
 
     this.cache.set(bookId, url);
     return url;
+  }
+
+  private async loadMany(bookIds: readonly string[]): Promise<void> {
+    const covers = await this.repository.getCovers(bookIds);
+
+    for (const bookId of bookIds) {
+      this.cache.set(bookId, this.toObjectUrl(covers.get(bookId) ?? null));
+    }
+  }
+
+  private toObjectUrl(cover: Blob | string | null): string | null {
+    return typeof cover === 'string' ? cover : cover ? URL.createObjectURL(cover) : null;
   }
 }

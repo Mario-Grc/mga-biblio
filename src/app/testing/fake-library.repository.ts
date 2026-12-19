@@ -81,6 +81,10 @@ export class FakeLibraryRepository extends LibraryRepository {
     return null;
   }
 
+  async getCovers(bookIds: readonly string[]): Promise<Map<string, Blob | string | null>> {
+    return new Map(bookIds.map((bookId) => [bookId, null]));
+  }
+
   async saveCover(_bookId: string, _image: Blob): Promise<void> {}
 
   async deleteCover(_bookId: string): Promise<void> {}
