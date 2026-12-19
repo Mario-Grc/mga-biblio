@@ -307,6 +307,31 @@ describe('Library', () => {
     expect(genreInputs.length).toBe(3);
   });
 
+  it('renders the library in batches and loads more on demand', async () => {
+    const sample = createSampleLibrary(new Date('2026-01-01T00:00:00.000Z'));
+    repository.books.set(
+      Array.from({ length: 60 }, (_, index) => ({
+        ...sample.books[0],
+        id: `book-${index}`,
+        cover: { kind: 'none' as const },
+      })),
+    );
+
+    const harness = await RouterTestingHarness.create();
+    const component = (await harness.navigateByUrl('/library')) as Library;
+    harness.detectChanges();
+
+    const element = harness.routeNativeElement!;
+    expect(element.querySelectorAll('.book').length).toBe(48);
+    expect(element.querySelector('.library__load-more')).not.toBeNull();
+
+    component.loadMore();
+    harness.detectChanges();
+
+    expect(element.querySelectorAll('.book').length).toBe(60);
+    expect(element.querySelector('.library__load-more')).toBeNull();
+  });
+
   it('shows the empty state when there are no books', async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/library');

@@ -169,7 +169,7 @@
             role="list"
             [attr.data-grid-size]="view.gridSize()"
           >
-            @for (book of filteredBooks(); track book.id) {
+            @for (book of renderedBooks(); track book.id) {
               <li class="book">
                 <a
                   class="book__link"
@@ -208,6 +208,10 @@
               </li>
             }
           </ul>
+        }
+
+        @if (hasMore()) {
+          <div #loadMoreSentinel class="library__load-more" aria-hidden="true"></div>
         }
       </div>
     }

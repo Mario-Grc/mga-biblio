@@ -83,6 +83,18 @@
   min-width: 0;
 }
 
+// Off-screen books are skipped until they approach the viewport; the
+// intrinsic size keeps the scrollbar stable (the mosaic sizes its rows
+// from the grid instead, so it is excluded).
+.library__grid:not(.library__grid--mosaic) .book {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 280px;
+}
+
+.library__load-more {
+  height: 1px;
+}
+
 .book__link {
   display: block;
   padding: var(--space-2xs);
