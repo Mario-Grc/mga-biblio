@@ -1,0 +1,14 @@
+@use '../../../styles/mixins' as *;
+
+.update-banner {
+  position: fixed;
+  inset-inline-end: var(--page-gutter);
+  bottom: calc(4.5rem + env(safe-area-inset-bottom) + var(--space-sm));
+  z-index: 10;
+  max-width: min(26rem, calc(100vw - 2 * var(--page-gutter)));
+  box-shadow: var(--shadow-elevated);
+
+  @include from($breakpoint-md) {
+    bottom: var(--space-lg);
+  }
+}

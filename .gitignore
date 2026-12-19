@@ -1,7 +1,8 @@
 # See https://docs.github.com/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
 
-# Documentación local (no se versiona)
+# Documentación local
 /docs
+agents.md
 
 # Compiled output
 /dist

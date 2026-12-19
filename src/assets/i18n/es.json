@@ -23,6 +23,10 @@
     "dark": "Oscuro",
     "system": "Automático"
   },
+  "pwa": {
+    "updateAvailable": "Nueva versión disponible",
+    "update": "Actualizar"
+  },
   "nav": {
     "main": "Navegación principal",
     "library": "Biblioteca",

@@ -5,9 +5,10 @@ import { DesktopShell } from './layout/desktop-shell/desktop-shell';
 import { LayoutService } from './layout/layout.service';
 import { MobileShell } from './layout/mobile-shell/mobile-shell';
 import { IconSprite } from './shared/icon/icon-sprite';
+import { UpdateBanner } from './shared/update-banner/update-banner';
 
 @Component({
-  imports: [DesktopShell, IconSprite, MobileShell, RouterOutlet],
+  imports: [DesktopShell, IconSprite, MobileShell, RouterOutlet, UpdateBanner],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
