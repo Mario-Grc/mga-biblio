@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { CoverService } from '../../core/covers/cover.service';
 import { bookDetailsPatch, bookToDraft } from '../../core/library/book-edit';
 import { emptyBookDraft, type BookDraft } from '../../core/library/book-draft';
 import type { GenreKey } from '../../core/metadata/genres';
@@ -29,6 +30,7 @@ export class BookEdit {
   readonly id = input.required<string>();
 
   private readonly repository = inject(LibraryRepository);
+  private readonly covers = inject(CoverService);
   private readonly router = inject(Router);
   private readonly dialog = viewChild.required(Dialog);
   private readonly confirmDialog = viewChild.required(ConfirmDialog);
@@ -105,6 +107,7 @@ export class BookEdit {
 
     try {
       await this.repository.deleteBook(book.id);
+      this.covers.invalidate(book.id);
       this.closeAfterDelete = true;
       this.close();
     } catch {

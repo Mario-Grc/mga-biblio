@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { CoverService } from '../../core/covers/cover.service';
 import { FileService } from '../../core/files/file.service';
 import { FormatService } from '../../core/i18n/format.service';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -15,7 +16,11 @@ import type { Language } from '../../core/i18n/language';
 import { booksToCsv } from '../../core/import-export/csv-books';
 import { localToday } from '../../core/library/book-actions';
 import { sortShelves } from '../../core/library/shelf-actions';
-import { isMetadataProviderEnabled, type Shelf } from '../../core/models';
+import {
+  isMetadataProviderDisabled,
+  isMetadataProviderEnabled,
+  type Shelf,
+} from '../../core/models';
 import { MetadataService } from '../../core/metadata/metadata.service';
 import { AppearanceService } from '../../core/preferences/appearance.service';
 import { CURRENCIES, type Currency } from '../../core/preferences/currency';
@@ -40,6 +45,7 @@ import { ImportDialog } from './import-dialog/import-dialog';
 })
 export class Settings {
   private readonly repository = inject(LibraryRepository);
+  private readonly covers = inject(CoverService);
   private readonly metadata = inject(MetadataService);
   private readonly files = inject(FileService);
 
@@ -103,6 +109,10 @@ export class Settings {
     return isMetadataProviderEnabled(this.repository.settings(), providerId);
   }
 
+  isProviderDisabled(providerId: string): boolean {
+    return isMetadataProviderDisabled(providerId);
+  }
+
   setTheme(theme: ThemePreference): void {
     this.appearance.setTheme(theme);
   }
@@ -120,6 +130,10 @@ export class Settings {
   }
 
   async toggle(providerId: string, event: Event): Promise<void> {
+    if (isMetadataProviderDisabled(providerId)) {
+      return;
+    }
+
     const enabled = (event.target as HTMLInputElement).checked;
     const current = this.repository.settings();
 
@@ -195,6 +209,7 @@ export class Settings {
 
     try {
       await this.repository.clearAll();
+      this.covers.invalidateAll();
       this.clearStatus.set('success');
       this.focusClearNotice.set(true);
     } catch {

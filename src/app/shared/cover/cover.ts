@@ -24,6 +24,7 @@ const RETRY_DELAY_MS = 1000;
           [loading]="priority() ? 'eager' : 'lazy'"
           [attr.fetchpriority]="priority() ? 'high' : null"
           decoding="async"
+          (load)="onLoad()"
           (error)="onError()"
         />
       } @else {
@@ -53,6 +54,7 @@ export class Cover {
   private readonly covers = inject(CoverService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly customUrl = signal<string | null>(null);
+  private readonly remoteCachedUrl = signal<string | null>(null);
   private readonly attempts = signal(0);
   private request = 0;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -63,6 +65,12 @@ export class Cover {
     if (cover.kind === 'remote') {
       if (this.failed()) {
         return null;
+      }
+
+      const cached = this.size() === 'thumb' ? this.remoteCachedUrl() : null;
+
+      if (cached) {
+        return cached;
       }
 
       const sized = sizedOpenLibraryCoverUrl(cover.url, this.size() === 'detail' ? 'L' : 'M');
@@ -95,9 +103,24 @@ export class Cover {
       this.clearRetryTimer();
       this.failed.set(false);
       this.attempts.set(0);
+      this.customUrl.set(null);
+      this.remoteCachedUrl.set(null);
+
+      if (cover.kind === 'remote' && this.size() === 'thumb' && book.id) {
+        const sized = sizedOpenLibraryCoverUrl(cover.url, 'M');
+
+        void this.covers
+          .resolveRemoteCached(book.id, sized, false)
+          .then((url) => {
+            if (request === this.request && url) {
+              this.remoteCachedUrl.set(url);
+            }
+          })
+          .catch(() => undefined);
+        return;
+      }
 
       if (cover.kind !== 'custom' || !book.id) {
-        this.customUrl.set(null);
         return;
       }
 
@@ -114,6 +137,21 @@ export class Cover {
           }
         });
     });
+  }
+
+  protected onLoad(): void {
+    const book = this.book();
+    const cover = book.cover;
+
+    if (cover.kind !== 'remote' || this.size() !== 'thumb' || !book.id || this.remoteCachedUrl()) {
+      return;
+    }
+
+    const sized = sizedOpenLibraryCoverUrl(cover.url, 'M');
+
+    // The image is already on screen (and usually in the service-worker
+    // cache); store a local copy so the next visit needs no network.
+    void this.covers.resolveRemoteCached(book.id, sized, true).catch(() => undefined);
   }
 
   protected onError(): void {

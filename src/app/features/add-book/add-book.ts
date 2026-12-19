@@ -440,6 +440,7 @@ export class AddBook {
       });
     } catch (error) {
       await this.repository.deleteBook(book.id).catch(() => undefined);
+      this.covers.invalidate(book.id);
       throw error;
     }
 

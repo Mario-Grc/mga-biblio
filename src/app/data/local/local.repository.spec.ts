@@ -229,3 +229,83 @@ describe('LocalRepository.clearAll', () => {
     expect(repository.books().map((entry) => entry.id)).toEqual(['after-clear']);
   });
 });
+
+describe('LocalRepository cached remote covers', () => {
+  it('stores, reads and deletes cached covers without exporting them', async () => {
+    const repository = new LocalRepository(databaseName());
+    await repository.init();
+    await repository.createBook(
+      book({
+        id: 'book-1',
+        cover: {
+          kind: 'remote',
+          url: 'https://covers.openlibrary.org/b/isbn/9788497592208-L.jpg?default=false',
+        },
+      }),
+    );
+
+    const key = 'book-1|https://covers.openlibrary.org/b/isbn/9788497592208-M.jpg?default=false';
+
+    await repository.saveCachedCover(
+      key,
+      'book-1',
+      'https://covers.openlibrary.org/b/isbn/9788497592208-M.jpg?default=false',
+      new Blob(['cover'], { type: 'image/jpeg' }),
+    );
+
+    // fake-indexeddb does not clone jsdom's Blob, so only presence is checked.
+    expect(await repository.getCachedCover(key)).not.toBeNull();
+    expect((await repository.exportAll()).covers).toEqual({});
+
+    await repository.deleteCachedCovers('book-1');
+    expect(await repository.getCachedCover(key)).toBeNull();
+  });
+
+  it('removes cached covers when its book is deleted', async () => {
+    const repository = new LocalRepository(databaseName());
+    await repository.init();
+    await repository.createBook(book({ id: 'book-1' }));
+    await repository.saveCachedCover(
+      'book-1|https://example.com/a-M.jpg',
+      'book-1',
+      'https://example.com/a-M.jpg',
+      new Blob(['cover']),
+    );
+
+    await repository.deleteBook('book-1');
+
+    expect(await repository.getCachedCover('book-1|https://example.com/a-M.jpg')).toBeNull();
+  });
+
+  it('removes cached covers when importing in replace mode', async () => {
+    const repository = new LocalRepository(databaseName());
+    await repository.init();
+    await repository.createBook(book({ id: 'book-1' }));
+    await repository.saveCachedCover(
+      'book-1|https://example.com/a-M.jpg',
+      'book-1',
+      'https://example.com/a-M.jpg',
+      new Blob(['cover']),
+    );
+
+    await repository.importAll(library({ books: [book({ id: 'fresh' })] }), 'replace');
+
+    expect(await repository.getCachedCover('book-1|https://example.com/a-M.jpg')).toBeNull();
+  });
+
+  it('removes cached covers when the library is cleared', async () => {
+    const repository = new LocalRepository(databaseName());
+    await repository.init();
+    await repository.createBook(book({ id: 'book-1' }));
+    await repository.saveCachedCover(
+      'book-1|https://example.com/a-M.jpg',
+      'book-1',
+      'https://example.com/a-M.jpg',
+      new Blob(['cover']),
+    );
+
+    await repository.clearAll();
+
+    expect(await repository.getCachedCover('book-1|https://example.com/a-M.jpg')).toBeNull();
+  });
+});
