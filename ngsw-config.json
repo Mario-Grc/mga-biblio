@@ -1,0 +1,44 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "assetGroups": [
+    {
+      "name": "app",
+      "install": true,
+      "update": true,
+      "resources": {
+        "files": [
+          "/index.html",
+          "/manifest.webmanifest",
+          "/favicon.svg",
+          "/apple-touch-icon.png",
+          "/icons/**",
+          "/*.css",
+          "/*.js"
+        ]
+      }
+    },
+    {
+      "name": "assets",
+      "install": true,
+      "update": true,
+      "resources": {
+        "files": ["/assets/fonts/**", "/assets/i18n/**"]
+      }
+    }
+  ],
+  "dataGroups": [
+    {
+      "name": "covers",
+      "urls": [
+        "https://covers.openlibrary.org/**",
+        "https://books.google.com/**"
+      ],
+      "cacheConfig": {
+        "maxSize": 500,
+        "maxAge": "30d",
+        "strategy": "performance"
+      }
+    }
+  ]
+}
