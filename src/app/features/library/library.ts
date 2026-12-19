@@ -3,14 +3,17 @@ import {
   computed,
   debounced,
   effect,
+  ElementRef,
   inject,
   input,
   linkedSignal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { CoverService } from '../../core/covers/cover.service';
 import { FormatService } from '../../core/i18n/format.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import {
@@ -39,6 +42,8 @@ import { ProgressBar } from '../../shared/progress-bar/progress-bar';
 import { Stars } from '../../shared/stars/stars';
 import { LibraryToolbar } from './library-toolbar/library-toolbar';
 import { StatusTabs } from './status-tabs/status-tabs';
+
+const PAGE_SIZE = 48;
 
 type QueryChanges = {
   q?: string | null;
@@ -71,6 +76,8 @@ export class Library {
   readonly id = input<string>();
 
   private readonly repository = inject(LibraryRepository);
+  private readonly covers = inject(CoverService);
+  private readonly loadMoreSentinel = viewChild<ElementRef<HTMLElement>>('loadMoreSentinel');
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly languageService = inject(LanguageService);
@@ -135,8 +142,30 @@ export class Library {
 
     return books.filter((book) => hasPageCount(book.pages));
   });
+  private readonly filterKey = computed(() =>
+    [
+      this.id() ?? '',
+      this.status(),
+      this.debouncedQuery.value() ?? '',
+      this.genres().join(','),
+      this.formats().join(','),
+      this.languages().join(','),
+      this.sort(),
+      this.reviewOnly() ? 'review' : '',
+      this.view.mode(),
+      this.view.hideUnknownPages() ? 'hide-unknown' : '',
+    ].join('|'),
+  );
+  // Rendered in batches so a long library does not mount (and fetch) every
+  // cover at once; the batch resets only when the filters change.
+  readonly visibleCount = linkedSignal(() => {
+    this.filterKey();
+    return PAGE_SIZE;
+  });
+  readonly renderedBooks = computed(() => this.displayedBooks().slice(0, this.visibleCount()));
+  readonly hasMore = computed(() => this.visibleCount() < this.displayedBooks().length);
   readonly mosaicItems = computed(() =>
-    this.displayedBooks().map((book) => ({
+    this.renderedBooks().map((book) => ({
       book,
       span: mosaicSpan(book.pages),
     })),
@@ -245,6 +274,42 @@ export class Library {
         untracked(() => this.updateQuery({ q: debouncedQuery || null }));
       }
     });
+
+    effect(() => {
+      const ids = this.renderedBooks()
+        .filter((book) => book.cover.kind === 'custom')
+        .map((book) => book.id);
+
+      if (ids.length > 0) {
+        void this.covers.preload(ids);
+      }
+    });
+
+    effect(() => {
+      const element = this.loadMoreSentinel()?.nativeElement;
+
+      if (!element || typeof IntersectionObserver === 'undefined') {
+        return;
+      }
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            this.loadMore();
+          }
+        },
+        { rootMargin: '800px' },
+      );
+
+      observer.observe(element);
+      return () => observer.disconnect();
+    });
+  }
+
+  loadMore(): void {
+    if (this.hasMore()) {
+      this.visibleCount.update((count) => count + PAGE_SIZE);
+    }
   }
 
   isLent(book: Book): boolean {

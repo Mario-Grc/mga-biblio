@@ -26,6 +26,7 @@ export abstract class LibraryRepository {
   abstract saveSettings(settings: UserSettings): Promise<void>;
 
   abstract getCover(bookId: string): Promise<Blob | string | null>;
+  abstract getCovers(bookIds: readonly string[]): Promise<Map<string, Blob | string | null>>;
   abstract saveCover(bookId: string, image: Blob): Promise<void>;
   abstract deleteCover(bookId: string): Promise<void>;
 

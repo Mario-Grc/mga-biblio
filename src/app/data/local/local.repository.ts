@@ -244,6 +244,23 @@ export class LocalRepository extends LibraryRepository {
     return cover?.image ?? null;
   }
 
+  async getCovers(bookIds: readonly string[]): Promise<Map<string, Blob | string | null>> {
+    await this.init();
+    const covers = new Map<string, Blob | string | null>();
+
+    if (bookIds.length === 0) {
+      return covers;
+    }
+
+    const records = await this.db.covers.bulkGet([...bookIds]);
+
+    for (const [index, bookId] of bookIds.entries()) {
+      covers.set(bookId, records[index]?.image ?? null);
+    }
+
+    return covers;
+  }
+
   async saveCover(bookId: string, image: Blob): Promise<void> {
     await this.init();
     await this.db.covers.put({ bookId, image });

@@ -16,7 +16,12 @@
   } @else if (book(); as book) {
     <article class="book-detail__layout">
       <div class="book-detail__cover">
-        <app-cover [book]="book" [lent]="activeLoan() !== undefined" [priority]="true" />
+        <app-cover
+          [book]="book"
+          [lent]="activeLoan() !== undefined"
+          [priority]="true"
+          size="detail"
+        />
       </div>
 
       <div class="book-detail__content">
