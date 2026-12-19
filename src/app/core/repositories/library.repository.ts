@@ -27,6 +27,9 @@ export abstract class LibraryRepository {
 
   abstract getCover(bookId: string): Promise<Blob | string | null>;
   abstract getCovers(bookIds: readonly string[]): Promise<Map<string, Blob | string | null>>;
+  abstract getCachedCover(key: string): Promise<Blob | null>;
+  abstract saveCachedCover(key: string, bookId: string, url: string, image: Blob): Promise<void>;
+  abstract deleteCachedCovers(bookId: string): Promise<void>;
   abstract saveCover(bookId: string, image: Blob): Promise<void>;
   abstract deleteCover(bookId: string): Promise<void>;
 

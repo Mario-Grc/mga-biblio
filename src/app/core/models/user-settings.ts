@@ -13,6 +13,9 @@ export const DEFAULT_METADATA_PROVIDERS: Readonly<Record<string, boolean>> = {
   googleBooks: false,
 };
 
+/** Providers temporarily unavailable regardless of the saved switches. */
+export const DISABLED_METADATA_PROVIDERS: readonly string[] = ['googleBooks'];
+
 export function createDefaultUserSettings(): UserSettings {
   return { metadataProviders: { ...DEFAULT_METADATA_PROVIDERS } };
 }
@@ -34,6 +37,14 @@ export function normalizeUserSettings(value: unknown): UserSettings {
   };
 }
 
+export function isMetadataProviderDisabled(providerId: string): boolean {
+  return DISABLED_METADATA_PROVIDERS.includes(providerId);
+}
+
 export function isMetadataProviderEnabled(settings: UserSettings, providerId: string): boolean {
+  if (isMetadataProviderDisabled(providerId)) {
+    return false;
+  }
+
   return settings.metadataProviders[providerId] ?? DEFAULT_METADATA_PROVIDERS[providerId] ?? true;
 }

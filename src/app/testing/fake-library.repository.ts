@@ -36,6 +36,7 @@ export class FakeLibraryRepository extends LibraryRepository {
   async deleteBook(id: string): Promise<void> {
     this.books.update((books) => books.filter((book) => book.id !== id));
     this.loans.update((loans) => loans.filter((loan) => loan.bookId !== id));
+    await this.deleteCachedCovers(id);
   }
 
   async saveShelf(shelf: Shelf): Promise<void> {
@@ -85,6 +86,24 @@ export class FakeLibraryRepository extends LibraryRepository {
     return new Map(bookIds.map((bookId) => [bookId, null]));
   }
 
+  readonly cachedCovers = new Map<string, Blob>();
+
+  async getCachedCover(key: string): Promise<Blob | null> {
+    return this.cachedCovers.get(key) ?? null;
+  }
+
+  async saveCachedCover(key: string, _bookId: string, _url: string, image: Blob): Promise<void> {
+    this.cachedCovers.set(key, image);
+  }
+
+  async deleteCachedCovers(bookId: string): Promise<void> {
+    for (const key of [...this.cachedCovers.keys()]) {
+      if (key.startsWith(`${bookId}|`)) {
+        this.cachedCovers.delete(key);
+      }
+    }
+  }
+
   async saveCover(_bookId: string, _image: Blob): Promise<void> {}
 
   async deleteCover(_bookId: string): Promise<void> {}
@@ -101,9 +120,14 @@ export class FakeLibraryRepository extends LibraryRepository {
     };
   }
 
-  async importAll(_data: LibraryExport, _mode: ImportMode): Promise<void> {}
+  async importAll(_data: LibraryExport, mode: ImportMode): Promise<void> {
+    if (mode === 'replace') {
+      this.cachedCovers.clear();
+    }
+  }
 
   async clearAll(): Promise<void> {
+    this.cachedCovers.clear();
     this.books.set([]);
     this.shelves.set([createFavoritesShelf(new Date().toISOString())]);
     this.loans.set([]);

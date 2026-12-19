@@ -10,6 +10,7 @@ import {
 import { FormField, FormRoot, form, min } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { CoverService } from '../../core/covers/cover.service';
 import { FormatService } from '../../core/i18n/format.service';
 import {
   sortWishlistBooks,
@@ -42,6 +43,7 @@ interface WishlistNotice {
 })
 export class Wishlist {
   private readonly repository = inject(LibraryRepository);
+  private readonly covers = inject(CoverService);
   private readonly format = inject(FormatService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly priceInput = viewChild<ElementRef<HTMLInputElement>>('priceInput');
@@ -165,6 +167,7 @@ export class Wishlist {
 
     try {
       await this.repository.deleteBook(book.id);
+      this.covers.invalidate(book.id);
       this.notice.set({ key: 'wishlist.removed', params: { title: book.title } });
       this.removeBook.set(null);
     } catch {
