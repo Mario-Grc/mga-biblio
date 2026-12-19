@@ -42,4 +42,10 @@ describe('user settings', () => {
     ).toBe(false);
     expect(isMetadataProviderEnabled(settings, 'futureSource')).toBe(true);
   });
+
+  it('keeps temporarily disabled providers off even if they were saved as enabled', () => {
+    expect(
+      isMetadataProviderEnabled({ metadataProviders: { googleBooks: true } }, 'googleBooks'),
+    ).toBe(false);
+  });
 });

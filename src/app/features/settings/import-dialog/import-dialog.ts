@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { CoverService } from '../../../core/covers/cover.service';
 import { FileService } from '../../../core/files/file.service';
 import { FormatService } from '../../../core/i18n/format.service';
 import { LanguageService } from '../../../core/i18n/language.service';
@@ -58,6 +59,7 @@ type ErrorReason =
 })
 export class ImportDialog {
   private readonly repository = inject(LibraryRepository);
+  private readonly covers = inject(CoverService);
   private readonly files = inject(FileService);
   private readonly language = inject(LanguageService);
   private readonly format = inject(FormatService);
@@ -182,6 +184,7 @@ export class ImportDialog {
       );
 
       await this.repository.importAll(data, 'merge');
+      this.covers.invalidateAll();
       this.summary.set(summary);
       this.state.set('result');
       this.focusLater(() => this.resultClose()?.nativeElement.focus());

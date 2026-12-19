@@ -132,11 +132,19 @@ export class LocalRepository extends LibraryRepository {
     this.loansState.set(previousLoans.filter((loan) => loan.bookId !== id));
 
     try {
-      await this.db.transaction('rw', this.db.books, this.db.loans, this.db.covers, async () => {
-        await this.db.books.delete(id);
-        await this.db.loans.where('bookId').equals(id).delete();
-        await this.db.covers.delete(id);
-      });
+      await this.db.transaction(
+        'rw',
+        this.db.books,
+        this.db.loans,
+        this.db.covers,
+        this.db.cachedCovers,
+        async () => {
+          await this.db.books.delete(id);
+          await this.db.loans.where('bookId').equals(id).delete();
+          await this.db.covers.delete(id);
+          await this.db.cachedCovers.where('bookId').equals(id).delete();
+        },
+      );
     } catch (error) {
       this.booksState.set(previousBooks);
       this.loansState.set(previousLoans);
@@ -261,6 +269,28 @@ export class LocalRepository extends LibraryRepository {
     return covers;
   }
 
+  async getCachedCover(key: string): Promise<Blob | null> {
+    await this.init();
+    const cover = await this.db.cachedCovers.get(key);
+    return cover?.image ?? null;
+  }
+
+  async saveCachedCover(key: string, bookId: string, url: string, image: Blob): Promise<void> {
+    await this.init();
+    await this.db.cachedCovers.put({
+      key,
+      bookId,
+      url,
+      image,
+      storedAt: new Date().toISOString(),
+    });
+  }
+
+  async deleteCachedCovers(bookId: string): Promise<void> {
+    await this.init();
+    await this.db.cachedCovers.where('bookId').equals(bookId).delete();
+  }
+
   async saveCover(bookId: string, image: Blob): Promise<void> {
     await this.init();
     await this.db.covers.put({ bookId, image });
@@ -300,11 +330,14 @@ export class LocalRepository extends LibraryRepository {
     await this.init();
     await this.db.transaction(
       'rw',
-      this.db.books,
-      this.db.shelves,
-      this.db.loans,
-      this.db.covers,
-      this.db.meta,
+      [
+        this.db.books,
+        this.db.shelves,
+        this.db.loans,
+        this.db.covers,
+        this.db.cachedCovers,
+        this.db.meta,
+      ],
       async () => {
         if (mode === 'replace') {
           await Promise.all([
@@ -312,6 +345,7 @@ export class LocalRepository extends LibraryRepository {
             this.db.shelves.clear(),
             this.db.loans.clear(),
             this.db.covers.clear(),
+            this.db.cachedCovers.clear(),
           ]);
         }
 
@@ -335,17 +369,21 @@ export class LocalRepository extends LibraryRepository {
     await this.init();
     await this.db.transaction(
       'rw',
-      this.db.books,
-      this.db.shelves,
-      this.db.loans,
-      this.db.covers,
-      this.db.meta,
+      [
+        this.db.books,
+        this.db.shelves,
+        this.db.loans,
+        this.db.covers,
+        this.db.cachedCovers,
+        this.db.meta,
+      ],
       async () => {
         await Promise.all([
           this.db.books.clear(),
           this.db.shelves.clear(),
           this.db.loans.clear(),
           this.db.covers.clear(),
+          this.db.cachedCovers.clear(),
           this.db.meta.clear(),
         ]);
       },

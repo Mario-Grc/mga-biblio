@@ -163,7 +163,9 @@
                       : 'source-description-' + provider.id
                   "
                   [checked]="isEnabled(provider.id)"
-                  [disabled]="!ready() || saving() === provider.id"
+                  [disabled]="
+                    !ready() || saving() === provider.id || isProviderDisabled(provider.id)
+                  "
                   (change)="toggle(provider.id, $event)"
                 />
                 <span class="switch__track" aria-hidden="true"></span>
