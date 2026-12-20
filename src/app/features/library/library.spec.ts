@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { createSampleLibrary } from '../../data/sample/sample-library';
@@ -330,6 +330,43 @@ describe('Library', () => {
 
     expect(element.querySelectorAll('.book').length).toBe(60);
     expect(element.querySelector('.library__load-more')).toBeNull();
+  });
+
+  it('inverts the sort direction in the URL and back', async () => {
+    const sample = createSampleLibrary(new Date('2026-01-01T00:00:00.000Z'));
+    repository.books.set([
+      { ...sample.books[0], id: 'short', pages: 100, cover: { kind: 'none' as const } },
+      { ...sample.books[1], id: 'long', pages: 900, cover: { kind: 'none' as const } },
+    ]);
+
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/library?sort=pages');
+    harness.detectChanges();
+
+    const element = harness.routeNativeElement!;
+    const router = TestBed.inject(Router);
+    const order = () =>
+      Array.from(element.querySelectorAll<HTMLAnchorElement>('.book__link')).map((link) =>
+        link.getAttribute('href'),
+      );
+
+    // Pages sort longest first by default, so `dir` stays out of the URL.
+    expect(order()).toEqual(['/book/long', '/book/short']);
+    expect(router.url).not.toContain('dir=');
+
+    element.querySelector<HTMLButtonElement>('.library__sort-direction')!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(order()).toEqual(['/book/short', '/book/long']);
+    expect(router.url).toContain('dir=asc');
+
+    element.querySelector<HTMLButtonElement>('.library__sort-direction')!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(order()).toEqual(['/book/long', '/book/short']);
+    expect(router.url).not.toContain('dir=');
   });
 
   it('shows the empty state when there are no books', async () => {

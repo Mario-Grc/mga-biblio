@@ -1,7 +1,9 @@
 import type { Book, BookFormat, Loan, ReadingStatus } from '../models';
+import { hasPageCount } from './mosaic-size';
 
 export type StatusFilter = ReadingStatus | 'all';
-export type BookSort = 'recent' | 'title' | 'author' | 'rating' | 'publishedYear';
+export type BookSort = 'recent' | 'title' | 'author' | 'rating' | 'publishedYear' | 'pages';
+export type SortDirection = 'asc' | 'desc';
 
 export interface BookFilters {
   status: StatusFilter;
@@ -25,7 +27,21 @@ export const BOOK_SORTS: readonly BookSort[] = [
   'author',
   'rating',
   'publishedYear',
+  'pages',
 ];
+
+export const SORT_DIRECTIONS: readonly SortDirection[] = ['asc', 'desc'];
+
+// Direction each criterion uses when the user has not chosen one. This is
+// the historical behaviour, so URLs without `dir` sort exactly as before.
+export const DEFAULT_SORT_DIRECTION: Record<BookSort, SortDirection> = {
+  recent: 'desc',
+  title: 'asc',
+  author: 'asc',
+  rating: 'desc',
+  publishedYear: 'desc',
+  pages: 'desc',
+};
 
 export const BOOK_FORMATS: readonly BookFormat[] = ['hardcover', 'paperback', 'pocket', 'ebook'];
 
@@ -35,6 +51,10 @@ export function isStatusFilter(value: string | null | undefined): value is Statu
 
 export function isBookSort(value: string | null | undefined): value is BookSort {
   return BOOK_SORTS.includes(value as BookSort);
+}
+
+export function isSortDirection(value: string | null | undefined): value is SortDirection {
+  return SORT_DIRECTIONS.includes(value as SortDirection);
 }
 
 export function isBookFormat(value: string | null | undefined): value is BookFormat {
@@ -103,27 +123,54 @@ export function filterBooks(books: readonly Book[], filters: BookFilters): Book[
   });
 }
 
-export function sortBooks(books: readonly Book[], sort: BookSort, locale: string): Book[] {
+export function sortBooks(
+  books: readonly Book[],
+  sort: BookSort,
+  locale: string,
+  direction: SortDirection = DEFAULT_SORT_DIRECTION[sort],
+): Book[] {
   const collator = new Intl.Collator(locale, { sensitivity: 'base', numeric: true });
   const byTitle = (a: Book, b: Book): number => collator.compare(a.title, b.title);
-  const sorted = [...books];
+  const sign = direction === 'desc' ? -1 : 1;
 
-  switch (sort) {
-    case 'title':
-      return sorted.sort(byTitle);
-    case 'author':
-      return sorted.sort(
-        (a, b) => collator.compare(a.authors[0] ?? '', b.authors[0] ?? '') || byTitle(a, b),
-      );
-    case 'rating':
-      return sorted.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || byTitle(a, b));
-    case 'publishedYear':
-      return sorted.sort(
-        (a, b) => (b.publishedYear ?? 0) - (a.publishedYear ?? 0) || byTitle(a, b),
-      );
-    case 'recent':
-      return sorted.sort((a, b) => b.addedAt.localeCompare(a.addedAt) || byTitle(a, b));
-  }
+  // Every comparator is written ascending; `direction` only flips its sign.
+  // The title tiebreak stays A-Z in both directions so equal books never swap.
+  const ascending = (a: Book, b: Book): number => {
+    switch (sort) {
+      case 'title':
+        return byTitle(a, b);
+      case 'author':
+        return collator.compare(a.authors[0] ?? '', b.authors[0] ?? '');
+      case 'rating':
+        return (a.rating ?? 0) - (b.rating ?? 0);
+      case 'publishedYear':
+        return (a.publishedYear ?? 0) - (b.publishedYear ?? 0);
+      case 'pages':
+        return (a.pages ?? 0) - (b.pages ?? 0);
+      case 'recent':
+        return a.addedAt.localeCompare(b.addedAt);
+    }
+  };
+
+  return [...books].sort((a, b) => {
+    // Books without a page count always go last, whichever the direction:
+    // treating them as 0 would put them first when ascending by pages.
+    // `hasPageCount` matches the mosaic: 0 or non-finite counts as missing.
+    if (sort === 'pages') {
+      const aHas = hasPageCount(a.pages);
+      const bHas = hasPageCount(b.pages);
+      if (!aHas && !bHas) {
+        return byTitle(a, b);
+      }
+      if (!aHas) {
+        return 1;
+      }
+      if (!bHas) {
+        return -1;
+      }
+    }
+    return sign * ascending(a, b) || byTitle(a, b);
+  });
 }
 
 export function countByStatus(books: readonly Book[]): Record<StatusFilter, number> {

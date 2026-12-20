@@ -19,6 +19,8 @@ import { LanguageService } from '../../core/i18n/language.service';
 import {
   BOOK_FORMATS,
   type BookSort,
+  DEFAULT_SORT_DIRECTION,
+  type SortDirection,
   type StatusFilter,
   booksForReview,
   booksInShelf,
@@ -26,6 +28,7 @@ import {
   filterBooks,
   isBookFormat,
   isBookSort,
+  isSortDirection,
   isStatusFilter,
   sortBooks,
 } from '../../core/library/book-query';
@@ -49,6 +52,7 @@ type QueryChanges = {
   q?: string | null;
   status?: StatusFilter | null;
   sort?: BookSort | null;
+  dir?: SortDirection;
   genre?: string[] | null;
   format?: BookFormat[] | null;
   language?: string[] | null;
@@ -119,6 +123,11 @@ export class Library {
     const value = this.queryParams().get('sort');
     return isBookSort(value) ? value : 'recent';
   });
+  // No `dir` in the URL means the criterion's natural direction.
+  readonly sortDirection = computed<SortDirection>(() => {
+    const value = this.queryParams().get('dir');
+    return isSortDirection(value) ? value : DEFAULT_SORT_DIRECTION[this.sort()];
+  });
   readonly filters = computed(() => ({
     status: this.status(),
     query: this.debouncedQuery.value() ?? '',
@@ -131,6 +140,7 @@ export class Library {
       filterBooks(this.visibleBooks(), this.filters()),
       this.sort(),
       this.languageService.language(),
+      this.sortDirection(),
     ),
   );
   readonly displayedBooks = computed(() => {
@@ -151,6 +161,7 @@ export class Library {
       this.formats().join(','),
       this.languages().join(','),
       this.sort(),
+      this.sortDirection(),
       this.reviewOnly() ? 'review' : '',
       this.view.mode(),
       this.view.hideUnknownPages() ? 'hide-unknown' : '',
@@ -331,7 +342,15 @@ export class Library {
   }
 
   setSort(value: BookSort): void {
-    this.updateQuery({ sort: value === 'recent' ? null : value });
+    // Changing criterion resets the direction to that criterion's natural one.
+    this.updateQuery({
+      sort: value === 'recent' ? null : value,
+      dir: DEFAULT_SORT_DIRECTION[value],
+    });
+  }
+
+  toggleSortDirection(): void {
+    this.updateQuery({ dir: this.sortDirection() === 'asc' ? 'desc' : 'asc' });
   }
 
   showAllMosaicBooks(): void {
@@ -417,6 +436,7 @@ export class Library {
     const q = changes.q !== undefined ? changes.q : this.query();
     const status = changes.status !== undefined ? changes.status : this.status();
     const sort = changes.sort !== undefined ? changes.sort : this.sort();
+    const dir = changes.dir !== undefined ? changes.dir : this.sortDirection();
     const genres = changes.genre !== undefined ? changes.genre : this.genres();
     const formats = changes.format !== undefined ? changes.format : this.formats();
     const languages = changes.language !== undefined ? changes.language : this.languages();
@@ -429,6 +449,8 @@ export class Library {
         q: q || null,
         status: status === 'all' ? null : status,
         sort: sort === 'recent' ? null : sort,
+        // The natural direction stays out of the URL for cleaner links.
+        dir: dir === DEFAULT_SORT_DIRECTION[sort ?? 'recent'] ? null : dir,
         genre: genres && genres.length > 0 ? genres : null,
         format: formats && formats.length > 0 ? formats : null,
         language: languages && languages.length > 0 ? languages : null,

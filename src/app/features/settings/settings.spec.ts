@@ -511,6 +511,8 @@ describe('Settings', () => {
 
       expect(clearSection(fixture)).not.toBeNull();
       expect(trigger(fixture).disabled).toBe(false);
+      // Clearing every book is the one irreversible action: always red.
+      expect(trigger(fixture).classList.contains('link-button--danger-strong')).toBe(true);
       expect(repository.books()).toHaveLength(0);
     });
 

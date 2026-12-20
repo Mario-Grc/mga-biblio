@@ -31,16 +31,38 @@
         </button>
       </div>
 
-      <label class="library__sort">
-        <span class="library__sort-label">{{ 'library.sort' | transloco }}</span>
-        <select class="control" [value]="sort()" (change)="setSort($event)">
-          @for (option of sortOptions; track option.value) {
-            <option [value]="option.value" [selected]="option.value === sort()">
-              {{ option.labelKey | transloco }}
-            </option>
-          }
-        </select>
-      </label>
+      <div class="library__sort">
+        <span class="library__sort-label" id="library-sort-label">
+          {{ 'library.sort' | transloco }}
+        </span>
+        <div class="library__sort-controls">
+          <select
+            class="control library__sort-select"
+            aria-labelledby="library-sort-label"
+            [value]="sort()"
+            (change)="setSort($event)"
+          >
+            @for (option of sortOptions; track option.value) {
+              <option [value]="option.value" [selected]="option.value === sort()">
+                {{ option.labelKey | transloco }}
+              </option>
+            }
+          </select>
+          <button
+            class="button button--secondary library__sort-direction"
+            type="button"
+            [attr.aria-label]="
+              (sortDirection() === 'asc' ? 'library.invertSortAscending' : 'library.invertSortDescending')
+                | transloco
+            "
+            (click)="toggleSortDirection()"
+          >
+            <app-icon
+              [name]="sortDirection() === 'asc' ? 'sort-ascending' : 'sort-descending'"
+            />
+          </button>
+        </div>
+      </div>
 
       @if (genreOptions().length > 0) {
         <fieldset class="filters__group">
