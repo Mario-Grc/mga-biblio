@@ -1,0 +1,124 @@
+@use '../../../styles/mixins' as *;
+
+:host {
+  display: block;
+}
+
+.stats {
+  max-width: 75rem;
+  padding: var(--page-gutter);
+  margin: 0 auto;
+}
+
+.stats__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg) var(--space-2xl);
+  padding-bottom: var(--space-xl);
+  border-bottom: var(--border-width) solid var(--line);
+  list-style: none;
+}
+
+.stats__value {
+  font-family: var(--font-serif);
+  font-size: var(--text-4xl);
+  line-height: var(--leading-tight);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats__label {
+  margin-top: var(--space-3xs);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.stats__note {
+  max-width: 48ch;
+  margin-top: var(--space-md);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.stats__year {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-lg);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.stats__year select {
+  padding: var(--space-3xs) var(--space-2xs);
+  color: var(--text);
+  font: inherit;
+  font-weight: var(--weight-regular);
+  background: var(--surface);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+.stats__chart {
+  margin-top: var(--space-2xl);
+}
+
+.stats__chart-title {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+}
+
+.stats__months {
+  display: flex;
+  gap: var(--space-xs);
+  margin-top: var(--space-lg);
+  list-style: none;
+}
+
+.stats__month-track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 7.5rem;
+}
+
+.stats__month {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  gap: var(--space-3xs);
+}
+
+.stats__month-value {
+  min-height: calc(var(--text-xs) * var(--leading-snug));
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats__bar {
+  width: 100%;
+  background: var(--accent);
+  border-radius: var(--radius-cover) var(--radius-cover) 0 0;
+}
+
+.stats__month-label {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+@include from($breakpoint-md) {
+  .stats {
+    padding: var(--space-xl);
+  }
+}
+
+@include from($breakpoint-xl) {
+  .stats {
+    padding: var(--space-2xl);
+  }
+}

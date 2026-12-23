@@ -1,0 +1,123 @@
+<main class="stats" [attr.aria-busy]="!ready()">
+  <h1 class="visually-hidden">{{ 'stats.title' | transloco }}</h1>
+
+  @if (initializationError()) {
+    <app-empty-state
+      [title]="'stats.errorTitle' | transloco"
+      [description]="'stats.errorDescription' | transloco"
+    >
+      <button class="button button--primary" type="button" (click)="retryInitialization()">
+        {{ 'stats.retry' | transloco }}
+      </button>
+    </app-empty-state>
+  } @else if (!ready()) {
+    <p role="status">{{ 'stats.loading' | transloco }}</p>
+  } @else if (summary().ownedCount === 0) {
+    <app-empty-state
+      [title]="'stats.emptyTitle' | transloco"
+      [description]="'stats.emptyDescription' | transloco"
+    >
+      <a class="button button--primary" routerLink="/library">
+        {{ 'stats.goToLibrary' | transloco }}
+      </a>
+    </app-empty-state>
+  } @else if (summary().readCount === 0) {
+    <app-empty-state
+      [title]="'stats.noReadsTitle' | transloco"
+      [description]="'stats.noReadsDescription' | transloco"
+    >
+      <a class="button button--primary" routerLink="/library">
+        {{ 'stats.goToLibrary' | transloco }}
+      </a>
+    </app-empty-state>
+  } @else {
+    <div class="stats__year">
+      <label for="stats-year">{{ 'stats.year' | transloco }}</label>
+      <select id="stats-year" [value]="year()" (change)="onYearChange($event)">
+        @for (option of years(); track option) {
+          @if (option === 'all') {
+            <option value="all">{{ 'stats.allYears' | transloco }}</option>
+          } @else {
+            <option [value]="option">
+              {{ format.formatNumber(option, { useGrouping: false }) }}
+            </option>
+          }
+        }
+      </select>
+    </div>
+
+    <ul class="stats__list" role="list">
+      <li class="stats__item">
+        <p class="stats__value">{{ format.formatNumber(yearSummary().readCount) }}</p>
+        <p class="stats__label">
+          {{ (yearSummary().readCount === 1 ? 'stats.readOne' : 'stats.readMany') | transloco }}
+        </p>
+      </li>
+
+      @if (yearSummary().readWithPagesCount > 0) {
+        <li class="stats__item">
+          <p class="stats__value">{{ pagesText() }}</p>
+          <p class="stats__label">
+            {{ (yearSummary().pagesRead === 1 ? 'stats.pagesOne' : 'stats.pagesMany') | transloco }}
+          </p>
+        </li>
+      }
+
+      @if (averageText(); as average) {
+        <li class="stats__item">
+          <p class="stats__value">{{ average }}</p>
+          <p class="stats__label">{{ 'stats.averageRating' | transloco }}</p>
+        </li>
+      }
+    </ul>
+
+    @if (year() !== 'all' && yearSummary().readCount === 0) {
+      <p class="stats__note">
+        {{ 'stats.yearEmpty' | transloco: { year: yearText() } }}
+      </p>
+    }
+    @if (yearSummary().readCount > 0 && yearSummary().readWithPagesCount === 0) {
+      @if (year() === 'all') {
+        <p class="stats__note">{{ 'stats.pagesMissing' | transloco }}</p>
+      } @else {
+        <p class="stats__note">
+          {{ 'stats.pagesMissingYear' | transloco: { year: yearText() } }}
+        </p>
+      }
+    }
+    @if (yearSummary().readCount > 0 && periodRating().ratedCount === 0) {
+      @if (year() === 'all') {
+        <p class="stats__note">{{ 'stats.ratingMissing' | transloco }}</p>
+      } @else {
+        <p class="stats__note">
+          {{ 'stats.ratingMissingYear' | transloco: { year: yearText() } }}
+        </p>
+      }
+    }
+
+    @if (year() !== 'all' && yearSummary().readCount > 0) {
+      <section class="stats__chart" aria-labelledby="stats-months-title">
+        <h2 class="stats__chart-title" id="stats-months-title">
+          {{ 'stats.monthsTitle' | transloco }}
+        </h2>
+
+        <ul class="stats__months" role="list">
+          @for (month of months(); track month.label) {
+            <li class="stats__month">
+              @if (month.count > 0) {
+                <span class="stats__month-value">{{ format.formatNumber(month.count) }}</span>
+              } @else {
+                <span class="stats__month-value" aria-hidden="true"></span>
+                <span class="visually-hidden">{{ format.formatNumber(0) }}</span>
+              }
+              <span class="stats__month-track" aria-hidden="true">
+                <span class="stats__bar" [style.height.%]="month.heightPercent"></span>
+              </span>
+              <span class="stats__month-label">{{ month.label }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</main>

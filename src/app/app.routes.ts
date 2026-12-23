@@ -49,9 +49,7 @@ export const routes: Routes = [
       },
       {
         path: 'stats',
-        data: { titleKey: 'nav.stats' },
-        loadComponent: () =>
-          import('./features/placeholder/placeholder').then((component) => component.Placeholder),
+        loadComponent: () => import('./features/stats/stats').then((component) => component.Stats),
       },
       {
         path: 'settings',
