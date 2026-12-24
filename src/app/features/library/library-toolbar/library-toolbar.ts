@@ -1,6 +1,6 @@
 import { Component, inject, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { isBookSort, type BookSort } from '../../../core/library/book-query';
+import { isBookSort, type BookSort, type SortDirection } from '../../../core/library/book-query';
 import type { GenreKey } from '../../../core/metadata/genres';
 import type { BookFormat } from '../../../core/models';
 import {
@@ -43,6 +43,7 @@ const GRID_SIZE_LABEL_KEYS: Record<GridSize, string> = {
 export class LibraryToolbar {
   readonly query = input.required<string>();
   readonly sort = input.required<BookSort>();
+  readonly sortDirection = input.required<SortDirection>();
   readonly activeFilterCount = input.required<number>();
   readonly genreOptions = input.required<readonly { value: GenreKey; label: string }[]>();
   readonly genres = input.required<readonly GenreKey[]>();
@@ -53,6 +54,7 @@ export class LibraryToolbar {
 
   readonly queryChanged = output<string>();
   readonly sortChanged = output<BookSort>();
+  readonly sortDirectionToggled = output<void>();
   readonly genreToggled = output<GenreToggle>();
   readonly formatToggled = output<FormatToggle>();
   readonly languageToggled = output<LanguageToggle>();
@@ -66,6 +68,7 @@ export class LibraryToolbar {
     { value: 'author', labelKey: 'library.sortAuthor' },
     { value: 'rating', labelKey: 'library.sortRating' },
     { value: 'publishedYear', labelKey: 'library.sortPublishedYear' },
+    { value: 'pages', labelKey: 'library.sortPages' },
   ] as const;
   readonly gridSizeOptions = GRID_SIZES.map((value) => ({
     value,
@@ -85,6 +88,10 @@ export class LibraryToolbar {
     if (isBookSort(value)) {
       this.sortChanged.emit(value);
     }
+  }
+
+  toggleSortDirection(): void {
+    this.sortDirectionToggled.emit();
   }
 
   toggleGenre(value: GenreKey, event: Event): void {

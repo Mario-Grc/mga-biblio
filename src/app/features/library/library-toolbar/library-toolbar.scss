@@ -52,8 +52,22 @@
   gap: var(--space-2xs);
 }
 
-.library__sort select {
-  width: 100%;
+// Icon-only direction toggle on the same line as the select at every
+// width: the select takes the remaining space and shrinks first.
+.library__sort-controls {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.library__sort-select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.library__sort-direction {
+  flex: none;
+  width: 2.5rem;
+  padding: 0;
 }
 
 .toolbar-menu {

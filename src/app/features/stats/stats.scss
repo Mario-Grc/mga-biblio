@@ -1,0 +1,308 @@
+@use '../../../styles/mixins' as *;
+
+:host {
+  display: block;
+}
+
+.stats {
+  max-width: 75rem;
+  padding: var(--page-gutter);
+  margin: 0 auto;
+}
+
+.stats__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--space-md);
+  list-style: none;
+}
+
+.stats__item {
+  padding: var(--space-md);
+  background: var(--surface);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-panel);
+}
+
+.stats__value {
+  font-family: var(--font-serif);
+  font-size: var(--text-4xl);
+  line-height: var(--leading-tight);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats__label {
+  margin-top: var(--space-3xs);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.stats__note {
+  max-width: 48ch;
+  margin-top: var(--space-md);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.stats__year {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-lg);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.stats__year select {
+  padding: var(--space-3xs) var(--space-2xs);
+  color: var(--text);
+  font: inherit;
+  font-weight: var(--weight-regular);
+  background: var(--surface);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+.stats__challenge,
+.stats__chart,
+.stats__curiosities,
+.stats__distribution {
+  padding: var(--space-lg);
+  background: var(--surface);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-panel);
+}
+
+.stats__challenge,
+.stats__chart,
+.stats__curiosities {
+  margin-top: var(--space-lg);
+}
+
+.stats__curiosity-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-md) var(--space-lg);
+  margin-top: var(--space-md);
+}
+
+.stats__curiosity dt {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.stats__curiosity dd {
+  margin-top: var(--space-3xs);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.stats__curiosity-book {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: flex-start;
+  color: inherit;
+  text-decoration: none;
+}
+
+.stats__curiosity-cover {
+  flex: none;
+  width: 2.75rem;
+}
+
+.stats__curiosity-cover app-cover {
+  display: block;
+}
+
+.stats__curiosity-book-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3xs);
+  min-width: 0;
+}
+
+.stats__curiosity-book-title {
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.stats__curiosity-book-detail {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+@media (hover: hover) {
+  .stats__curiosity-book:hover .stats__curiosity-book-title {
+    text-decoration: underline;
+    text-underline-offset: 0.125rem;
+  }
+}
+
+.stats__challenge-text {
+  margin-top: var(--space-sm);
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats__challenge-bar {
+  margin-top: var(--space-sm);
+}
+
+.stats__challenges {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+  list-style: none;
+}
+
+.stats__challenge-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-md);
+}
+
+.stats__challenge-year {
+  min-width: 3.5rem;
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats__challenge-row-bar {
+  flex: 1;
+  min-width: 8rem;
+}
+
+.stats__challenge-row-text {
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats__chart-title {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+}
+
+.stats__months {
+  display: flex;
+  gap: var(--space-xs);
+  margin-top: var(--space-lg);
+  list-style: none;
+}
+
+.stats__month-track {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 7.5rem;
+  border-bottom: var(--border-width) solid var(--line);
+}
+
+.stats__month {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  gap: var(--space-3xs);
+}
+
+.stats__month-value {
+  min-height: calc(var(--text-xs) * var(--leading-snug));
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats__bar {
+  /* Fills its month column on mobile; capped and centred on wide screens. */
+  width: min(100%, 2.25rem);
+  background: var(--accent);
+  border-radius: var(--radius-cover) var(--radius-cover) 0 0;
+}
+
+.stats__month-label {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.stats__distributions {
+  display: grid;
+  gap: var(--space-lg);
+  margin-top: var(--space-lg);
+}
+
+.stats__distribution-note {
+  margin-top: var(--space-2xs);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.stats__distribution-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+  list-style: none;
+}
+
+.stats__distribution-row {
+  display: grid;
+  /* A narrow label column: wide enough for the usual labels, without a
+     dead gap after short ones, so the track keeps most of the row. */
+  grid-template-columns: minmax(5rem, 7.5rem) 1fr 2rem;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.stats__distribution-label {
+  @include truncate;
+
+  font-size: var(--text-sm);
+}
+
+.stats__distribution-track {
+  height: 0.625rem;
+  overflow: hidden;
+  background: var(--line);
+  border-radius: var(--radius-pill);
+}
+
+.stats__distribution-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+}
+
+.stats__distribution-count {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@include from($breakpoint-md) {
+  .stats {
+    padding: var(--space-xl);
+  }
+}
+
+@include from($breakpoint-xl) {
+  .stats {
+    padding: var(--space-2xl);
+  }
+
+  /* Two columns only when each panel is wide enough for a proper track. */
+  .stats__distributions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

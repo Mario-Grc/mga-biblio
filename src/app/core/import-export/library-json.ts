@@ -115,8 +115,7 @@ export function parseLibraryJson(text: string, options: LibraryJsonOptions): Lib
 
   for (const book of books) {
     if (book.cover.kind === 'custom' && !covers[book.id]) {
-      book.cover =
-        book.coverOriginal?.kind === 'remote' ? book.coverOriginal : { kind: 'none' };
+      book.cover = book.coverOriginal?.kind === 'remote' ? book.coverOriginal : { kind: 'none' };
     }
 
     if (book.cover.kind !== 'custom') {
@@ -138,10 +137,7 @@ export function parseLibraryJson(text: string, options: LibraryJsonOptions): Lib
   };
 }
 
-function parseBook(
-  value: unknown,
-  now: string,
-): { book: Book; unknownGenres: boolean } | null {
+function parseBook(value: unknown, now: string): { book: Book; unknownGenres: boolean } | null {
   if (!isRecord(value)) {
     return null;
   }
@@ -326,16 +322,25 @@ function parseSettings(value: unknown): UserSettings | undefined {
   }
 
   const clean: UserSettings = { metadataProviders: {} };
-  const goal = value['readingGoal'];
+  const goals = value['readingGoals'];
 
-  if (isRecord(goal)) {
-    const year = parseInteger(goal['year']);
-    const target = parseInteger(goal['target']);
+  if (Array.isArray(goals)) {
+    clean.readingGoals = goals.flatMap((entry) => {
+      if (!isRecord(entry)) {
+        return [];
+      }
 
-    if (year !== undefined && target !== undefined && target > 0) {
-      clean.readingGoal = { year, target };
-    }
+      const year = parseInteger(entry['year']);
+      const target = parseInteger(entry['target']);
+
+      return year !== undefined && target !== undefined && target > 0 ? [{ year, target }] : [];
+    });
   }
+
+  // Backups saved before goals came per year carry one legacy goal; it is
+  // passed through so normalizeUserSettings applies the same precedence
+  // (the per-year list wins) as when loading stored settings.
+  const legacyGoal = value['readingGoal'];
 
   const providers = value['metadataProviders'];
 
@@ -347,7 +352,7 @@ function parseSettings(value: unknown): UserSettings | undefined {
     }
   }
 
-  return normalizeUserSettings(clean);
+  return normalizeUserSettings({ ...clean, readingGoal: legacyGoal });
 }
 
 function parseCovers(value: unknown): Record<string, string> {
@@ -556,11 +561,7 @@ function isShelfColor(value: unknown): value is ShelfColor {
   return typeof value === 'string' && SHELF_COLORS.includes(value as ShelfColor);
 }
 
-function parseIntegerInRange(
-  value: unknown,
-  minimum: number,
-  maximum: number,
-): number | undefined {
+function parseIntegerInRange(value: unknown, minimum: number, maximum: number): number | undefined {
   const parsed = parseInteger(value);
   return parsed !== undefined && parsed >= minimum && parsed <= maximum ? parsed : undefined;
 }

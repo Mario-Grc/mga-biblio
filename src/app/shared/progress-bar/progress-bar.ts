@@ -9,7 +9,7 @@ import { Component, computed, input } from '@angular/core';
       role="progressbar"
       [attr.aria-valuemin]="0"
       [attr.aria-valuemax]="max()"
-      [attr.aria-valuenow]="value()"
+      [attr.aria-valuenow]="clampedValue()"
       [attr.aria-label]="label()"
     >
       <span class="progress__fill" [style.width.%]="percent()"></span>
@@ -21,13 +21,16 @@ export class ProgressBar {
   readonly max = input.required<number>();
   readonly label = input('');
 
+  /** Value kept inside 0..max for both the fill width and aria-valuenow. */
+  readonly clampedValue = computed(() => {
+    const max = this.max();
+
+    return max <= 0 ? 0 : Math.min(max, Math.max(0, this.value()));
+  });
+
   readonly percent = computed(() => {
     const max = this.max();
 
-    if (max <= 0) {
-      return 0;
-    }
-
-    return Math.min(100, Math.max(0, (this.value() / max) * 100));
+    return max <= 0 ? 0 : (this.clampedValue() / max) * 100;
   });
 }

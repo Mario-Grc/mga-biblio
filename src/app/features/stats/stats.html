@@ -1,0 +1,280 @@
+<main class="stats" [attr.aria-busy]="!ready()">
+  <h1 class="visually-hidden">{{ 'stats.title' | transloco }}</h1>
+
+  @if (initializationError()) {
+    <app-empty-state
+      [title]="'stats.errorTitle' | transloco"
+      [description]="'stats.errorDescription' | transloco"
+    >
+      <button class="button button--primary" type="button" (click)="retryInitialization()">
+        {{ 'stats.retry' | transloco }}
+      </button>
+    </app-empty-state>
+  } @else if (!ready()) {
+    <p role="status">{{ 'stats.loading' | transloco }}</p>
+  } @else if (summary().ownedCount === 0) {
+    <app-empty-state
+      [title]="'stats.emptyTitle' | transloco"
+      [description]="'stats.emptyDescription' | transloco"
+    >
+      <a class="button button--primary" routerLink="/library">
+        {{ 'stats.goToLibrary' | transloco }}
+      </a>
+    </app-empty-state>
+  } @else {
+    @if (summary().readCount === 0) {
+      <app-empty-state
+        [title]="'stats.noReadsTitle' | transloco"
+        [description]="'stats.noReadsDescription' | transloco"
+      >
+        <a class="button button--primary" routerLink="/library">
+          {{ 'stats.goToLibrary' | transloco }}
+        </a>
+      </app-empty-state>
+    } @else {
+      <div class="stats__year">
+        <label for="stats-year">{{ 'stats.year' | transloco }}</label>
+        <select id="stats-year" (change)="onYearChange($event)">
+          @for (option of years(); track option) {
+            @if (option === 'all') {
+              <option value="all" [selected]="year() === 'all'">
+                {{ 'stats.allYears' | transloco }}
+              </option>
+            } @else {
+              <option [value]="option" [selected]="option === year()">
+                {{ format.formatNumber(option, { useGrouping: false }) }}
+              </option>
+            }
+          }
+        </select>
+      </div>
+
+      <ul class="stats__list" role="list">
+        <li class="stats__item">
+          <p class="stats__value">{{ format.formatNumber(yearSummary().readCount) }}</p>
+          <p class="stats__label">
+            {{ (yearSummary().readCount === 1 ? 'stats.readOne' : 'stats.readMany') | transloco }}
+          </p>
+        </li>
+
+        @if (yearSummary().readWithPagesCount > 0) {
+          <li class="stats__item">
+            <p class="stats__value">{{ pagesText() }}</p>
+            <p class="stats__label">
+              {{
+                (yearSummary().pagesRead === 1 ? 'stats.pagesOne' : 'stats.pagesMany') | transloco
+              }}
+            </p>
+          </li>
+        }
+
+        @if (averageText(); as average) {
+          <li class="stats__item">
+            <p class="stats__value">{{ average }}</p>
+            <p class="stats__label">{{ 'stats.averageRating' | transloco }}</p>
+          </li>
+        }
+      </ul>
+
+      @if (year() !== 'all' && yearSummary().readCount === 0) {
+        <p class="stats__note">
+          {{ 'stats.yearEmpty' | transloco: { year: yearText() } }}
+        </p>
+      }
+      @if (yearSummary().readCount > 0 && yearSummary().readWithPagesCount === 0) {
+        @if (year() === 'all') {
+          <p class="stats__note">{{ 'stats.pagesMissing' | transloco }}</p>
+        } @else {
+          <p class="stats__note">
+            {{ 'stats.pagesMissingYear' | transloco: { year: yearText() } }}
+          </p>
+        }
+      }
+      @if (yearSummary().readCount > 0 && periodRating().ratedCount === 0) {
+        @if (year() === 'all') {
+          <p class="stats__note">{{ 'stats.ratingMissing' | transloco }}</p>
+        } @else {
+          <p class="stats__note">
+            {{ 'stats.ratingMissingYear' | transloco: { year: yearText() } }}
+          </p>
+        }
+      }
+    }
+
+    @if (challenge(); as challenge) {
+      <section class="stats__challenge" aria-labelledby="stats-challenge-title">
+        <h2 class="stats__chart-title" id="stats-challenge-title">
+          {{ 'stats.challengeTitle' | transloco }}
+        </h2>
+
+        <p class="stats__challenge-text">
+          {{
+            (challenge.readCount === 1 ? 'stats.challengeOne' : 'stats.challengeMany')
+              | transloco
+                : {
+                    count: format.formatNumber(challenge.readCount),
+                    target: format.formatNumber(challenge.target),
+                  }
+          }}
+        </p>
+
+        <app-progress-bar
+          class="stats__challenge-bar"
+          [value]="challenge.readCount"
+          [max]="challenge.target"
+          [label]="'stats.challengeProgress' | transloco"
+        />
+      </section>
+    }
+
+    @if (yearChallenges().length > 0) {
+      <section class="stats__challenge" aria-labelledby="stats-challenges-title">
+        <h2 class="stats__chart-title" id="stats-challenges-title">
+          {{ 'stats.challengesTitle' | transloco }}
+        </h2>
+
+        <ul class="stats__challenges" role="list">
+          @for (item of yearChallenges(); track item.year) {
+            <li class="stats__challenge-row">
+              <span class="stats__challenge-year">
+                {{ format.formatNumber(item.year, { useGrouping: false }) }}
+              </span>
+              <app-progress-bar
+                class="stats__challenge-row-bar"
+                [value]="item.challenge.readCount"
+                [max]="item.challenge.target"
+                [label]="
+                  'stats.challengeProgressYear'
+                    | transloco: { year: format.formatNumber(item.year, { useGrouping: false }) }
+                "
+              />
+              <span class="stats__challenge-row-text">
+                {{
+                  (item.challenge.readCount === 1 ? 'stats.challengeOne' : 'stats.challengeMany')
+                    | transloco
+                      : {
+                          count: format.formatNumber(item.challenge.readCount),
+                          target: format.formatNumber(item.challenge.target),
+                        }
+                }}
+              </span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (yearSummary().readCount > 0) {
+      <section class="stats__chart" aria-labelledby="stats-months-title">
+        <h2 class="stats__chart-title" id="stats-months-title">
+          {{ 'stats.monthsTitle' | transloco }}
+        </h2>
+
+        <ul class="stats__months" role="list">
+          @for (month of months(); track month.label) {
+            <li class="stats__month">
+              @if (month.count > 0) {
+                <span class="stats__month-value">{{ format.formatNumber(month.count) }}</span>
+              } @else {
+                <span class="stats__month-value" aria-hidden="true"></span>
+                <span class="visually-hidden">{{ format.formatNumber(0) }}</span>
+              }
+              <span class="stats__month-track" aria-hidden="true">
+                <span class="stats__bar" [style.height.%]="month.heightPercent"></span>
+              </span>
+              <span class="stats__month-label">{{ month.label }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (hasCuriosities()) {
+      <section class="stats__curiosities" aria-labelledby="stats-curiosities-title">
+        <h2 class="stats__chart-title" id="stats-curiosities-title">
+          {{ 'stats.curiositiesTitle' | transloco }}
+        </h2>
+
+        <dl class="stats__curiosity-list">
+          @if (curiosities().longest; as longest) {
+            <div class="stats__curiosity">
+              <dt>{{ 'stats.curiosityLongest' | transloco }}</dt>
+              <dd>
+                <a class="stats__curiosity-book" [routerLink]="['/book', longest.id]">
+                  <span class="stats__curiosity-cover"><app-cover [book]="longest" /></span>
+                  <span class="stats__curiosity-book-text">
+                    <span class="stats__curiosity-book-title">{{ longest.title }}</span>
+                    <span class="stats__curiosity-book-detail">
+                      {{
+                        (longest.pages === 1 ? 'library.mosaicPageOne' : 'library.mosaicPageMany')
+                          | transloco: { count: format.formatNumber(longest.pages ?? 0) }
+                      }}
+                    </span>
+                  </span>
+                </a>
+              </dd>
+            </div>
+          }
+          @if (curiosities().oldest; as oldest) {
+            <div class="stats__curiosity">
+              <dt>{{ 'stats.curiosityOldest' | transloco }}</dt>
+              <dd>
+                <a class="stats__curiosity-book" [routerLink]="['/book', oldest.id]">
+                  <span class="stats__curiosity-cover"><app-cover [book]="oldest" /></span>
+                  <span class="stats__curiosity-book-text">
+                    <span class="stats__curiosity-book-title">{{ oldest.title }}</span>
+                    <span class="stats__curiosity-book-detail">
+                      ({{ format.formatNumber(oldest.publishedYear ?? 0, { useGrouping: false }) }})
+                    </span>
+                  </span>
+                </a>
+              </dd>
+            </div>
+          }
+          @if (curiosities().stackHeightCm !== null) {
+            <div class="stats__curiosity">
+              <dt>{{ 'stats.curiosityStack' | transloco }}</dt>
+              <dd>{{ 'stats.stackHeight' | transloco: { height: stackText() } }}</dd>
+            </div>
+          }
+          @if (curiosities().pricedCount > 0) {
+            <div class="stats__curiosity">
+              <dt>{{ 'stats.curiosityValue' | transloco }}</dt>
+              <dd>{{ format.formatCurrency(curiosities().totalPrice) }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+    }
+
+    @if (distributionSections().length > 0) {
+      <div class="stats__distributions">
+        @for (section of distributionSections(); track section.id) {
+          <section class="stats__distribution" [attr.aria-labelledby]="'stats-dist-' + section.id">
+            <h2 class="stats__chart-title" [id]="'stats-dist-' + section.id">
+              {{ section.titleKey | transloco }}
+            </h2>
+
+            @if (section.noteKey) {
+              <p class="stats__distribution-note">{{ section.noteKey | transloco }}</p>
+            }
+
+            <ul class="stats__distribution-list" role="list">
+              @for (bar of section.bars; track bar.key) {
+                <li class="stats__distribution-row">
+                  <span class="stats__distribution-label">{{ bar.label }}</span>
+                  <span class="stats__distribution-track" aria-hidden="true">
+                    <span class="stats__distribution-fill" [style.width.%]="bar.percent"></span>
+                  </span>
+                  <span class="stats__distribution-count">
+                    {{ format.formatNumber(bar.count) }}
+                  </span>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+    }
+  }
+</main>

@@ -53,6 +53,7 @@
       <app-library-toolbar
         [query]="query()"
         [sort]="sort()"
+        [sortDirection]="sortDirection()"
         [activeFilterCount]="activeFilterCount()"
         [genreOptions]="genreOptions()"
         [genres]="genres()"
@@ -62,6 +63,7 @@
         [languages]="languages()"
         (queryChanged)="query.set($event)"
         (sortChanged)="setSort($event)"
+        (sortDirectionToggled)="toggleSortDirection()"
         (genreToggled)="toggleGenre($event.value, $event.checked)"
         (formatToggled)="toggleFormat($event.value, $event.checked)"
         (languageToggled)="toggleLanguage($event.value, $event.checked)"

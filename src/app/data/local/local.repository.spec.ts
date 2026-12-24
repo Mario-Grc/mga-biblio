@@ -93,7 +93,7 @@ describe('LocalRepository.importAll', () => {
         },
       ],
       settings: {
-        readingGoal: { year: 2026, target: 12 },
+        readingGoals: [{ year: 2026, target: 12 }],
         metadataProviders: { openLibrary: false },
       },
       covers: { new: 'data:image/png;base64,aGVsbG8=' },
@@ -105,7 +105,7 @@ describe('LocalRepository.importAll', () => {
     expect(repository.books().find((entry) => entry.id === 'existing')?.title).toBe('Updated');
     expect(repository.shelves().some((shelf) => shelf.id === 'classics')).toBe(true);
     expect(repository.loans()).toHaveLength(1);
-    expect(repository.settings().readingGoal).toEqual({ year: 2026, target: 12 });
+    expect(repository.settings().readingGoals).toEqual([{ year: 2026, target: 12 }]);
     expect(repository.settings().metadataProviders['openLibrary']).toBe(false);
 
     const cover = await repository.getCover('new');
@@ -198,7 +198,7 @@ describe('LocalRepository.clearAll', () => {
     });
     await repository.saveCover('book-1', new Blob(['cover'], { type: 'image/jpeg' }));
     await repository.saveSettings({
-      readingGoal: { year: 2026, target: 24 },
+      readingGoals: [{ year: 2026, target: 24 }],
       metadataProviders: { openLibrary: false },
     });
 

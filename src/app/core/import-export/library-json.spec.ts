@@ -363,10 +363,25 @@ describe('parseLibraryJson', () => {
       }),
     );
 
+    // The legacy single goal migrates into the per-year list.
     expect(result.ok && result.data.settings).toEqual({
-      readingGoal: { year: 2026, target: 24 },
+      readingGoals: [{ year: 2026, target: 24 }],
       metadataProviders: { openLibrary: true, googleBooks: false },
     });
+  });
+
+  it('prefers the per-year goals over the legacy goal for the same year', () => {
+    const result = parse(
+      rawLibrary({
+        settings: {
+          readingGoals: [{ year: 2026, target: 10 }],
+          readingGoal: { year: 2026, target: 24 },
+          metadataProviders: {},
+        },
+      }),
+    );
+
+    expect(result.ok && result.data.settings?.readingGoals).toEqual([{ year: 2026, target: 10 }]);
   });
 
   it('ignores invalid settings and invalid goals', () => {
@@ -384,6 +399,7 @@ describe('parseLibraryJson', () => {
     );
 
     expect(result.ok && result.data.settings).toEqual({
+      readingGoals: [],
       metadataProviders: { openLibrary: true, googleBooks: false },
     });
   });

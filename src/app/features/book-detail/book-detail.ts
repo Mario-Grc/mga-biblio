@@ -151,10 +151,7 @@ export class BookDetail {
     if (book.language) {
       facts.push({
         label: this.label('book.language'),
-        value:
-          book.language === 'es' || book.language === 'en'
-            ? this.label(`language.${book.language}`)
-            : book.language,
+        value: this.format.formatLanguageName(book.language),
       });
     }
 

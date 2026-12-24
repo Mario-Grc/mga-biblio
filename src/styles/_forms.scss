@@ -279,3 +279,15 @@
 .link-button--danger:focus-visible {
   color: var(--danger);
 }
+
+// Narrow exception for the one irreversible action that wipes the whole
+// library (clearing data): red at rest so it never reads as a neutral
+// action — above all on touch devices, where there is no hover. Every
+// other destructive action keeps the discreet pattern above.
+.link-button--danger-strong {
+  color: var(--danger);
+}
+
+.link-button--danger-strong:disabled {
+  color: var(--text-muted);
+}

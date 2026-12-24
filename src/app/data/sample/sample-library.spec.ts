@@ -41,6 +41,26 @@ describe('createSampleLibrary', () => {
     }
   });
 
+  it('includes annual goals over years with finished books', () => {
+    expect(library.settings.readingGoals).toEqual([
+      { year: 2026, target: 4 },
+      { year: 2025, target: 2 },
+      { year: 2024, target: 4 },
+    ]);
+
+    const finishedByYear = library.books
+      .filter(
+        (book) => book.ownership === 'owned' && book.readingStatus === 'read' && book.finishedAt,
+      )
+      .reduce<Record<string, number>>((counts, book) => {
+        const year = book.finishedAt!.slice(0, 4);
+
+        return { ...counts, [year]: (counts[year] ?? 0) + 1 };
+      }, {});
+
+    expect(finishedByYear).toEqual({ '2024': 4, '2025': 1, '2026': 1 });
+  });
+
   it('references existing shelves and books from every record', () => {
     const shelfIds = new Set(library.shelves.map((shelf) => shelf.id));
     const bookIds = new Set(library.books.map((book) => book.id));

@@ -61,7 +61,8 @@
 .backup-action,
 .shelf-row,
 .shelf-row__text,
-.shelf-row__actions {
+.shelf-row__actions,
+.goal-form {
   display: flex;
 }
 
@@ -98,7 +99,8 @@
 
 .backup-actions,
 .shelf-row,
-.shelf-row__actions {
+.shelf-row__actions,
+.goal-form {
   flex-wrap: wrap;
 }
 
@@ -108,8 +110,33 @@
 }
 
 .shelf-row,
-.shelf-row__actions {
+.shelf-row__actions,
+.goal-form {
   gap: var(--space-sm);
+}
+
+.goal-form {
+  align-items: flex-end;
+}
+
+.goal-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  list-style: none;
+}
+
+.goal-list__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.goal-list__year {
+  margin-right: var(--space-xs);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
 }
 
 .panel,

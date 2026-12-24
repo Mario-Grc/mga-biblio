@@ -175,6 +175,91 @@ describe('book-query', () => {
     expect(sortBooks(books, 'publishedYear', 'es').map((book) => book.id)).toEqual(['new', 'old']);
   });
 
+  it('sorts by pages with the longest first by default', () => {
+    const books = [
+      createBook({ id: 'short', pages: 120 }),
+      createBook({ id: 'long', pages: 880 }),
+      createBook({ id: 'mid', pages: 400 }),
+    ];
+
+    expect(sortBooks(books, 'pages', 'es').map((book) => book.id)).toEqual([
+      'long',
+      'mid',
+      'short',
+    ]);
+  });
+
+  it('inverts the direction of every criterion when asked', () => {
+    const books = [
+      createBook({
+        id: 'old',
+        title: 'Zorro',
+        authors: ['Ana'],
+        rating: 3,
+        publishedYear: 1990,
+        pages: 100,
+        addedAt: '2023-01-01T00:00:00.000Z',
+      }),
+      createBook({
+        id: 'new',
+        title: 'Árbol',
+        authors: ['Zoe'],
+        rating: 5,
+        publishedYear: 2020,
+        pages: 900,
+        addedAt: '2024-01-01T00:00:00.000Z',
+      }),
+    ];
+
+    expect(sortBooks(books, 'recent', 'es', 'asc').map((book) => book.id)).toEqual(['old', 'new']);
+    expect(sortBooks(books, 'title', 'es', 'desc').map((book) => book.id)).toEqual(['old', 'new']);
+    expect(sortBooks(books, 'author', 'es', 'desc').map((book) => book.id)).toEqual([
+      'new',
+      'old',
+    ]);
+    expect(sortBooks(books, 'rating', 'es', 'asc').map((book) => book.id)).toEqual([
+      'old',
+      'new',
+    ]);
+    expect(sortBooks(books, 'publishedYear', 'es', 'asc').map((book) => book.id)).toEqual([
+      'old',
+      'new',
+    ]);
+    expect(sortBooks(books, 'pages', 'es', 'asc').map((book) => book.id)).toEqual(['old', 'new']);
+  });
+
+  it('keeps books without pages last when sorting by pages in both directions', () => {
+    const books = [
+      createBook({ id: 'unknown', title: 'Aaa' }),
+      createBook({ id: 'zero', title: 'Aab', pages: 0 }),
+      createBook({ id: 'short', title: 'Bbb', pages: 120 }),
+      createBook({ id: 'long', title: 'Ccc', pages: 880 }),
+    ];
+
+    expect(sortBooks(books, 'pages', 'es', 'desc').map((book) => book.id)).toEqual([
+      'long',
+      'short',
+      'unknown',
+      'zero',
+    ]);
+    expect(sortBooks(books, 'pages', 'es', 'asc').map((book) => book.id)).toEqual([
+      'short',
+      'long',
+      'unknown',
+      'zero',
+    ]);
+  });
+
+  it('keeps the title tiebreak A-Z when the direction is inverted', () => {
+    const books = [
+      createBook({ id: 'z', title: 'Zorro', rating: 5 }),
+      createBook({ id: 'a', title: 'Árbol', rating: 5 }),
+    ];
+
+    expect(sortBooks(books, 'rating', 'es', 'asc').map((book) => book.id)).toEqual(['a', 'z']);
+    expect(sortBooks(books, 'rating', 'es', 'desc').map((book) => book.id)).toEqual(['a', 'z']);
+  });
+
   it('counts books by status', () => {
     const books = [
       createBook({ readingStatus: 'read' }),
