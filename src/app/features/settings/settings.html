@@ -187,6 +187,95 @@
     <p class="settings__privacy">{{ 'settings.sources.privacy' | transloco }}</p>
   </section>
 
+  <section class="settings__section" aria-labelledby="settings-goal">
+    <h2 class="settings__section-title" id="settings-goal">
+      {{ 'settings.goal.title' | transloco }}
+    </h2>
+    <p class="settings__section-description">{{ 'settings.goal.description' | transloco }}</p>
+
+    <div class="panel">
+      <div class="setting">
+        <form class="goal-form" novalidate (submit)="saveGoal($event)">
+          <label class="field">
+            <span class="field__label">
+              {{ 'settings.goal.labelYear' | transloco: { year: goalYear } }}
+            </span>
+            <input
+              id="reading-goal-input"
+              type="number"
+              size="6"
+              min="1"
+              [attr.max]="goalMax"
+              step="1"
+              inputmode="numeric"
+              autocomplete="off"
+              [value]="goalDraft()"
+              aria-describedby="reading-goal-hint"
+              (input)="onGoalInput($event)"
+            />
+          </label>
+
+          <button
+            class="button button--primary"
+            type="submit"
+            [disabled]="!ready() || goalSaving()"
+          >
+            {{ (goalSaving() ? 'settings.goal.saving' : 'settings.goal.save') | transloco }}
+          </button>
+        </form>
+
+        <p class="settings__section-description" id="reading-goal-hint">
+          {{ 'settings.goal.hint' | transloco }}
+        </p>
+
+        @if (savedGoals().length > 0) {
+          <ul class="goal-list" role="list">
+            @for (goal of savedGoals(); track goal.year) {
+              <li class="goal-list__row">
+                <span class="goal-list__text">
+                  <span class="goal-list__year">
+                    {{ format.formatNumber(goal.year, { useGrouping: false }) }}
+                  </span>
+                  {{
+                    (goal.target === 1 ? 'settings.goal.targetOne' : 'settings.goal.targetMany')
+                      | transloco: { target: format.formatNumber(goal.target) }
+                  }}
+                </span>
+                <button
+                  class="link-button link-button--danger"
+                  type="button"
+                  [disabled]="!ready() || goalSaving()"
+                  [attr.aria-label]="
+                    'settings.goal.removeYear'
+                      | transloco: { year: format.formatNumber(goal.year, { useGrouping: false }) }
+                  "
+                  (click)="removeGoal(goal.year)"
+                >
+                  {{ 'settings.goal.remove' | transloco }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+
+        @if (goalInvalid()) {
+          <p class="settings__error" role="alert">
+            {{ 'settings.goal.invalid' | transloco: { min: 1, max: goalMax } }}
+          </p>
+        }
+        @if (goalSaveError()) {
+          <p class="settings__error" role="alert">{{ 'settings.goal.saveError' | transloco }}</p>
+        }
+        @if (goalSaved()) {
+          <p class="settings__notice" role="status">{{ 'settings.goal.saved' | transloco }}</p>
+        }
+        @if (goalRemoved()) {
+          <p class="settings__notice" role="status">{{ 'settings.goal.removed' | transloco }}</p>
+        }
+      </div>
+    </div>
+  </section>
+
   <section class="settings__section" aria-labelledby="settings-shelves">
     <h2 class="settings__section-title" id="settings-shelves">
       {{ 'nav.shelves' | transloco }}

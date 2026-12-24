@@ -2,6 +2,8 @@ import type { Book } from '../models';
 import {
   averageRatingInYear,
   defaultYear,
+  parseReadingGoalTarget,
+  readingChallenge,
   readingInYear,
   readingSummary,
   readsByMonth,
@@ -77,6 +79,7 @@ describe('statistics', () => {
     expect(yearOptions(books, 2026)).toEqual(['all', 2026, 2025, 2024]);
     expect(yearOptions(books, 2027)).toEqual(['all', 2027, 2026, 2025, 2024]);
     expect(yearOptions([], 2026)).toEqual(['all', 2026]);
+    expect(yearOptions([], 2026, [2024])).toEqual(['all', 2026, 2024]);
   });
 
   it('resolves the year to show: picked, current with reads, latest with reads, current', () => {
@@ -131,5 +134,36 @@ describe('statistics', () => {
     ];
 
     expect(readsByMonth(books, 2026)).toEqual([2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2]);
+    // All years together add up by calendar month.
+    expect(readsByMonth(books, 'all')).toEqual([3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2]);
+  });
+
+  it('parses the goal typed in Ajustes', () => {
+    expect(parseReadingGoalTarget('')).toBeNull();
+    expect(parseReadingGoalTarget('  ')).toBeNull();
+    expect(parseReadingGoalTarget('12')).toBe(12);
+    expect(parseReadingGoalTarget(' 24 ')).toBe(24);
+    expect(parseReadingGoalTarget('0')).toBeUndefined();
+    expect(parseReadingGoalTarget('-3')).toBeUndefined();
+    expect(parseReadingGoalTarget('2.5')).toBeUndefined();
+    expect(parseReadingGoalTarget('mil')).toBeUndefined();
+    expect(parseReadingGoalTarget('1001')).toBeUndefined();
+    expect(parseReadingGoalTarget('1e2')).toBeUndefined();
+    expect(parseReadingGoalTarget('0x10')).toBeUndefined();
+  });
+
+  it('counts finished books towards the target of one year', () => {
+    const finished = (id: string, finishedAt: string) => createBook({ id, finishedAt });
+    const books = [
+      finished('a', '2026-01-10'),
+      finished('b', '2026-02-10'),
+      finished('c', '2026-03-10'),
+      finished('old', '2025-06-10'),
+    ];
+
+    expect(readingChallenge(books, 2026, 10)).toEqual({ target: 10, readCount: 3 });
+    expect(readingChallenge(books, 2026, 2)).toEqual({ target: 2, readCount: 3 });
+    expect(readingChallenge(books, 2025, 2)).toMatchObject({ readCount: 1 });
+    expect(readingChallenge(books, 2027, 10)).toMatchObject({ readCount: 0 });
   });
 });

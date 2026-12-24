@@ -143,7 +143,7 @@ const books: Book[] = [
     'Los renglones torcidos de Dios',
     ['Torcuato Luca de Tena'],
     '9788408081357',
-    'reading',
+    'read',
     [SUMMER, FAVORITES_SHELF_ID],
     {
       publisher: 'Planeta',
@@ -151,8 +151,9 @@ const books: Book[] = [
       pages: 439,
       format: 'paperback',
       genres: ['mystery'],
-      progressPage: 250,
-      startedAt: '2025-02-10',
+      rating: 4,
+      startedAt: '2026-01-08',
+      finishedAt: '2026-04-18',
       location: 'Dormitorio',
       notes:
         'El internado psiquiátrico funciona como un laberinto. La protagonista duda de todo, y el lector con ella.',
@@ -277,7 +278,7 @@ const books: Book[] = [
       format: 'paperback',
       genres: ['essay'],
       progressPage: 180,
-      startedAt: '2025-02-20',
+      startedAt: '2026-11-03',
       location: 'Estudio',
       synopsis:
         'Un recorrido personal por la historia del libro, desde los papiros y las bibliotecas de la Antigüedad hasta las librerías de hoy.',
@@ -299,7 +300,7 @@ const books: Book[] = [
       format: 'hardcover',
       genres: ['essay', 'history'],
       progressPage: 210,
-      startedAt: '2025-01-25',
+      startedAt: '2026-10-19',
       location: 'Estudio',
     },
   ),
@@ -402,7 +403,16 @@ export function createSampleLibrary(now = new Date()): LibraryExport {
     })),
     shelves: shelves.map((shelf) => ({ ...shelf })),
     loans: loans.map((loan) => ({ ...loan })),
-    settings: createDefaultUserSettings(),
+    settings: {
+      ...createDefaultUserSettings(),
+      // Matches the finished books below: 2024 met (4/4), 2025 missed by one (1/2),
+      // 2026 in progress (1/4 so far).
+      readingGoals: [
+        { year: 2026, target: 4 },
+        { year: 2025, target: 2 },
+        { year: 2024, target: 4 },
+      ],
+    },
     covers: {},
   };
 }

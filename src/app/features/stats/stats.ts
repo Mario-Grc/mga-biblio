@@ -2,17 +2,26 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { FormatService } from '../../core/i18n/format.service';
+import { normalizeReadingGoals, readingGoalForYear } from '../../core/models';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import {
   averageRatingInYear,
   defaultYear,
+  readingChallenge,
   readingInYear,
   readingSummary,
   readsByMonth,
   yearOptions,
+  type ReadingChallenge,
   type YearChoice,
 } from '../../core/statistics/statistics';
 import { EmptyState } from '../../shared/empty-state/empty-state';
+import { ProgressBar } from '../../shared/progress-bar/progress-bar';
+
+interface YearChallengeItem {
+  year: number;
+  challenge: ReadingChallenge;
+}
 
 interface MonthBar {
   label: string;
@@ -22,7 +31,7 @@ interface MonthBar {
 }
 
 @Component({
-  imports: [EmptyState, RouterLink, TranslocoPipe],
+  imports: [EmptyState, ProgressBar, RouterLink, TranslocoPipe],
   selector: 'app-stats',
   styleUrl: './stats.scss',
   templateUrl: './stats.html',
@@ -39,10 +48,22 @@ export class Stats {
   /** Period chosen in the selector; null means "the default year". */
   private readonly pickedYear = signal<YearChoice | null>(null);
 
-  readonly years = computed(() => yearOptions(this.repository.books(), new Date().getFullYear()));
+  /** Years that only have a saved goal still appear in the selector. */
+  private readonly goalYears = computed(() =>
+    (this.repository.settings().readingGoals ?? []).map((goal) => goal.year),
+  );
+
+  readonly years = computed(() =>
+    yearOptions(this.repository.books(), new Date().getFullYear(), this.goalYears()),
+  );
 
   readonly year = computed(() =>
-    defaultYear(this.repository.books(), this.pickedYear(), new Date().getFullYear()),
+    defaultYear(
+      this.repository.books(),
+      this.pickedYear(),
+      new Date().getFullYear(),
+      this.goalYears(),
+    ),
   );
 
   /** The year without thousands grouping: "2026", never "2,026" (empty for "all years"). */
@@ -54,6 +75,39 @@ export class Stats {
 
   readonly yearSummary = computed(() => readingInYear(this.repository.books(), this.year()));
   readonly periodRating = computed(() => averageRatingInYear(this.repository.books(), this.year()));
+
+  /**
+   * Annual challenge (STAT-03): each saved goal belongs to its own year, so
+   * the detail only shows when exactly that year is chosen. For "all years"
+   * yearChallenges lists every saved year instead.
+   */
+  readonly challenge = computed(() => {
+    const year = this.year();
+
+    if (typeof year !== 'number') {
+      return null;
+    }
+
+    const goal = readingGoalForYear(this.repository.settings(), year);
+
+    return goal && goal.target > 0
+      ? readingChallenge(this.repository.books(), year, goal.target)
+      : null;
+  });
+
+  readonly yearChallenges = computed<YearChallengeItem[]>(() => {
+    if (this.year() !== 'all') {
+      return [];
+    }
+
+    const books = this.repository.books();
+
+    return normalizeReadingGoals(this.repository.settings().readingGoals).map((goal) => {
+      const challenge = readingChallenge(books, goal.year, goal.target);
+
+      return { year: goal.year, challenge };
+    });
+  });
 
   readonly pagesText = computed(() => this.format.formatNumber(this.yearSummary().pagesRead));
   readonly averageText = computed(() => {
@@ -68,11 +122,7 @@ export class Stats {
   });
 
   readonly months = computed<MonthBar[]>(() => {
-    const year = this.year();
-    const counts =
-      typeof year === 'number'
-        ? readsByMonth(this.repository.books(), year)
-        : Array.from({ length: 12 }, () => 0);
+    const counts = readsByMonth(this.repository.books(), this.year());
     const max = Math.max(...counts);
 
     return counts.map((count, month) => ({

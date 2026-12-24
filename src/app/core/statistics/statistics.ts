@@ -83,9 +83,19 @@ export function readYears(books: readonly Book[]): number[] {
   return [...years].sort((a, b) => b - a);
 }
 
-/** "All years" first, then the current year and years with finished books, most recent first. */
-export function yearOptions(books: readonly Book[], currentYear: number): YearChoice[] {
-  const years = [...new Set([currentYear, ...readYears(books)])].sort((a, b) => b - a);
+/**
+ * "All years" first, then the current year, years with finished books and
+ * any extra years (such as years that only have a reading goal), most
+ * recent first.
+ */
+export function yearOptions(
+  books: readonly Book[],
+  currentYear: number,
+  extraYears: readonly number[] = [],
+): YearChoice[] {
+  const years = [...new Set([currentYear, ...readYears(books), ...extraYears])].sort(
+    (a, b) => b - a,
+  );
 
   return ['all', ...years];
 }
@@ -99,8 +109,9 @@ export function defaultYear(
   books: readonly Book[],
   pickedYear: YearChoice | null,
   currentYear: number,
+  extraYears: readonly number[] = [],
 ): YearChoice {
-  if (pickedYear !== null && yearOptions(books, currentYear).includes(pickedYear)) {
+  if (pickedYear !== null && yearOptions(books, currentYear, extraYears).includes(pickedYear)) {
     return pickedYear;
   }
 
@@ -154,14 +165,58 @@ export function averageRatingInYear(books: readonly Book[], year: YearChoice): P
   };
 }
 
-/** Books finished in each month of the year, January first (STAT-04). */
-export function readsByMonth(books: readonly Book[], year: number): number[] {
+/** Largest accepted annual reading goal (SET-04). */
+export const MAX_READING_GOAL = 1000;
+
+/**
+ * Parses the goal typed in Ajustes (SET-04): an integer between 1 and
+ * MAX_READING_GOAL, null for an empty field (no goal), or undefined when
+ * the text is not a usable goal.
+ */
+export function parseReadingGoalTarget(draft: string): number | null | undefined {
+  const text = draft.trim();
+
+  if (text === '') {
+    return null;
+  }
+
+  const value = /^\d+$/.test(text) ? Number(text) : Number.NaN;
+
+  return Number.isInteger(value) && value >= 1 && value <= MAX_READING_GOAL ? value : undefined;
+}
+
+export interface ReadingChallenge {
+  target: number;
+  readCount: number;
+}
+
+/**
+ * Annual reading challenge for one year (STAT-03). `target` must be a
+ * positive goal (SET-04). The figures speak for themselves ("9 of 10"), so
+ * no pace phrase is derived from the date.
+ */
+export function readingChallenge(
+  books: readonly Book[],
+  year: number,
+  target: number,
+): ReadingChallenge {
+  const readCount = readingInYear(books, year).readCount;
+
+  return { target, readCount };
+}
+
+/**
+ * Books finished in each month, January first (STAT-04). For one year it
+ * counts only that year; for "all years" it adds every year together by
+ * calendar month.
+ */
+export function readsByMonth(books: readonly Book[], year: YearChoice): number[] {
   const months = Array.from({ length: 12 }, () => 0);
 
   for (const book of readBooks(books)) {
     const finished = finishedYearMonth(book);
 
-    if (finished?.year === year) {
+    if (finished && (year === 'all' || finished.year === year)) {
       months[finished.month] += 1;
     }
   }

@@ -19,6 +19,10 @@ import { sortShelves } from '../../core/library/shelf-actions';
 import {
   isMetadataProviderDisabled,
   isMetadataProviderEnabled,
+  normalizeReadingGoals,
+  readingGoalForYear,
+  upsertReadingGoal,
+  withoutReadingGoal,
   type Shelf,
 } from '../../core/models';
 import { MetadataService } from '../../core/metadata/metadata.service';
@@ -32,6 +36,7 @@ import {
   type ThemePreference,
 } from '../../core/preferences/preferences';
 import { LibraryRepository } from '../../core/repositories/library.repository';
+import { MAX_READING_GOAL, parseReadingGoalTarget } from '../../core/statistics/statistics';
 import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import { ShelfDialog } from '../../shared/shelf-dialog/shelf-dialog';
 import { DataClearDialog } from './data-clear-dialog/data-clear-dialog';
@@ -52,7 +57,7 @@ export class Settings {
   readonly appearance = inject(AppearanceService);
   readonly language = inject(LanguageService);
   readonly currency = inject(CurrencyService);
-  private readonly format = inject(FormatService);
+  readonly format = inject(FormatService);
   readonly providers = this.metadata.providers;
   readonly textSizes = TEXT_SIZES;
   readonly themes = THEME_PREFERENCES;
@@ -63,6 +68,32 @@ export class Settings {
   readonly shelvesError = this.repository.initializationError;
   readonly saving = signal<string | null>(null);
   readonly error = signal(false);
+
+  readonly goalMax = MAX_READING_GOAL;
+  /** The form edits this year's goal; other years keep their saved goals. */
+  readonly goalYear = Number(localToday().slice(0, 4));
+  /** Typed-but-unsaved goal text; saving or clearing the field drops the override. */
+  private readonly goalDraftOverride = signal<string | null>(null);
+  /** Draft of this year's goal (SET-04): what the user typed, else the saved goal. */
+  readonly goalDraft = computed(() => {
+    const override = this.goalDraftOverride();
+
+    if (override !== null) {
+      return override;
+    }
+
+    const target = readingGoalForYear(this.repository.settings(), this.goalYear)?.target;
+
+    return target === undefined ? '' : String(target);
+  });
+  readonly savedGoals = computed(() =>
+    normalizeReadingGoals(this.repository.settings().readingGoals),
+  );
+  readonly goalSaving = signal(false);
+  readonly goalInvalid = signal(false);
+  readonly goalSaveError = signal(false);
+  readonly goalSaved = signal(false);
+  readonly goalRemoved = signal(false);
   readonly hasActiveSources = computed(() =>
     this.providers.some((provider) => this.isEnabled(provider.id)),
   );
@@ -152,6 +183,81 @@ export class Settings {
       this.error.set(true);
     } finally {
       this.saving.set(null);
+    }
+  }
+
+  onGoalInput(event: Event): void {
+    this.goalDraftOverride.set((event.target as HTMLInputElement).value);
+    this.goalInvalid.set(false);
+    this.goalSaved.set(false);
+    this.goalRemoved.set(false);
+  }
+
+  async saveGoal(event: Event): Promise<void> {
+    event.preventDefault();
+
+    if (this.goalSaving()) {
+      return;
+    }
+
+    const target = parseReadingGoalTarget(this.goalDraft());
+
+    if (target === undefined) {
+      this.goalInvalid.set(true);
+      this.goalSaved.set(false);
+      this.goalRemoved.set(false);
+      return;
+    }
+
+    this.goalSaving.set(true);
+    this.goalInvalid.set(false);
+    this.goalSaveError.set(false);
+    this.goalSaved.set(false);
+    this.goalRemoved.set(false);
+
+    try {
+      const current = this.repository.settings();
+      const goals = current.readingGoals ?? [];
+
+      await this.repository.saveSettings({
+        ...current,
+        readingGoals:
+          target === null
+            ? withoutReadingGoal(goals, this.goalYear)
+            : upsertReadingGoal(goals, { year: this.goalYear, target }),
+      });
+      this.goalDraftOverride.set(null);
+      this.goalSaved.set(true);
+    } catch {
+      this.goalSaveError.set(true);
+    } finally {
+      this.goalSaving.set(false);
+    }
+  }
+
+  async removeGoal(year: number): Promise<void> {
+    if (this.goalSaving()) {
+      return;
+    }
+
+    this.goalSaving.set(true);
+    this.goalSaveError.set(false);
+    this.goalSaved.set(false);
+    this.goalRemoved.set(false);
+
+    try {
+      const current = this.repository.settings();
+
+      await this.repository.saveSettings({
+        ...current,
+        readingGoals: withoutReadingGoal(current.readingGoals ?? [], year),
+      });
+      this.goalDraftOverride.set(null);
+      this.goalRemoved.set(true);
+    } catch {
+      this.goalSaveError.set(true);
+    } finally {
+      this.goalSaving.set(false);
     }
   }
 

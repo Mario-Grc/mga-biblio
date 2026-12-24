@@ -1,5 +1,18 @@
-import { createFavoritesShelf, createDefaultUserSettings, type Book, type Loan, type Shelf } from '../models';
-import { prepareCsvImport, prepareLibraryImport, previewImport, resolveImport, combineBooks, detectImportKind } from './import-plan';
+import {
+  createFavoritesShelf,
+  createDefaultUserSettings,
+  type Book,
+  type Loan,
+  type Shelf,
+} from '../models';
+import {
+  prepareCsvImport,
+  prepareLibraryImport,
+  previewImport,
+  resolveImport,
+  combineBooks,
+  detectImportKind,
+} from './import-plan';
 import type { ParsedLibrary } from './library-json';
 
 const NOW = '2026-06-01T10:00:00.000Z';
@@ -179,7 +192,12 @@ describe('preview and resolve', () => {
     expect(preview.newBooks).toBe(0);
     expect(preview.conflicts).toBe(2);
 
-    const { data, summary } = resolveImport(preparation, { ...current, shelves: [], settings: createDefaultUserSettings() }, 'combine', { now: NOW });
+    const { data, summary } = resolveImport(
+      preparation,
+      { ...current, shelves: [], settings: createDefaultUserSettings() },
+      'combine',
+      { now: NOW },
+    );
 
     expect(summary).toEqual({ added: 0, updated: 2, skipped: 0 });
     expect(data.books.map((entry) => entry.id)).toEqual(['same-id', 'local-isbn']);
@@ -204,10 +222,22 @@ describe('preview and resolve', () => {
 
   it('applies the three modes', () => {
     const preparation = jsonPreparation({
-      books: [book({ id: 'local', title: 'From file', readingStatus: 'read', updatedAt: '2026-05-05T00:00:00.000Z' })],
+      books: [
+        book({
+          id: 'local',
+          title: 'From file',
+          readingStatus: 'read',
+          updatedAt: '2026-05-05T00:00:00.000Z',
+        }),
+      ],
     });
     const local = book({ id: 'local', title: 'Local', readingStatus: 'pending' });
-    const current = { books: [local], shelves: [] as Shelf[], loans: [] as Loan[], settings: createDefaultUserSettings() };
+    const current = {
+      books: [local],
+      shelves: [] as Shelf[],
+      loans: [] as Loan[],
+      settings: createDefaultUserSettings(),
+    };
 
     const skipped = resolveImport(preparation, current, 'skip', { now: NOW });
     expect(skipped.data.books).toEqual([]);
@@ -282,7 +312,10 @@ describe('preview and resolve', () => {
   });
 
   it('restores settings only from JSON', () => {
-    const settings = { readingGoal: { year: 2026, target: 10 }, metadataProviders: { openLibrary: true } };
+    const settings = {
+      readingGoals: [{ year: 2026, target: 10 }],
+      metadataProviders: { openLibrary: true },
+    };
     const preparation = jsonPreparation({ settings });
     const current = {
       books: [] as Book[],
@@ -307,13 +340,12 @@ describe('preview and resolve', () => {
   it('previews settings only when the JSON carries them', () => {
     const current = { books: [] as Book[], loans: [] as Loan[] };
 
-    expect(previewImport(jsonPreparation({ settings: undefined }), current, 'combine').restoresSettings).toBe(false);
     expect(
-      previewImport(
-        jsonPreparation({ settings: createDefaultUserSettings() }),
-        current,
-        'combine',
-      ).restoresSettings,
+      previewImport(jsonPreparation({ settings: undefined }), current, 'combine').restoresSettings,
+    ).toBe(false);
+    expect(
+      previewImport(jsonPreparation({ settings: createDefaultUserSettings() }), current, 'combine')
+        .restoresSettings,
     ).toBe(true);
   });
 });
@@ -322,18 +354,28 @@ describe('shelves, covers and loans in the plan', () => {
   it('creates only the shelves used by written books', () => {
     const shelves: Shelf[] = [
       { id: 'used-shelf', kind: 'custom', name: 'Usada', color: 'teal', order: 4, createdAt: NOW },
-      { id: 'unused-shelf', kind: 'custom', name: 'Sin uso', color: 'blue', order: 5, createdAt: NOW },
+      {
+        id: 'unused-shelf',
+        kind: 'custom',
+        name: 'Sin uso',
+        color: 'blue',
+        order: 5,
+        createdAt: NOW,
+      },
     ];
-    const preparation = prepareLibraryImport(parsed({ books: [book({ shelfIds: ['used-shelf'] })], shelves }), {
-      fileName: 'backup.json',
-      existingShelves: [favorites],
-      locale: 'es',
-      now: NOW,
-      createId: (() => {
-        let index = 0;
-        return () => `new-${index++}`;
-      })(),
-    });
+    const preparation = prepareLibraryImport(
+      parsed({ books: [book({ shelfIds: ['used-shelf'] })], shelves }),
+      {
+        fileName: 'backup.json',
+        existingShelves: [favorites],
+        locale: 'es',
+        now: NOW,
+        createId: (() => {
+          let index = 0;
+          return () => `new-${index++}`;
+        })(),
+      },
+    );
     const current = {
       books: [] as Book[],
       shelves: [favorites],
@@ -426,14 +468,26 @@ describe('shelves, covers and loans in the plan', () => {
     const preparation = jsonPreparation({
       books: [book({ id: 'local-book' })],
       loans: [
-        { id: 'file-loan', bookId: 'local-book', direction: 'lent', person: 'File', since: '2026-01-01' },
+        {
+          id: 'file-loan',
+          bookId: 'local-book',
+          direction: 'lent',
+          person: 'File',
+          since: '2026-01-01',
+        },
       ],
     });
     const current = {
       books: [book({ id: 'local-book' })],
       shelves: [] as Shelf[],
       loans: [
-        { id: 'local-loan', bookId: 'local-book', direction: 'lent', person: 'Local', since: '2025-01-01' },
+        {
+          id: 'local-loan',
+          bookId: 'local-book',
+          direction: 'lent',
+          person: 'Local',
+          since: '2025-01-01',
+        },
       ] as Loan[],
       settings: createDefaultUserSettings(),
     };
@@ -465,14 +519,28 @@ describe('shelves, covers and loans in the plan', () => {
     const preparation = jsonPreparation({
       books: [book({ id: 'local-book' })],
       loans: [
-        { id: 'same', bookId: 'local-book', direction: 'lent', person: 'File', since: '2026-01-01', returnedAt: '2026-02-01' },
+        {
+          id: 'same',
+          bookId: 'local-book',
+          direction: 'lent',
+          person: 'File',
+          since: '2026-01-01',
+          returnedAt: '2026-02-01',
+        },
       ],
     });
     const current = {
       books: [book({ id: 'local-book' })],
       shelves: [] as Shelf[],
       loans: [
-        { id: 'same', bookId: 'local-book', direction: 'lent', person: 'Local', since: '2025-01-01', returnedAt: '2025-02-01' },
+        {
+          id: 'same',
+          bookId: 'local-book',
+          direction: 'lent',
+          person: 'Local',
+          since: '2025-01-01',
+          returnedAt: '2025-02-01',
+        },
       ] as Loan[],
       settings: createDefaultUserSettings(),
     };
@@ -483,7 +551,9 @@ describe('shelves, covers and loans in the plan', () => {
   it('drops loans of books that are not written', () => {
     const preparation = jsonPreparation({
       books: [book({ id: 'local-book' })],
-      loans: [{ id: 'loan', bookId: 'other-book', direction: 'lent', person: 'Ana', since: '2026-01-01' }],
+      loans: [
+        { id: 'loan', bookId: 'other-book', direction: 'lent', person: 'Ana', since: '2026-01-01' },
+      ],
     });
     const current = {
       books: [book({ id: 'local-book' })],
@@ -608,11 +678,8 @@ describe('combineBooks', () => {
 
   it('prefers a local custom cover, then an imported custom cover', () => {
     expect(
-      combineBooks(
-        book({ cover: { kind: 'custom' } }),
-        book({ cover: { kind: 'custom' } }),
-        NOW,
-      ).cover,
+      combineBooks(book({ cover: { kind: 'custom' } }), book({ cover: { kind: 'custom' } }), NOW)
+        .cover,
     ).toEqual({ kind: 'custom' });
     expect(
       combineBooks(
@@ -622,15 +689,27 @@ describe('combineBooks', () => {
       ).cover,
     ).toEqual({ kind: 'custom' });
     expect(
-      combineBooks(book({ cover: { kind: 'none' } }), book({ cover: { kind: 'remote', url: 'https://example.com/a.jpg' } }), NOW).cover,
+      combineBooks(
+        book({ cover: { kind: 'none' } }),
+        book({ cover: { kind: 'remote', url: 'https://example.com/a.jpg' } }),
+        NOW,
+      ).cover,
     ).toEqual({ kind: 'remote', url: 'https://example.com/a.jpg' });
   });
 
   it('recalculates the review flag', () => {
     const incomplete = book({ review: 'incomplete' });
 
-    expect(combineBooks(incomplete, book({ cover: { kind: 'remote', url: 'https://example.com/a.jpg' } }), NOW).review).toBeUndefined();
-    expect(combineBooks(book({ review: 'not-found' }), book({ cover: { kind: 'none' } }), NOW).review).toBe('not-found');
+    expect(
+      combineBooks(
+        incomplete,
+        book({ cover: { kind: 'remote', url: 'https://example.com/a.jpg' } }),
+        NOW,
+      ).review,
+    ).toBeUndefined();
+    expect(
+      combineBooks(book({ review: 'not-found' }), book({ cover: { kind: 'none' } }), NOW).review,
+    ).toBe('not-found');
     expect(
       combineBooks(
         book({ title: '', authors: [], cover: { kind: 'none' }, review: undefined }),

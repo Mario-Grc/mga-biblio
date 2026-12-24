@@ -132,6 +132,85 @@ describe('Settings', () => {
     ).toContain('$12.50');
   });
 
+  it('saves and clears the annual reading goal, keeping other years', async () => {
+    repository.settings.set({
+      readingGoals: [{ year: new Date().getFullYear() - 1, target: 12 }],
+      metadataProviders: { openLibrary: true },
+    });
+    const fixture = TestBed.createComponent(Settings);
+    fixture.detectChanges();
+
+    const input = fixture.nativeElement.querySelector('#reading-goal-input') as HTMLInputElement;
+    const form = fixture.nativeElement.querySelector('.goal-form') as HTMLFormElement;
+
+    expect(input.value).toBe('');
+
+    input.value = '24';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    form.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(repository.settings().readingGoals).toEqual([
+      {
+        year: new Date().getFullYear(),
+        target: 24,
+      },
+      { year: new Date().getFullYear() - 1, target: 12 },
+    ]);
+    expect(input.value).toBe('24');
+
+    input.value = '';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    form.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+
+    expect(repository.settings().readingGoals).toEqual([
+      { year: new Date().getFullYear() - 1, target: 12 },
+    ]);
+
+    input.value = '0';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    form.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(repository.settings().readingGoals).toEqual([
+      { year: new Date().getFullYear() - 1, target: 12 },
+    ]);
+    expect(fixture.nativeElement.querySelector('.goal-form')?.parentElement?.textContent).toContain(
+      'between 1 and 1000',
+    );
+  });
+
+  it('removes one saved goal year without touching the others', async () => {
+    const year = new Date().getFullYear();
+    repository.settings.set({
+      readingGoals: [
+        { year, target: 14 },
+        { year: year - 1, target: 12 },
+      ],
+      metadataProviders: { openLibrary: true },
+    });
+    const fixture = TestBed.createComponent(Settings);
+    fixture.detectChanges();
+
+    const removeButtons = fixture.nativeElement.querySelectorAll(
+      '.goal-list__row button',
+    ) as NodeListOf<HTMLButtonElement>;
+
+    expect(removeButtons.length).toBe(2);
+
+    removeButtons[0].click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(repository.settings().readingGoals).toEqual([{ year: year - 1, target: 12 }]);
+  });
+
   it('shows and applies the current theme', () => {
     const fixture = TestBed.createComponent(Settings);
     fixture.detectChanges();
@@ -212,7 +291,7 @@ describe('Settings', () => {
 
   it('keeps the existing reading goal when saving sources', async () => {
     repository.settings.set({
-      readingGoal: { year: 2026, target: 24 },
+      readingGoals: [{ year: 2026, target: 24 }],
       metadataProviders: { openLibrary: true },
     });
     const fixture = TestBed.createComponent(Settings);
@@ -223,7 +302,7 @@ describe('Settings', () => {
     checkbox.dispatchEvent(new Event('change'));
     await fixture.whenStable();
 
-    expect(repository.settings().readingGoal).toEqual({ year: 2026, target: 24 });
+    expect(repository.settings().readingGoals).toEqual([{ year: 2026, target: 24 }]);
   });
 
   it('shows the favorites shelf without actions', () => {
@@ -570,7 +649,7 @@ describe('Settings', () => {
       ]);
       repository.shelves.set([favorites, customShelf]);
       repository.settings.set({
-        readingGoal: { year: 2026, target: 24 },
+        readingGoals: [{ year: 2026, target: 24 }],
         metadataProviders: { openLibrary: false },
       });
       const fixture = TestBed.createComponent(Settings);
@@ -586,7 +665,7 @@ describe('Settings', () => {
       expect(repository.loans()).toHaveLength(0);
       expect(repository.shelves()).toHaveLength(1);
       expect(repository.shelves()[0].kind).toBe('favorites');
-      expect(repository.settings().readingGoal).toBeUndefined();
+      expect(repository.settings().readingGoals).toEqual([]);
       expect(repository.settings().metadataProviders['openLibrary']).toBe(true);
       expect(clearSection(fixture).querySelector('[role="status"]')?.textContent).toContain(
         'Data deleted',

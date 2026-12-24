@@ -21,81 +21,148 @@
         {{ 'stats.goToLibrary' | transloco }}
       </a>
     </app-empty-state>
-  } @else if (summary().readCount === 0) {
-    <app-empty-state
-      [title]="'stats.noReadsTitle' | transloco"
-      [description]="'stats.noReadsDescription' | transloco"
-    >
-      <a class="button button--primary" routerLink="/library">
-        {{ 'stats.goToLibrary' | transloco }}
-      </a>
-    </app-empty-state>
   } @else {
-    <div class="stats__year">
-      <label for="stats-year">{{ 'stats.year' | transloco }}</label>
-      <select id="stats-year" [value]="year()" (change)="onYearChange($event)">
-        @for (option of years(); track option) {
-          @if (option === 'all') {
-            <option value="all">{{ 'stats.allYears' | transloco }}</option>
-          } @else {
-            <option [value]="option">
-              {{ format.formatNumber(option, { useGrouping: false }) }}
-            </option>
+    @if (summary().readCount === 0) {
+      <app-empty-state
+        [title]="'stats.noReadsTitle' | transloco"
+        [description]="'stats.noReadsDescription' | transloco"
+      >
+        <a class="button button--primary" routerLink="/library">
+          {{ 'stats.goToLibrary' | transloco }}
+        </a>
+      </app-empty-state>
+    } @else {
+      <div class="stats__year">
+        <label for="stats-year">{{ 'stats.year' | transloco }}</label>
+        <select id="stats-year" [value]="year()" (change)="onYearChange($event)">
+          @for (option of years(); track option) {
+            @if (option === 'all') {
+              <option value="all">{{ 'stats.allYears' | transloco }}</option>
+            } @else {
+              <option [value]="option">
+                {{ format.formatNumber(option, { useGrouping: false }) }}
+              </option>
+            }
           }
-        }
-      </select>
-    </div>
+        </select>
+      </div>
 
-    <ul class="stats__list" role="list">
-      <li class="stats__item">
-        <p class="stats__value">{{ format.formatNumber(yearSummary().readCount) }}</p>
-        <p class="stats__label">
-          {{ (yearSummary().readCount === 1 ? 'stats.readOne' : 'stats.readMany') | transloco }}
-        </p>
-      </li>
-
-      @if (yearSummary().readWithPagesCount > 0) {
+      <ul class="stats__list" role="list">
         <li class="stats__item">
-          <p class="stats__value">{{ pagesText() }}</p>
+          <p class="stats__value">{{ format.formatNumber(yearSummary().readCount) }}</p>
           <p class="stats__label">
-            {{ (yearSummary().pagesRead === 1 ? 'stats.pagesOne' : 'stats.pagesMany') | transloco }}
+            {{ (yearSummary().readCount === 1 ? 'stats.readOne' : 'stats.readMany') | transloco }}
           </p>
         </li>
-      }
 
-      @if (averageText(); as average) {
-        <li class="stats__item">
-          <p class="stats__value">{{ average }}</p>
-          <p class="stats__label">{{ 'stats.averageRating' | transloco }}</p>
-        </li>
-      }
-    </ul>
+        @if (yearSummary().readWithPagesCount > 0) {
+          <li class="stats__item">
+            <p class="stats__value">{{ pagesText() }}</p>
+            <p class="stats__label">
+              {{
+                (yearSummary().pagesRead === 1 ? 'stats.pagesOne' : 'stats.pagesMany') | transloco
+              }}
+            </p>
+          </li>
+        }
 
-    @if (year() !== 'all' && yearSummary().readCount === 0) {
-      <p class="stats__note">
-        {{ 'stats.yearEmpty' | transloco: { year: yearText() } }}
-      </p>
-    }
-    @if (yearSummary().readCount > 0 && yearSummary().readWithPagesCount === 0) {
-      @if (year() === 'all') {
-        <p class="stats__note">{{ 'stats.pagesMissing' | transloco }}</p>
-      } @else {
+        @if (averageText(); as average) {
+          <li class="stats__item">
+            <p class="stats__value">{{ average }}</p>
+            <p class="stats__label">{{ 'stats.averageRating' | transloco }}</p>
+          </li>
+        }
+      </ul>
+
+      @if (year() !== 'all' && yearSummary().readCount === 0) {
         <p class="stats__note">
-          {{ 'stats.pagesMissingYear' | transloco: { year: yearText() } }}
+          {{ 'stats.yearEmpty' | transloco: { year: yearText() } }}
         </p>
       }
-    }
-    @if (yearSummary().readCount > 0 && periodRating().ratedCount === 0) {
-      @if (year() === 'all') {
-        <p class="stats__note">{{ 'stats.ratingMissing' | transloco }}</p>
-      } @else {
-        <p class="stats__note">
-          {{ 'stats.ratingMissingYear' | transloco: { year: yearText() } }}
-        </p>
+      @if (yearSummary().readCount > 0 && yearSummary().readWithPagesCount === 0) {
+        @if (year() === 'all') {
+          <p class="stats__note">{{ 'stats.pagesMissing' | transloco }}</p>
+        } @else {
+          <p class="stats__note">
+            {{ 'stats.pagesMissingYear' | transloco: { year: yearText() } }}
+          </p>
+        }
+      }
+      @if (yearSummary().readCount > 0 && periodRating().ratedCount === 0) {
+        @if (year() === 'all') {
+          <p class="stats__note">{{ 'stats.ratingMissing' | transloco }}</p>
+        } @else {
+          <p class="stats__note">
+            {{ 'stats.ratingMissingYear' | transloco: { year: yearText() } }}
+          </p>
+        }
       }
     }
 
-    @if (year() !== 'all' && yearSummary().readCount > 0) {
+    @if (challenge(); as challenge) {
+      <section class="stats__challenge" aria-labelledby="stats-challenge-title">
+        <h2 class="stats__chart-title" id="stats-challenge-title">
+          {{ 'stats.challengeTitle' | transloco }}
+        </h2>
+
+        <p class="stats__challenge-text">
+          {{
+            (challenge.readCount === 1 ? 'stats.challengeOne' : 'stats.challengeMany')
+              | transloco
+                : {
+                    count: format.formatNumber(challenge.readCount),
+                    target: format.formatNumber(challenge.target),
+                  }
+          }}
+        </p>
+
+        <app-progress-bar
+          class="stats__challenge-bar"
+          [value]="challenge.readCount"
+          [max]="challenge.target"
+          [label]="'stats.challengeProgress' | transloco"
+        />
+      </section>
+    }
+
+    @if (yearChallenges().length > 0) {
+      <section class="stats__challenge" aria-labelledby="stats-challenges-title">
+        <h2 class="stats__chart-title" id="stats-challenges-title">
+          {{ 'stats.challengesTitle' | transloco }}
+        </h2>
+
+        <ul class="stats__challenges" role="list">
+          @for (item of yearChallenges(); track item.year) {
+            <li class="stats__challenge-row">
+              <span class="stats__challenge-year">
+                {{ format.formatNumber(item.year, { useGrouping: false }) }}
+              </span>
+              <app-progress-bar
+                class="stats__challenge-row-bar"
+                [value]="item.challenge.readCount"
+                [max]="item.challenge.target"
+                [label]="
+                  'stats.challengeProgressYear'
+                    | transloco: { year: format.formatNumber(item.year, { useGrouping: false }) }
+                "
+              />
+              <span class="stats__challenge-row-text">
+                {{
+                  (item.challenge.readCount === 1 ? 'stats.challengeOne' : 'stats.challengeMany')
+                    | transloco
+                      : {
+                          count: format.formatNumber(item.challenge.readCount),
+                          target: format.formatNumber(item.challenge.target),
+                        }
+                }}
+              </span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (yearSummary().readCount > 0) {
       <section class="stats__chart" aria-labelledby="stats-months-title">
         <h2 class="stats__chart-title" id="stats-months-title">
           {{ 'stats.monthsTitle' | transloco }}
