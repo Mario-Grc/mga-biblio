@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { provideTransloco, translocoConfig, TranslocoService } from '@jsverse/transloco';
+import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
+import en from '../../../assets/i18n/en.json';
+import es from '../../../assets/i18n/es.json';
 import { CurrencyService } from '../preferences/currency.service';
 import { FormatService, toDate } from './format.service';
 
@@ -32,9 +34,11 @@ describe('FormatService', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [
-        provideTransloco({
-          config: translocoConfig({ availableLangs: ['es', 'en'], defaultLang: 'es' }),
+      imports: [
+        TranslocoTestingModule.forRoot({
+          langs: { es, en },
+          preloadLangs: true,
+          translocoConfig: { availableLangs: ['es', 'en'], defaultLang: 'es' },
         }),
       ],
     });
@@ -96,6 +100,20 @@ describe('FormatService', () => {
     expect(format.formatNumber(undefined)).toBe('');
     expect(format.formatNumber(Number.NaN)).toBe('');
     expect(format.formatCurrency(null)).toBe('');
+  });
+
+  it('names book languages in the active language, keeping unknown codes', () => {
+    // Known app languages come from the translations, others from Intl.
+    expect(format.formatLanguageName('es')).toBe('Español');
+    expect(format.formatLanguageName('ES')).toBe('Español');
+    expect(format.formatLanguageName('fr')).toBe('Francés');
+    expect(format.formatLanguageName('pt-BR')).toBe('Portugués de Brasil');
+    expect(format.formatLanguageName('xx-unknown')).toBe('xx-unknown');
+
+    transloco.setActiveLang('en');
+
+    expect(format.formatLanguageName('es')).toBe('Español');
+    expect(format.formatLanguageName('fr')).toBe('French');
   });
 
   it('compares text with the active language collation', () => {

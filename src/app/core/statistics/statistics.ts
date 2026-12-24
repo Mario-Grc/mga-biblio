@@ -1,4 +1,4 @@
-import type { Book } from '../models';
+import type { Book, BookFormat, GenreKey } from '../models';
 
 export interface ReadingSummary {
   /** Books in the library, excluding the wishlist. */
@@ -203,6 +203,102 @@ export function readingChallenge(
   const readCount = readingInYear(books, year).readCount;
 
   return { target, readCount };
+}
+
+export interface DistributionEntry<K extends string | number = string> {
+  key: K;
+  count: number;
+}
+
+function countedBy<K extends string | number>(
+  books: readonly Book[],
+  year: YearChoice,
+  keyOf: (book: Book) => K | undefined,
+): DistributionEntry<K>[] {
+  const counts = new Map<K, number>();
+
+  for (const book of readBooks(books)) {
+    if (!inPeriod(book, year)) {
+      continue;
+    }
+
+    const key = keyOf(book);
+
+    if (key !== undefined) {
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+  }
+
+  return [...counts].map(([key, count]) => ({ key, count }));
+}
+
+function byCountThenKey<K extends string | number>(
+  a: DistributionEntry<K>,
+  b: DistributionEntry<K>,
+): number {
+  return b.count - a.count || String(a.key).localeCompare(String(b.key));
+}
+
+/**
+ * Books per first genre in the period (STAT-05): a book counts only in the
+ * first genre of its list, so the counts add up to the period's books with
+ * genres. Sorted by count descending, then genre key.
+ */
+export function genreDistribution(
+  books: readonly Book[],
+  year: YearChoice,
+): DistributionEntry<GenreKey>[] {
+  return countedBy(books, year, (book) => book.genres[0]).sort(byCountThenKey);
+}
+
+/** Read-and-rated books per star rating in the period (STAT-05), 5 first, zeros included. */
+export function ratingDistribution(
+  books: readonly Book[],
+  year: YearChoice,
+): DistributionEntry<number>[] {
+  const counts = new Map<number, number>();
+
+  for (const rating of [5, 4, 3, 2, 1]) {
+    counts.set(
+      rating,
+      readBooks(books).filter((book) => inPeriod(book, year) && book.rating === rating).length,
+    );
+  }
+
+  return [...counts].map(([key, count]) => ({ key, count }));
+}
+
+/**
+ * Books per publication decade in the period (STAT-05), oldest first. The
+ * key is the first year of the decade; books without a year are left out.
+ */
+export function decadeDistribution(
+  books: readonly Book[],
+  year: YearChoice,
+): DistributionEntry<number>[] {
+  return countedBy(books, year, (book) =>
+    typeof book.publishedYear === 'number' && Number.isFinite(book.publishedYear)
+      ? Math.floor(book.publishedYear / 10) * 10
+      : undefined,
+  ).sort((a, b) => a.key - b.key);
+}
+
+/** Books per language in the period (STAT-05), most frequent first. Books without a language are left out. */
+export function languageDistribution(
+  books: readonly Book[],
+  year: YearChoice,
+): DistributionEntry<string>[] {
+  return countedBy(books, year, (book) => book.language?.trim().toLowerCase() || undefined).sort(
+    byCountThenKey,
+  );
+}
+
+/** Books per format in the period (STAT-05), most frequent first. Books without a format are left out. */
+export function formatDistribution(
+  books: readonly Book[],
+  year: YearChoice,
+): DistributionEntry<BookFormat>[] {
+  return countedBy(books, year, (book) => book.format).sort(byCountThenKey);
 }
 
 /**

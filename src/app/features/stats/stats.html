@@ -186,5 +186,35 @@
         </ul>
       </section>
     }
+
+    @if (distributionSections().length > 0) {
+      <div class="stats__distributions">
+        @for (section of distributionSections(); track section.id) {
+          <section class="stats__distribution" [attr.aria-labelledby]="'stats-dist-' + section.id">
+            <h2 class="stats__chart-title" [id]="'stats-dist-' + section.id">
+              {{ section.titleKey | transloco }}
+            </h2>
+
+            @if (section.noteKey) {
+              <p class="stats__distribution-note">{{ section.noteKey | transloco }}</p>
+            }
+
+            <ul class="stats__distribution-list" role="list">
+              @for (bar of section.bars; track bar.key) {
+                <li class="stats__distribution-row">
+                  <span class="stats__distribution-label">{{ bar.label }}</span>
+                  <span class="stats__distribution-track" aria-hidden="true">
+                    <span class="stats__distribution-fill" [style.width.%]="bar.percent"></span>
+                  </span>
+                  <span class="stats__distribution-count">
+                    {{ format.formatNumber(bar.count) }}
+                  </span>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+    }
   }
 </main>

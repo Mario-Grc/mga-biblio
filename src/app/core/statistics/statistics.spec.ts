@@ -1,8 +1,13 @@
 import type { Book } from '../models';
 import {
   averageRatingInYear,
+  decadeDistribution,
   defaultYear,
+  formatDistribution,
+  genreDistribution,
+  languageDistribution,
   parseReadingGoalTarget,
+  ratingDistribution,
   readingChallenge,
   readingInYear,
   readingSummary,
@@ -122,6 +127,148 @@ describe('statistics', () => {
       pagesRead: 1499,
       readWithPagesCount: 3,
     });
+  });
+
+  it('distributes the period read books by first genre, decade, language and format', () => {
+    const books = [
+      createBook({
+        id: 'a',
+        finishedAt: '2026-01-10',
+        genres: ['mystery', 'historical'],
+        publishedYear: 2001,
+        language: 'es',
+        format: 'paperback',
+        rating: 5,
+      }),
+      createBook({
+        id: 'b',
+        finishedAt: '2026-02-10',
+        genres: ['mystery'],
+        publishedYear: 2008,
+        language: 'en',
+        format: 'paperback',
+        rating: 5,
+      }),
+      createBook({
+        id: 'c',
+        finishedAt: '2026-03-10',
+        genres: ['classic'],
+        publishedYear: 1967,
+        language: 'es',
+        format: 'hardcover',
+        rating: 3,
+      }),
+      createBook({
+        id: 'no-genre',
+        finishedAt: '2026-04-10',
+        genres: [],
+        language: ' ES ',
+      }),
+      createBook({
+        id: 'old',
+        finishedAt: '2025-01-10',
+        genres: ['classic'],
+        publishedYear: 1949,
+        language: 'es',
+        format: 'pocket',
+        rating: 1,
+      }),
+      createBook({
+        id: 'unread',
+        readingStatus: 'pending',
+        finishedAt: '2026-05-10',
+        genres: ['mystery'],
+        publishedYear: 2020,
+        language: 'fr',
+        format: 'ebook',
+        rating: 2,
+      }),
+      createBook({
+        id: 'wished',
+        ownership: 'wishlist',
+        finishedAt: '2026-06-10',
+        genres: ['fantasy'],
+        publishedYear: 2020,
+        language: 'fr',
+        format: 'ebook',
+        rating: 5,
+      }),
+      createBook({ id: 'ancient', finishedAt: '2026-06-10', publishedYear: -51, language: '   ' }),
+      createBook({
+        id: 'nan-year',
+        finishedAt: '2026-07-10',
+        publishedYear: Number.NaN,
+        language: '',
+      }),
+      createBook({
+        id: 'infinite-year',
+        finishedAt: '2026-08-10',
+        publishedYear: Number.POSITIVE_INFINITY,
+        language: '',
+      }),
+    ];
+
+    expect(genreDistribution(books, 2026)).toEqual([
+      { key: 'mystery', count: 2 },
+      { key: 'classic', count: 1 },
+    ]);
+    expect(genreDistribution(books, 'all')).toEqual([
+      { key: 'classic', count: 2 },
+      { key: 'mystery', count: 2 },
+    ]);
+    expect(decadeDistribution(books, 2026)).toEqual([
+      { key: -60, count: 1 },
+      { key: 1960, count: 1 },
+      { key: 2000, count: 2 },
+    ]);
+    expect(decadeDistribution(books, 'all')).toEqual([
+      { key: -60, count: 1 },
+      { key: 1940, count: 1 },
+      { key: 1960, count: 1 },
+      { key: 2000, count: 2 },
+    ]);
+    expect(languageDistribution(books, 2026)).toEqual([
+      { key: 'es', count: 3 },
+      { key: 'en', count: 1 },
+    ]);
+    expect(formatDistribution(books, 2026)).toEqual([
+      { key: 'paperback', count: 2 },
+      { key: 'hardcover', count: 1 },
+    ]);
+    expect(ratingDistribution(books, 2026)).toEqual([
+      { key: 5, count: 2 },
+      { key: 4, count: 0 },
+      { key: 3, count: 1 },
+      { key: 2, count: 0 },
+      { key: 1, count: 0 },
+    ]);
+    expect(ratingDistribution(books, 'all')).toEqual([
+      { key: 5, count: 2 },
+      { key: 4, count: 0 },
+      { key: 3, count: 1 },
+      { key: 2, count: 0 },
+      { key: 1, count: 1 },
+    ]);
+  });
+
+  it('keeps a malformed finish date out of a concrete year but inside all years', () => {
+    const books = [
+      createBook({
+        finishedAt: 'not-a-date',
+        genres: ['mystery'],
+        publishedYear: 2001,
+        language: 'en',
+        format: 'ebook',
+        rating: 4,
+      }),
+    ];
+
+    expect(genreDistribution(books, 2026)).toEqual([]);
+    expect(genreDistribution(books, 'all')).toEqual([{ key: 'mystery', count: 1 }]);
+    expect(ratingDistribution(books, 'all')[1]).toEqual({ key: 4, count: 1 });
+    expect(decadeDistribution(books, 'all')).toEqual([{ key: 2000, count: 1 }]);
+    expect(languageDistribution(books, 'all')).toEqual([{ key: 'en', count: 1 }]);
+    expect(formatDistribution(books, 'all')).toEqual([{ key: 'ebook', count: 1 }]);
   });
 
   it('counts finished books per month of the year', () => {

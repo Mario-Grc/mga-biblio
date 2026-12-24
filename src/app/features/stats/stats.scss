@@ -66,12 +66,17 @@
 }
 
 .stats__challenge,
-.stats__chart {
-  margin-top: var(--space-lg);
+.stats__chart,
+.stats__distribution {
   padding: var(--space-lg);
   background: var(--surface);
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius-panel);
+}
+
+.stats__challenge,
+.stats__chart {
+  margin-top: var(--space-lg);
 }
 
 .stats__challenge-text {
@@ -167,6 +172,63 @@
   color: var(--text-muted);
 }
 
+.stats__distributions {
+  display: grid;
+  gap: var(--space-lg);
+  margin-top: var(--space-lg);
+}
+
+.stats__distribution-note {
+  margin-top: var(--space-2xs);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.stats__distribution-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+  list-style: none;
+}
+
+.stats__distribution-row {
+  display: grid;
+  /* A narrow label column: wide enough for the usual labels, without a
+     dead gap after short ones, so the track keeps most of the row. */
+  grid-template-columns: minmax(5rem, 7.5rem) 1fr 2rem;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.stats__distribution-label {
+  @include truncate;
+
+  font-size: var(--text-sm);
+}
+
+.stats__distribution-track {
+  height: 0.625rem;
+  overflow: hidden;
+  background: var(--line);
+  border-radius: var(--radius-pill);
+}
+
+.stats__distribution-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+}
+
+.stats__distribution-count {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 @include from($breakpoint-md) {
   .stats {
     padding: var(--space-xl);
@@ -176,5 +238,10 @@
 @include from($breakpoint-xl) {
   .stats {
     padding: var(--space-2xl);
+  }
+
+  /* Two columns only when each panel is wide enough for a proper track. */
+  .stats__distributions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

@@ -149,6 +149,39 @@ describe('Stats', () => {
     expect(fixture.nativeElement.textContent).toContain('Reading by month');
   });
 
+  it('shows genre and rating distributions of the period read books', () => {
+    const year = new Date().getFullYear();
+    repository.books.set([
+      createBook({
+        id: 'a',
+        finishedAt: `${year}-01-15`,
+        genres: ['mystery', 'historical'],
+        rating: 5,
+      }),
+      createBook({ id: 'b', finishedAt: `${year}-02-15`, genres: ['classic'], rating: 3 }),
+      createBook({
+        id: 'unread',
+        readingStatus: 'pending',
+        genres: ['fantasy'],
+        rating: 1,
+      }),
+    ]);
+
+    const fixture = TestBed.createComponent(Stats);
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+
+    expect(text).toContain('Top genres');
+    expect(text).toContain('Each book counts only in its first genre.');
+    expect(text).toContain('Mystery');
+    expect(text).not.toContain('Fantasy');
+    // Historical is only the second genre of book a, so it is not counted.
+    expect(text).not.toContain('Historical fiction');
+    expect(text).toContain('How you rate');
+    expect(text).toContain('5 stars');
+  });
+
   it('clamps the challenge bar when more books are read than the target', () => {
     const year = new Date().getFullYear();
     repository.books.set([

@@ -230,7 +230,7 @@ export class Library {
     }
 
     return [...codes]
-      .map((value) => ({ value, label: this.languageLabel(value) }))
+      .map((value) => ({ value, label: this.formatService.formatLanguageName(value) }))
       .sort((a, b) => this.formatService.compareText(a.label, b.label));
   });
   readonly statusTabs = [
@@ -419,10 +419,6 @@ export class Library {
 
   private genreLabel(genre: GenreKey): string {
     return this.transloco.translate(`genre.${genre}`);
-  }
-
-  private languageLabel(code: string): string {
-    return code === 'es' || code === 'en' ? this.transloco.translate(`language.${code}`) : code;
   }
 
   private pageCountLabel(pages: number): string {
