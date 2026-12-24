@@ -14,7 +14,7 @@ A PWA for cataloguing my own books, and one of the projects where I experiment w
   <img src="assets/biblioteca-pc.png" alt="Main screen of the app on a PC" width="800">
 </p>
 <p>
-  <img src="assets/biblioteca-movil.png" alt="Main screen of the app on a phone" width="394">&nbsp;&nbsp;<img src="assets/busqueda-movil.png" alt="Search view on a phone" width="394">
+  <img src="assets/biblioteca-movil.png" alt="Main screen of the app on a phone" width="396">&nbsp;&nbsp;<img src="assets/busqueda-movil.png" alt="Search view on a phone" width="396">
 </p>
 
 ## What it does
