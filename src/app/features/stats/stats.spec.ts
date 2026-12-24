@@ -182,6 +182,64 @@ describe('Stats', () => {
     expect(text).toContain('5 stars');
   });
 
+  it('shows curiosities and repeated authors of the period', () => {
+    const year = new Date().getFullYear();
+    repository.books.set([
+      createBook({
+        id: 'long',
+        title: 'Long Book',
+        finishedAt: `${year}-01-15`,
+        pages: 800,
+        publishedYear: 1990,
+        price: 10,
+        authors: ['Gabriel García Márquez'],
+      }),
+      createBook({
+        id: 'old',
+        title: 'Old Book',
+        finishedAt: `${year}-02-15`,
+        pages: 100,
+        publishedYear: 1970,
+        price: 5,
+        authors: ['Gabriel García Márquez'],
+      }),
+    ]);
+
+    const fixture = TestBed.createComponent(Stats);
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+
+    expect(text).toContain('Curiosities');
+    expect(text).toContain('The longest');
+    expect(text).toContain('Long Book');
+    expect(text).toContain('The oldest');
+    expect(text).toContain('Old Book');
+    expect(text).toContain('About 4.5 cm');
+    expect(text).toContain('800 pages');
+    expect(text).toContain('Repeated authors');
+
+    const bookLinks = fixture.nativeElement.querySelectorAll(
+      '.stats__curiosity-book',
+    ) as NodeListOf<HTMLAnchorElement>;
+
+    expect(bookLinks.length).toBe(2);
+    expect(bookLinks[0].getAttribute('href')).toBe('/book/long');
+    expect(bookLinks[1].getAttribute('href')).toBe('/book/old');
+    expect(text).toContain('Gabriel García Márquez');
+  });
+
+  it('omits the curiosities and repeated-authors panels when there is nothing to show', () => {
+    const year = new Date().getFullYear();
+    repository.books.set([createBook({ finishedAt: `${year}-01-15` })]);
+
+    const fixture = TestBed.createComponent(Stats);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).not.toContain('Curiosities');
+    expect(fixture.nativeElement.textContent).not.toContain('Repeated authors');
+  });
+
   it('clamps the challenge bar when more books are read than the target', () => {
     const year = new Date().getFullYear();
     repository.books.set([
@@ -229,14 +287,17 @@ describe('Stats', () => {
     fixture.detectChanges();
 
     const firstItem = () => fixture.nativeElement.querySelector('.stats__item') as HTMLElement;
+    const select = fixture.nativeElement.querySelector('#stats-year') as HTMLSelectElement;
 
+    // The visible selection matches the year actually shown.
+    expect(select.value).toBe(String(year));
     expect(firstItem().textContent).toContain('1');
 
-    const select = fixture.nativeElement.querySelector('#stats-year') as HTMLSelectElement;
     select.value = String(year - 1);
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
+    expect(select.value).toBe(String(year - 1));
     expect(firstItem().textContent).toContain('2');
   });
 });

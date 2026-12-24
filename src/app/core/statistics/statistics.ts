@@ -319,3 +319,93 @@ export function readsByMonth(books: readonly Book[], year: YearChoice): number[]
 
   return months;
 }
+
+export interface BookCuriosities {
+  /** Read book with the most pages in the period, if any has a page count. */
+  longest: Book | null;
+  /** Read book with the earliest publication year in the period, if any has one. */
+  oldest: Book | null;
+  /** Sum of the known page counts of the period's books. */
+  totalPages: number;
+  /** Estimated height of the period's books stacked, in centimetres (0.05 mm per page). */
+  stackHeightCm: number | null;
+  /** Sum of the known prices of the period's books, rounded to cents. */
+  totalPrice: number;
+  /** Period books with a known price. */
+  pricedCount: number;
+}
+
+/** Deterministic fallback ordering, independent of the runtime locale. */
+function compareCodePoints(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** Curiosities over the period's read books (STAT-06). Ties break by title in the active language. */
+export function bookCuriosities(
+  books: readonly Book[],
+  year: YearChoice,
+  locale: string,
+): BookCuriosities {
+  const period = readBooks(books).filter((book) => inPeriod(book, year));
+  const collator = new Intl.Collator(locale, { sensitivity: 'base', numeric: true });
+  const byTitle = (a: Book, b: Book) =>
+    collator.compare(a.title, b.title) || compareCodePoints(a.id, b.id);
+  const longest =
+    period
+      .filter((book) => hasPageCount(book.pages))
+      .sort((a, b) => (b.pages ?? 0) - (a.pages ?? 0) || byTitle(a, b))[0] ?? null;
+  const oldest =
+    period
+      .filter(
+        (book) => typeof book.publishedYear === 'number' && Number.isFinite(book.publishedYear),
+      )
+      .sort((a, b) => (a.publishedYear ?? 0) - (b.publishedYear ?? 0) || byTitle(a, b))[0] ?? null;
+  const totalPages = period.reduce(
+    (sum, book) => sum + (hasPageCount(book.pages) ? book.pages : 0),
+    0,
+  );
+  const priced = period.filter(
+    (book) => typeof book.price === 'number' && Number.isFinite(book.price) && book.price >= 0,
+  );
+
+  return {
+    longest,
+    oldest,
+    totalPages,
+    stackHeightCm: totalPages > 0 ? (totalPages * 0.05) / 10 : null,
+    totalPrice: Math.round(priced.reduce((sum, book) => sum + (book.price ?? 0), 0) * 100) / 100,
+    pricedCount: priced.length,
+  };
+}
+
+/**
+ * Authors of at least two read books in the period (STAT-07), most books
+ * first. A book counts once per author even if the name is listed twice.
+ */
+export function repeatedAuthors(
+  books: readonly Book[],
+  year: YearChoice,
+  locale: string,
+): DistributionEntry<string>[] {
+  const counts = new Map<string, number>();
+
+  for (const book of readBooks(books)) {
+    if (!inPeriod(book, year)) {
+      continue;
+    }
+
+    for (const author of new Set(book.authors.map((name) => name.trim()).filter(Boolean))) {
+      counts.set(author, (counts.get(author) ?? 0) + 1);
+    }
+  }
+
+  const collator = new Intl.Collator(locale, { sensitivity: 'base', numeric: true });
+
+  return [...counts]
+    .filter(([, count]) => count >= 2)
+    .map(([key, count]) => ({ key, count }))
+    .sort(
+      (a, b) =>
+        b.count - a.count || collator.compare(a.key, b.key) || compareCodePoints(a.key, b.key),
+    );
+}

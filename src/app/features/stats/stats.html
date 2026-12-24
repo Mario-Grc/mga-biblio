@@ -34,12 +34,14 @@
     } @else {
       <div class="stats__year">
         <label for="stats-year">{{ 'stats.year' | transloco }}</label>
-        <select id="stats-year" [value]="year()" (change)="onYearChange($event)">
+        <select id="stats-year" (change)="onYearChange($event)">
           @for (option of years(); track option) {
             @if (option === 'all') {
-              <option value="all">{{ 'stats.allYears' | transloco }}</option>
+              <option value="all" [selected]="year() === 'all'">
+                {{ 'stats.allYears' | transloco }}
+              </option>
             } @else {
-              <option [value]="option">
+              <option [value]="option" [selected]="option === year()">
                 {{ format.formatNumber(option, { useGrouping: false }) }}
               </option>
             }
@@ -184,6 +186,64 @@
             </li>
           }
         </ul>
+      </section>
+    }
+
+    @if (hasCuriosities()) {
+      <section class="stats__curiosities" aria-labelledby="stats-curiosities-title">
+        <h2 class="stats__chart-title" id="stats-curiosities-title">
+          {{ 'stats.curiositiesTitle' | transloco }}
+        </h2>
+
+        <dl class="stats__curiosity-list">
+          @if (curiosities().longest; as longest) {
+            <div class="stats__curiosity">
+              <dt>{{ 'stats.curiosityLongest' | transloco }}</dt>
+              <dd>
+                <a class="stats__curiosity-book" [routerLink]="['/book', longest.id]">
+                  <span class="stats__curiosity-cover"><app-cover [book]="longest" /></span>
+                  <span class="stats__curiosity-book-text">
+                    <span class="stats__curiosity-book-title">{{ longest.title }}</span>
+                    <span class="stats__curiosity-book-detail">
+                      {{
+                        (longest.pages === 1 ? 'library.mosaicPageOne' : 'library.mosaicPageMany')
+                          | transloco: { count: format.formatNumber(longest.pages ?? 0) }
+                      }}
+                    </span>
+                  </span>
+                </a>
+              </dd>
+            </div>
+          }
+          @if (curiosities().oldest; as oldest) {
+            <div class="stats__curiosity">
+              <dt>{{ 'stats.curiosityOldest' | transloco }}</dt>
+              <dd>
+                <a class="stats__curiosity-book" [routerLink]="['/book', oldest.id]">
+                  <span class="stats__curiosity-cover"><app-cover [book]="oldest" /></span>
+                  <span class="stats__curiosity-book-text">
+                    <span class="stats__curiosity-book-title">{{ oldest.title }}</span>
+                    <span class="stats__curiosity-book-detail">
+                      ({{ format.formatNumber(oldest.publishedYear ?? 0, { useGrouping: false }) }})
+                    </span>
+                  </span>
+                </a>
+              </dd>
+            </div>
+          }
+          @if (curiosities().stackHeightCm !== null) {
+            <div class="stats__curiosity">
+              <dt>{{ 'stats.curiosityStack' | transloco }}</dt>
+              <dd>{{ 'stats.stackHeight' | transloco: { height: stackText() } }}</dd>
+            </div>
+          }
+          @if (curiosities().pricedCount > 0) {
+            <div class="stats__curiosity">
+              <dt>{{ 'stats.curiosityValue' | transloco }}</dt>
+              <dd>{{ format.formatCurrency(curiosities().totalPrice) }}</dd>
+            </div>
+          }
+        </dl>
       </section>
     }
 

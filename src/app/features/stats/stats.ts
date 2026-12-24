@@ -6,6 +6,7 @@ import { normalizeReadingGoals, readingGoalForYear } from '../../core/models';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import {
   averageRatingInYear,
+  bookCuriosities,
   decadeDistribution,
   defaultYear,
   formatDistribution,
@@ -16,11 +17,13 @@ import {
   readingInYear,
   readingSummary,
   readsByMonth,
+  repeatedAuthors,
   yearOptions,
   type DistributionEntry,
   type ReadingChallenge,
   type YearChoice,
 } from '../../core/statistics/statistics';
+import { Cover } from '../../shared/cover/cover';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { ProgressBar } from '../../shared/progress-bar/progress-bar';
 
@@ -53,7 +56,7 @@ interface MonthBar {
 }
 
 @Component({
-  imports: [EmptyState, ProgressBar, RouterLink, TranslocoPipe],
+  imports: [Cover, EmptyState, ProgressBar, RouterLink, TranslocoPipe],
   selector: 'app-stats',
   styleUrl: './stats.scss',
   templateUrl: './stats.html',
@@ -224,7 +227,39 @@ export class Stats {
           this.transloco.translate(`format.${String(entry.key)}`),
         ),
       },
+      {
+        id: 'authors',
+        titleKey: 'stats.authorsTitle',
+        bars: barsOf(repeatedAuthors(books, year, this.format.language()), (entry) =>
+          String(entry.key),
+        ),
+      },
     ].filter((section) => section.bars.length > 0);
+  });
+
+  /** Curiosities of the chosen period (STAT-06). */
+  readonly curiosities = computed(() =>
+    bookCuriosities(this.repository.books(), this.year(), this.format.language()),
+  );
+  readonly hasCuriosities = computed(() => {
+    const curiosities = this.curiosities();
+
+    return (
+      curiosities.longest !== null ||
+      curiosities.oldest !== null ||
+      curiosities.stackHeightCm !== null ||
+      curiosities.pricedCount > 0
+    );
+  });
+  readonly stackText = computed(() => {
+    const height = this.curiosities().stackHeightCm;
+
+    return height === null
+      ? ''
+      : this.format.formatNumber(height, {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        });
   });
 
   onYearChange(event: Event): void {

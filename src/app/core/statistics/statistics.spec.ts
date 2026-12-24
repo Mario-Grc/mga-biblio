@@ -1,6 +1,7 @@
 import type { Book } from '../models';
 import {
   averageRatingInYear,
+  bookCuriosities,
   decadeDistribution,
   defaultYear,
   formatDistribution,
@@ -13,6 +14,7 @@ import {
   readingSummary,
   readsByMonth,
   readYears,
+  repeatedAuthors,
   yearOptions,
 } from './statistics';
 
@@ -312,5 +314,136 @@ describe('statistics', () => {
     expect(readingChallenge(books, 2026, 2)).toEqual({ target: 2, readCount: 3 });
     expect(readingChallenge(books, 2025, 2)).toMatchObject({ readCount: 1 });
     expect(readingChallenge(books, 2027, 10)).toMatchObject({ readCount: 0 });
+  });
+
+  it('finds the longest and oldest book and sums pages and prices of the period', () => {
+    const books = [
+      createBook({
+        id: 'long',
+        title: 'Zulu',
+        finishedAt: '2026-01-10',
+        pages: 800,
+        publishedYear: 1990,
+        price: 10.125,
+      }),
+      createBook({
+        id: 'also-long',
+        title: 'Alpha',
+        finishedAt: '2026-02-10',
+        pages: 800,
+        publishedYear: 1970,
+        price: 5,
+      }),
+      createBook({
+        id: 'old',
+        title: 'Middle',
+        finishedAt: '2026-03-10',
+        pages: 100,
+        publishedYear: 1970,
+        price: 2.5,
+      }),
+      createBook({ id: 'no-data', finishedAt: '2026-04-10' }),
+      createBook({
+        id: 'ancient',
+        title: 'Ancient',
+        finishedAt: '2026-05-10',
+        pages: 0,
+        publishedYear: -3000,
+        price: -1,
+      }),
+      createBook({
+        id: 'nan-price',
+        title: 'Bad Price',
+        finishedAt: '2026-06-10',
+        pages: 0,
+        publishedYear: 2000,
+        price: Number.NaN,
+      }),
+      createBook({
+        id: 'infinite-price',
+        title: 'Infinite Price',
+        finishedAt: '2026-07-10',
+        pages: 0,
+        publishedYear: 2000,
+        price: Number.POSITIVE_INFINITY,
+      }),
+      createBook({
+        id: 'other-year',
+        finishedAt: '2025-01-10',
+        pages: 5000,
+        publishedYear: 1800,
+        price: 99,
+      }),
+      createBook({
+        id: 'unread',
+        readingStatus: 'pending',
+        finishedAt: '2026-05-10',
+        pages: 9000,
+        publishedYear: 1700,
+        price: 99,
+      }),
+    ];
+
+    const curiosities = bookCuriosities(books, 2026, 'en');
+
+    // Longest ties break by title. The negative year is finite, so it is the oldest;
+    // negative and non-finite prices never reach the total.
+    expect(curiosities.longest?.id).toBe('also-long');
+    expect(curiosities.oldest?.id).toBe('ancient');
+    expect(curiosities.totalPages).toBe(1700);
+    expect(curiosities.stackHeightCm).toBeCloseTo(8.5);
+    expect(curiosities.totalPrice).toBe(17.63);
+    expect(curiosities.pricedCount).toBe(3);
+    expect(bookCuriosities(books, 2030, 'en')).toEqual({
+      longest: null,
+      oldest: null,
+      totalPages: 0,
+      stackHeightCm: null,
+      totalPrice: 0,
+      pricedCount: 0,
+    });
+  });
+
+  it('lists authors with at least two read books in the period', () => {
+    const books = [
+      createBook({
+        id: 'a',
+        finishedAt: '2026-01-10',
+        authors: ['Gabriel García Márquez', 'Gabriel García Márquez'],
+      }),
+      createBook({
+        id: 'b',
+        finishedAt: '2026-02-10',
+        authors: ['Gabriel García Márquez', 'Jorge Luis Borges'],
+      }),
+      createBook({ id: 'c', finishedAt: '2026-03-10', authors: ['Jorge Luis Borges'] }),
+      createBook({ id: 'blank', finishedAt: '2026-03-20', authors: ['   '] }),
+      createBook({
+        id: 'd',
+        finishedAt: '2025-01-10',
+        authors: ['Jorge Luis Borges', 'Julio Cortázar'],
+      }),
+      createBook({
+        id: 'e',
+        finishedAt: '2025-02-10',
+        authors: ['Julio Cortázar'],
+      }),
+      createBook({
+        id: 'unread',
+        readingStatus: 'pending',
+        finishedAt: '2026-04-10',
+        authors: ['Gabriel García Márquez'],
+      }),
+    ];
+
+    expect(repeatedAuthors(books, 2026, 'en')).toEqual([
+      { key: 'Gabriel García Márquez', count: 2 },
+      { key: 'Jorge Luis Borges', count: 2 },
+    ]);
+    expect(repeatedAuthors(books, 'all', 'en')).toEqual([
+      { key: 'Jorge Luis Borges', count: 3 },
+      { key: 'Gabriel García Márquez', count: 2 },
+      { key: 'Julio Cortázar', count: 2 },
+    ]);
   });
 });

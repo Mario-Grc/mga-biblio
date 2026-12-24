@@ -67,6 +67,7 @@
 
 .stats__challenge,
 .stats__chart,
+.stats__curiosities,
 .stats__distribution {
   padding: var(--space-lg);
   background: var(--surface);
@@ -75,8 +76,68 @@
 }
 
 .stats__challenge,
-.stats__chart {
+.stats__chart,
+.stats__curiosities {
   margin-top: var(--space-lg);
+}
+
+.stats__curiosity-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-md) var(--space-lg);
+  margin-top: var(--space-md);
+}
+
+.stats__curiosity dt {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.stats__curiosity dd {
+  margin-top: var(--space-3xs);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.stats__curiosity-book {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: flex-start;
+  color: inherit;
+  text-decoration: none;
+}
+
+.stats__curiosity-cover {
+  flex: none;
+  width: 2.75rem;
+}
+
+.stats__curiosity-cover app-cover {
+  display: block;
+}
+
+.stats__curiosity-book-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3xs);
+  min-width: 0;
+}
+
+.stats__curiosity-book-title {
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.stats__curiosity-book-detail {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+@media (hover: hover) {
+  .stats__curiosity-book:hover .stats__curiosity-book-title {
+    text-decoration: underline;
+    text-underline-offset: 0.125rem;
+  }
 }
 
 .stats__challenge-text {
