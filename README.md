@@ -10,12 +10,12 @@ A PWA for cataloguing my own books, and one of the projects where I experiment w
 
 ## Screenshots
 
-<img src="assets/biblioteca-pc.png" alt="Main screen of the app on a PC" width="800px">
-
-<div style="display: flex; gap: 1rem; flex-wrap: wrap; width: 800px;">
-  <img src="assets/biblioteca-movil.png" alt="Main screen of the app on a phone" style="flex: 1; min-width: 0;">
-  <img src="assets/busqueda-movil.png" alt="Search view on a phone" style="flex: 1; min-width: 0;">
-</div>
+<p>
+  <img src="assets/biblioteca-pc.png" alt="Main screen of the app on a PC" width="800">
+</p>
+<p>
+  <img src="assets/biblioteca-movil.png" alt="Main screen of the app on a phone" width="396">&nbsp;&nbsp;<img src="assets/busqueda-movil.png" alt="Search view on a phone" width="396">
+</p>
 
 ## What it does
 
