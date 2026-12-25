@@ -1,7 +1,6 @@
 import type { Book, Loan } from '../models';
 import {
   activeLoanFor,
-  booksCurrentlyReading,
   booksForReview,
   booksInShelf,
   type BookFilters,
@@ -328,31 +327,6 @@ describe('book-query', () => {
     expect(isLoanOverdue(loan, '2024-02-02')).toBe(true);
     expect(isLoanOverdue(loan, '2024-02-01')).toBe(false);
     expect(isLoanOverdue({ ...loan, returnedAt: '2024-02-02' }, '2024-03-01')).toBe(false);
-  });
-
-  it('lists only owned books being read, most recently touched first', () => {
-    const older = createBook({
-      id: 'older',
-      readingStatus: 'reading',
-      updatedAt: '2026-01-01T00:00:00.000Z',
-    });
-    const newer = createBook({
-      id: 'newer',
-      readingStatus: 'reading',
-      updatedAt: '2026-06-01T00:00:00.000Z',
-    });
-    const read = createBook({ id: 'read', readingStatus: 'read' });
-    const wished = createBook({
-      id: 'wished',
-      readingStatus: 'reading',
-      ownership: 'wishlist',
-      updatedAt: '2026-12-01T00:00:00.000Z',
-    });
-
-    expect(booksCurrentlyReading([older, read, wished, newer]).map((book) => book.id)).toEqual([
-      'newer',
-      'older',
-    ]);
   });
 
   it('validates query values', () => {

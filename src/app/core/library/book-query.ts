@@ -197,13 +197,6 @@ export function booksForReview(books: readonly Book[]): Book[] {
   return books.filter((book) => book.review !== undefined);
 }
 
-/** Books currently being read, most recently touched first. */
-export function booksCurrentlyReading(books: readonly Book[]): Book[] {
-  return books
-    .filter((book) => book.ownership === 'owned' && book.readingStatus === 'reading')
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-}
-
 export function findBooksByIsbn(books: readonly Book[], isbn13: string): Book[] {
   return books.filter((book) => book.isbn13 === isbn13);
 }

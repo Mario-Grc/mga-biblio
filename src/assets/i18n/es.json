@@ -252,12 +252,7 @@
     "reviewEmptyDescription": "Todos tus libros tienen los datos completos.",
     "lent": "Prestado",
     "rating": "{{ rating }} de {{ max }} estrellas",
-    "progress": "Página {{ page }} de {{ pages }}",
-    "progressPageOnly": "Página {{ page }}",
-    "progressNone": "Todavía no has marcado ninguna página.",
-    "readingNow": "Leyendo ahora",
-    "readingNowUpdate": "Actualizar",
-    "readingNowUpdateFor": "Actualizar el progreso de {{ title }}"
+    "progress": "Página {{ page }} de {{ pages }}"
   },
   "book": {
     "loading": "Cargando libro",

@@ -252,12 +252,7 @@
     "reviewEmptyDescription": "All your books have complete details.",
     "lent": "On loan",
     "rating": "{{ rating }} out of {{ max }} stars",
-    "progress": "Page {{ page }} of {{ pages }}",
-    "progressPageOnly": "Page {{ page }}",
-    "progressNone": "You haven't marked any page yet.",
-    "readingNow": "Reading now",
-    "readingNowUpdate": "Update",
-    "readingNowUpdateFor": "Update the progress of {{ title }}"
+    "progress": "Page {{ page }} of {{ pages }}"
   },
   "book": {
     "loading": "Loading book",
