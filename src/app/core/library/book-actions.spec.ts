@@ -1,7 +1,10 @@
 import {
   applyReadingStatus,
+  clampProgressPage,
   localToday,
   normalizeNote,
+  progressPatch,
+  progressPercent,
   toggleRating,
   toggleShelf,
 } from './book-actions';
@@ -60,6 +63,91 @@ describe('applyReadingStatus', () => {
       startedAt: '2026-10-01',
       finishedAt: '2026-10-20',
     });
+  });
+});
+
+describe('clampProgressPage', () => {
+  it('keeps whole pages inside the known range', () => {
+    expect(clampProgressPage(120, 320)).toBe(120);
+    expect(clampProgressPage(0, 320)).toBe(0);
+    expect(clampProgressPage(320, 320)).toBe(320);
+  });
+
+  it('rounds and clamps out-of-range values', () => {
+    expect(clampProgressPage(120.6, 320)).toBe(121);
+    expect(clampProgressPage(-5, 320)).toBe(0);
+    expect(clampProgressPage(999, 320)).toBe(320);
+  });
+
+  it('only clamps below when the page count is unknown', () => {
+    expect(clampProgressPage(999)).toBe(999);
+    expect(clampProgressPage(-1)).toBe(0);
+  });
+
+  it('returns undefined for non-finite values', () => {
+    expect(clampProgressPage(Number.NaN, 320)).toBeUndefined();
+    expect(clampProgressPage(Number.POSITIVE_INFINITY, 320)).toBeUndefined();
+  });
+});
+
+describe('progressPercent', () => {
+  it('rounds to a whole percent and clamps at 100', () => {
+    expect(progressPercent(160, 320)).toBe(50);
+    expect(progressPercent(1, 3)).toBe(33);
+    expect(progressPercent(400, 320)).toBe(100);
+  });
+
+  it('is 0 without a page or a page count', () => {
+    expect(progressPercent(undefined, 320)).toBe(0);
+    expect(progressPercent(0, 320)).toBe(0);
+    expect(progressPercent(120, undefined)).toBe(0);
+  });
+});
+
+describe('progressPatch', () => {
+  const reading = {
+    readingStatus: 'reading' as const,
+    startedAt: '2026-11-01',
+    finishedAt: undefined,
+    pages: 320,
+  };
+
+  it('stores the clamped page without changing the status', () => {
+    expect(progressPatch(reading, 999, false, '2026-11-26')).toEqual({ progressPage: 320 });
+    expect(progressPatch(reading, 120, false, '2026-11-26')).toEqual({ progressPage: 120 });
+  });
+
+  it('marks the book as read when asked, moving to the last page', () => {
+    const finished = {
+      progressPage: 320,
+      readingStatus: 'read' as const,
+      startedAt: '2026-11-01',
+      finishedAt: '2026-11-26',
+    };
+
+    expect(progressPatch(reading, 320, true, '2026-11-26')).toEqual(finished);
+    expect(progressPatch(reading, 120, true, '2026-11-26')).toEqual(finished);
+  });
+
+  it('never overwrites an existing finish date', () => {
+    const book = { ...reading, finishedAt: '2026-10-20' };
+
+    expect(progressPatch(book, 320, true, '2026-11-26')?.finishedAt).toBe('2026-10-20');
+  });
+
+  it('marks as read keeping the typed page when the count is unknown', () => {
+    const book = { ...reading, pages: undefined };
+
+    expect(progressPatch(book, 999, true, '2026-11-26')).toEqual({
+      progressPage: 999,
+      readingStatus: 'read',
+      startedAt: '2026-11-01',
+      finishedAt: '2026-11-26',
+    });
+  });
+
+  it('returns undefined for an invalid page', () => {
+    expect(progressPatch(reading, Number.NaN, true, '2026-11-26')).toBeUndefined();
   });
 });
 

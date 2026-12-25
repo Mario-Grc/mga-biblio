@@ -215,6 +215,38 @@
                 <p class="field__error" role="alert">{{ 'loan.returnError' | transloco }}</p>
               }
             }
+
+            @if (isReadingProgress()) {
+              <section class="book-detail__progress" aria-labelledby="book-progress-title">
+                <div class="book-detail__progress-head">
+                  <h2 class="book-detail__progress-title" id="book-progress-title">
+                    {{ 'book.progressTitle' | transloco }}
+                  </h2>
+                  @if (progressPercentText(); as percent) {
+                    <span class="book-detail__progress-percent">{{ percent }}</span>
+                  }
+                </div>
+
+                <p class="book-detail__progress-line">{{ progressLine() }}</p>
+
+                @if (book.pages && book.progressPage !== undefined) {
+                  <app-progress-bar
+                    class="book-detail__progress-bar"
+                    [value]="book.progressPage"
+                    [max]="book.pages"
+                    [label]="progressLine() ?? ''"
+                  />
+                }
+
+                @if (progressStartedText(); as started) {
+                  <p class="book-detail__progress-started">{{ started }}</p>
+                }
+
+                <button class="button button--secondary" type="button" (click)="openProgress()">
+                  {{ 'book.progressUpdate' | transloco }}
+                </button>
+              </section>
+            }
           </div>
 
           @if (book.synopsis) {
@@ -302,6 +334,7 @@
     </article>
 
     <app-loan-dialog [book]="book" />
+    <app-progress-dialog />
   } @else {
     <h1 class="visually-hidden">{{ 'book.notFoundTitle' | transloco }}</h1>
 

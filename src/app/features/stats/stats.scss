@@ -12,7 +12,7 @@
 
 .stats__list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
   gap: var(--space-md);
   list-style: none;
 }
@@ -256,11 +256,9 @@
 
 .stats__distribution-row {
   display: grid;
-  /* A narrow label column: wide enough for the usual labels, without a
-     dead gap after short ones, so the track keeps most of the row. */
-  grid-template-columns: minmax(5rem, 7.5rem) 1fr 2rem;
+  grid-template-columns: minmax(4.5rem, 6.5rem) 1fr 1rem;
   align-items: center;
-  gap: var(--space-md);
+  gap: var(--space-sm);
 }
 
 .stats__distribution-label {

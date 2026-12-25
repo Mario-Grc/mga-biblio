@@ -9,6 +9,7 @@ import {
   applyReadingStatus,
   localToday,
   normalizeNote,
+  progressPercent,
   toggleRating,
   toggleShelf as toggleShelfId,
 } from '../../core/library/book-actions';
@@ -21,6 +22,8 @@ import { Cover } from '../../shared/cover/cover';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { Icon } from '../../shared/icon/icon';
 import { LoanDialog } from '../../shared/loan-dialog/loan-dialog';
+import { ProgressBar } from '../../shared/progress-bar/progress-bar';
+import { ProgressDialog } from '../../shared/progress-dialog/progress-dialog';
 import { ShelfPicker, type ShelfToggle } from '../../shared/shelf-picker/shelf-picker';
 import { Stars } from '../../shared/stars/stars';
 
@@ -36,7 +39,18 @@ interface ShelfLink {
 }
 
 @Component({
-  imports: [Cover, EmptyState, Icon, LoanDialog, RouterLink, ShelfPicker, Stars, TranslocoPipe],
+  imports: [
+    Cover,
+    EmptyState,
+    Icon,
+    LoanDialog,
+    ProgressBar,
+    ProgressDialog,
+    RouterLink,
+    ShelfPicker,
+    Stars,
+    TranslocoPipe,
+  ],
   selector: 'app-book-detail',
   styleUrl: './book-detail.scss',
   templateUrl: './book-detail.html',
@@ -51,6 +65,7 @@ export class BookDetail {
   private readonly image = inject(CoverImageService);
   private readonly coverInput = viewChild<ElementRef<HTMLInputElement>>('coverInput');
   private readonly loanDialog = viewChild.required(LoanDialog);
+  private readonly progressDialog = viewChild.required(ProgressDialog);
 
   readonly ready = this.repository.ready;
   readonly initializationError = this.repository.initializationError;
@@ -81,6 +96,56 @@ export class BookDetail {
       since: this.format.formatDate(loan.since),
       due: loan.due ? this.format.formatDate(loan.due) : null,
     };
+  });
+
+  readonly isReadingProgress = computed(() => this.book()?.readingStatus === 'reading');
+
+  readonly progressLine = computed(() => {
+    const book = this.book();
+
+    if (!book || book.readingStatus !== 'reading') {
+      return null;
+    }
+
+    if (book.progressPage === undefined) {
+      return this.label('book.progressNone');
+    }
+
+    const page = this.format.formatNumber(book.progressPage);
+
+    return book.pages
+      ? this.transloco.translate('book.progressLine', {
+          page,
+          pages: this.format.formatNumber(book.pages),
+        })
+      : this.transloco.translate('book.progressLineNoPages', { page });
+  });
+
+  readonly progressPercentText = computed(() => {
+    const book = this.book();
+
+    if (
+      !book ||
+      book.readingStatus !== 'reading' ||
+      !book.pages ||
+      book.progressPage === undefined
+    ) {
+      return null;
+    }
+
+    return this.format.formatPercent(progressPercent(book.progressPage, book.pages) / 100);
+  });
+
+  readonly progressStartedText = computed(() => {
+    const book = this.book();
+
+    if (!book || book.readingStatus !== 'reading' || !book.startedAt) {
+      return null;
+    }
+
+    return this.transloco.translate('book.progressStarted', {
+      date: this.format.formatDate(book.startedAt),
+    });
   });
 
   readonly bookShelves = computed<ShelfLink[]>(() => {
@@ -238,6 +303,14 @@ export class BookDetail {
   openLoan(): void {
     this.loanError.set(false);
     this.loanDialog().open();
+  }
+
+  openProgress(): void {
+    const book = this.book();
+
+    if (book) {
+      this.progressDialog().open(book);
+    }
   }
 
   async returnLoan(): Promise<void> {

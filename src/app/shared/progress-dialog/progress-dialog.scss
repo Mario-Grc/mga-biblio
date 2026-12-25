@@ -1,0 +1,28 @@
+:host .field__hint,
+:host .field__error {
+  margin-top: var(--space-2xs);
+}
+
+.progress-dialog__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-lg);
+  align-items: flex-end;
+}
+
+.progress-dialog__page {
+  flex: 0 1 10rem;
+  margin-bottom: 0;
+}
+
+.progress-dialog__finished {
+  margin-bottom: var(--space-xs);
+}
+
+.progress-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  justify-content: flex-end;
+  margin-top: var(--space-lg);
+}

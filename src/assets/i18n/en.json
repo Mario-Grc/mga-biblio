@@ -252,7 +252,12 @@
     "reviewEmptyDescription": "All your books have complete details.",
     "lent": "On loan",
     "rating": "{{ rating }} out of {{ max }} stars",
-    "progress": "Page {{ page }} of {{ pages }}"
+    "progress": "Page {{ page }} of {{ pages }}",
+    "progressPageOnly": "Page {{ page }}",
+    "progressNone": "You haven't marked any page yet.",
+    "readingNow": "Reading now",
+    "readingNowUpdate": "Update",
+    "readingNowUpdateFor": "Update the progress of {{ title }}"
   },
   "book": {
     "loading": "Loading book",
@@ -304,7 +309,29 @@
     "noteCancel": "Cancel",
     "noteSaved": "Note saved",
     "saveError": "Couldn't save the change. Try again.",
-    "noteError": "Couldn't save the note. Try again."
+    "noteError": "Couldn't save the note. Try again.",
+    "progressTitle": "Progress",
+    "progressLine": "You are on page {{ page }} of {{ pages }}",
+    "progressLineNoPages": "You are on page {{ page }}",
+    "progressNone": "You haven't marked any page yet.",
+    "progressStarted": "You started on {{ date }}",
+    "progressUpdate": "Update progress"
+  },
+  "progress": {
+    "title": "Update progress for {{ title }}",
+    "close": "Close",
+    "page": "Current page",
+    "pageHint": "Between 0 and {{ pages }} pages.",
+    "percentNow": "You have read {{ percent }}",
+    "markAsRead": "Mark as read",
+    "save": "Save progress",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "error": "The progress could not be saved. Try again.",
+    "errors": {
+      "required": "Enter the page you are on.",
+      "min": "The page cannot be negative."
+    }
   },
   "loan": {
     "title": "Lend “{{ title }}”",

@@ -140,8 +140,48 @@
   align-items: center;
 }
 
+.book-detail__progress-head {
+  display: flex;
+  gap: var(--space-md);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.book-detail__progress-title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
+}
+
+.book-detail__progress-percent {
+  color: var(--accent);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.book-detail__progress-line {
+  margin-top: var(--space-2xs);
+}
+
+.book-detail__progress-bar {
+  margin-top: var(--space-sm);
+}
+
+.book-detail__progress-started {
+  margin-top: var(--space-2xs);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.book-detail__progress .button {
+  margin-top: var(--space-md);
+}
+
 .book-detail__facts,
-.book-detail__notes {
+.book-detail__notes,
+.book-detail__progress {
   padding-top: var(--space-lg);
   border-top: var(--border-width) solid var(--line);
 }
