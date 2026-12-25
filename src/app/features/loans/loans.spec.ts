@@ -4,8 +4,10 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import en from '../../../assets/i18n/en.json';
 import es from '../../../assets/i18n/es.json';
+import { FileService } from '../../core/files/file.service';
 import type { Book, Loan } from '../../core/models';
 import { LibraryRepository } from '../../core/repositories/library.repository';
+import { FakeFileService } from '../../testing/fake-file.service';
 import { FakeLibraryRepository } from '../../testing/fake-library.repository';
 import { Loans } from './loans';
 
@@ -40,6 +42,7 @@ function loan(overrides: Partial<Loan> = {}): Loan {
 
 describe('Loans', () => {
   let repository: FakeLibraryRepository;
+  let files: FakeFileService;
 
   beforeEach(async () => {
     localStorage.clear();
@@ -59,10 +62,12 @@ describe('Loans', () => {
           { path: 'book/:id', children: [] },
         ]),
         { provide: LibraryRepository, useClass: FakeLibraryRepository },
+        { provide: FileService, useClass: FakeFileService },
       ],
     }).compileComponents();
 
     repository = TestBed.inject(LibraryRepository) as FakeLibraryRepository;
+    files = TestBed.inject(FileService) as FakeFileService;
   });
 
   afterEach(() => {
@@ -78,6 +83,12 @@ describe('Loans', () => {
 
   function component(harness: RouterTestingHarness): Loans {
     return harness.routeDebugElement!.componentInstance as Loans;
+  }
+
+  function buttonWithText(element: Element, text: string): HTMLButtonElement {
+    return Array.from(element.querySelectorAll<HTMLButtonElement>('.loans__actions .button')).find(
+      (button) => button.textContent?.includes(text),
+    )!;
   }
 
   it('invites to lend a book when there are no loans', async () => {
@@ -105,8 +116,10 @@ describe('Loans', () => {
     expect(item.querySelector('.loans__held')!.textContent).toContain('días');
     expect(item.querySelector('.loans__due--overdue')).not.toBeNull();
     expect(item.querySelector('.loans__due')!.textContent).toContain('Venció');
-    expect(item.querySelector('.button')!.textContent).toContain('Marcar como devuelto');
-    expect(item.querySelector('.button')!.getAttribute('aria-label')).toContain(
+    expect(buttonWithText(item, 'Marcar como devuelto').textContent).toContain(
+      'Marcar como devuelto',
+    );
+    expect(buttonWithText(item, 'Marcar como devuelto').getAttribute('aria-label')).toContain(
       'La sombra del viento',
     );
     expect(item.querySelector<HTMLAnchorElement>('.loans__title a')!.getAttribute('href')).toBe(
@@ -170,7 +183,7 @@ describe('Loans', () => {
     const harness = await render();
     const element = harness.routeNativeElement!;
 
-    (element.querySelector('.loans__actions .button') as HTMLButtonElement).click();
+    buttonWithText(element, 'Marcar como devuelto').click();
     await harness.fixture.whenStable();
     harness.detectChanges();
 
@@ -208,7 +221,7 @@ describe('Loans', () => {
     const harness = await render();
     const element = harness.routeNativeElement!;
 
-    (element.querySelector('.loans__actions .button') as HTMLButtonElement).click();
+    buttonWithText(element, 'Marcar como devuelto').click();
     await harness.fixture.whenStable();
     harness.detectChanges();
 
@@ -216,8 +229,51 @@ describe('Loans', () => {
     expect(component(harness).returningId()).toBeNull();
     expect(element.querySelector('.field__error')).not.toBeNull();
     expect(element.querySelector('.loans__item')).not.toBeNull();
-    expect((element.querySelector('.loans__actions .button') as HTMLButtonElement).disabled).toBe(
-      false,
+    expect(buttonWithText(element, 'Marcar como devuelto').disabled).toBe(false);
+  });
+
+  it('downloads a calendar reminder for loans with a due date', async () => {
+    repository.books.set([book()]);
+    repository.loans.set([loan({ due: '2026-02-10' })]);
+
+    const harness = await render();
+    const element = harness.routeNativeElement!;
+
+    buttonWithText(element, 'Recordármelo').click();
+    harness.detectChanges();
+
+    expect(files.saved).toHaveLength(1);
+    expect(files.saved[0].name).toBe('devolucion-la-sombra-del-viento.ics');
+    expect(files.saved[0].type).toContain('text/calendar');
+    expect(files.saved[0].content).toContain('DTSTART;VALUE=DATE:20260210');
+    expect(files.saved[0].content).toContain('SUMMARY:Devolver «La sombra del viento»');
+    expect(element.querySelector('.notice')!.textContent).toContain('Recordatorio creado');
+  });
+
+  it('hides the reminder button when the loan has no due date', async () => {
+    repository.books.set([book()]);
+    repository.loans.set([loan()]);
+
+    const harness = await render();
+    const element = harness.routeNativeElement!;
+
+    expect(element.textContent).not.toContain('Recordármelo');
+  });
+
+  it('shows an error when the calendar file cannot be downloaded', async () => {
+    repository.books.set([book()]);
+    repository.loans.set([loan({ due: '2026-02-10' })]);
+    files.saveError = new Error('failed');
+
+    const harness = await render();
+    const element = harness.routeNativeElement!;
+
+    buttonWithText(element, 'Recordármelo').click();
+    harness.detectChanges();
+
+    expect(files.saved).toHaveLength(0);
+    expect(element.querySelector('.field__error')!.textContent).toContain(
+      'No se pudo crear el recordatorio',
     );
   });
 

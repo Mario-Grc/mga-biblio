@@ -383,7 +383,14 @@
     "historyDates": "Del {{ from }} al {{ to }}",
     "returnLabel": "Marcar como devuelto: {{ title }}",
     "returned": "«{{ title }}» ya está de vuelta.",
-    "actionError": "No se pudo actualizar el préstamo. Inténtalo de nuevo."
+    "actionError": "No se pudo actualizar el préstamo. Inténtalo de nuevo.",
+    "remindMe": "Recordármelo",
+    "calendarLabel": "Crear un recordatorio para «{{ title }}»",
+    "calendarTitle": "Devolver «{{ title }}»",
+    "calendarDescription": "«{{ title }}» está en casa de {{ person }}. Fecha de devolución prevista: {{ date }}.",
+    "calendarFilePrefix": "devolucion",
+    "calendarSaved": "Recordatorio creado para «{{ title }}».",
+    "calendarError": "No se pudo crear el recordatorio. Inténtalo de nuevo."
   },
   "stats": {
     "title": "Estadísticas",

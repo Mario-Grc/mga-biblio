@@ -17,6 +17,10 @@
       <p class="field__error" role="alert">{{ 'loans.actionError' | transloco }}</p>
     }
 
+    @if (detailError(); as errorKey) {
+      <p class="field__error" role="alert">{{ errorKey | transloco }}</p>
+    }
+
     @if (notice(); as currentNotice) {
       <p #notice class="notice" role="status" tabindex="-1">
         {{ currentNotice.key | transloco: currentNotice.params }}
@@ -83,6 +87,19 @@
                 </div>
 
                 <div class="loans__actions">
+                  @if (item.loan.due) {
+                    <button
+                      class="button button--secondary"
+                      type="button"
+                      [attr.aria-label]="
+                        'loans.calendarLabel' | transloco: { title: item.book.title }
+                      "
+                      (click)="downloadReminder(item)"
+                    >
+                      {{ 'loans.remindMe' | transloco }}
+                    </button>
+                  }
+
                   <button
                     class="button button--secondary"
                     type="button"

@@ -383,7 +383,14 @@
     "historyDates": "From {{ from }} to {{ to }}",
     "returnLabel": "Mark as returned: {{ title }}",
     "returned": "“{{ title }}” is back.",
-    "actionError": "The loan couldn't be updated. Try again."
+    "actionError": "The loan couldn't be updated. Try again.",
+    "remindMe": "Remind me",
+    "calendarLabel": "Create a reminder for {{ title }}",
+    "calendarTitle": "Get {{ title }} back",
+    "calendarDescription": "{{ title }} is at {{ person }}'s home. Expected back on {{ date }}.",
+    "calendarFilePrefix": "return",
+    "calendarSaved": "Reminder created for {{ title }}.",
+    "calendarError": "The reminder couldn't be created. Try again."
   },
   "stats": {
     "title": "Statistics",
