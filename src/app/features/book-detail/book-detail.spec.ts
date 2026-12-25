@@ -441,6 +441,211 @@ describe('BookDetail', () => {
     expect(labels).not.toContain('Recuperar la portada original');
   });
 
+  it('shows the progress card only while reading', () => {
+    const reading = {
+      ...sample.books[0],
+      readingStatus: 'reading' as const,
+      progressPage: 120,
+      pages: 320,
+      startedAt: '2026-01-01',
+      cover: { kind: 'none' as const },
+    };
+    setBook(reading);
+    const fixture = create(reading.id);
+
+    const root = element(fixture);
+    const card = root.querySelector('.book-detail__progress');
+
+    expect(card).not.toBeNull();
+    expect(card!.textContent).toContain('Vas por la página 120 de 320');
+    expect(card!.textContent).toContain('38');
+    expect(card!.textContent).toContain('Empezaste el');
+    expect(root.querySelector('[role="progressbar"]')).not.toBeNull();
+
+    const pending = { ...reading, readingStatus: 'pending' as const };
+    setBook(pending);
+    fixture.detectChanges();
+
+    expect(element(fixture).querySelector('.book-detail__progress')).toBeNull();
+  });
+
+  it('updates the progress from the dialog and can mark the book as read', async () => {
+    const reading = {
+      ...sample.books[0],
+      readingStatus: 'reading' as const,
+      progressPage: 120,
+      pages: 320,
+      startedAt: '2026-01-01',
+      finishedAt: undefined,
+      cover: { kind: 'none' as const },
+    };
+    setBook(reading);
+    const fixture = create(reading.id);
+    const root = element(fixture);
+
+    fixture.componentInstance.openProgress();
+    fixture.detectChanges();
+
+    const pageInput = root.querySelector<HTMLInputElement>(
+      'app-progress-dialog input[type="number"]',
+    )!;
+    expect(pageInput).not.toBeNull();
+    expect(pageInput.value).toBe('120');
+
+    const finished = root.querySelector<HTMLInputElement>(
+      'app-progress-dialog input[type="checkbox"]',
+    )!;
+    expect(finished).not.toBeNull();
+    expect(finished.checked).toBe(false);
+
+    pageInput.value = '200';
+    pageInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    finished.click();
+    fixture.detectChanges();
+
+    root
+      .querySelector<HTMLFormElement>('app-progress-dialog form')!
+      .dispatchEvent(new Event('submit'));
+    await settle(fixture);
+
+    expect(currentBook(fixture)).toMatchObject({
+      progressPage: 320,
+      readingStatus: 'read',
+      finishedAt: localToday(),
+    });
+    expect(root.querySelector('.book-detail__progress')).toBeNull();
+  });
+
+  it('clamps a progress update beyond the page count without changing the status', async () => {
+    const reading = {
+      ...sample.books[0],
+      readingStatus: 'reading' as const,
+      progressPage: 120,
+      pages: 320,
+      startedAt: '2026-01-01',
+      cover: { kind: 'none' as const },
+    };
+    setBook(reading);
+    const fixture = create(reading.id);
+    const root = element(fixture);
+
+    fixture.componentInstance.openProgress();
+    fixture.detectChanges();
+
+    const pageInput = root.querySelector<HTMLInputElement>(
+      'app-progress-dialog input[type="number"]',
+    )!;
+    pageInput.value = '999';
+    pageInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    root
+      .querySelector<HTMLFormElement>('app-progress-dialog form')!
+      .dispatchEvent(new Event('submit'));
+    await settle(fixture);
+
+    expect(currentBook(fixture)).toMatchObject({ progressPage: 320, readingStatus: 'reading' });
+  });
+
+  it('requires a page in the progress dialog', async () => {
+    const reading = {
+      ...sample.books[0],
+      readingStatus: 'reading' as const,
+      progressPage: 120,
+      pages: 320,
+      startedAt: '2026-01-01',
+      cover: { kind: 'none' as const },
+    };
+    setBook(reading);
+    const fixture = create(reading.id);
+    const root = element(fixture);
+
+    fixture.componentInstance.openProgress();
+    fixture.detectChanges();
+
+    const pageInput = root.querySelector<HTMLInputElement>(
+      'app-progress-dialog input[type="number"]',
+    )!;
+    pageInput.value = '';
+    pageInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    root
+      .querySelector<HTMLFormElement>('app-progress-dialog form')!
+      .dispatchEvent(new Event('submit'));
+    await settle(fixture);
+
+    expect(root.querySelector('app-progress-dialog .field__error')!.textContent).toContain(
+      'Escribe en qué página vas.',
+    );
+    expect(currentBook(fixture).progressPage).toBe(120);
+  });
+
+  it('saves progress for a book without a page count', async () => {
+    const reading = {
+      ...sample.books[0],
+      readingStatus: 'reading' as const,
+      progressPage: 40,
+      pages: undefined,
+      startedAt: '2026-01-01',
+      cover: { kind: 'none' as const },
+    };
+    setBook(reading);
+    const fixture = create(reading.id);
+    const root = element(fixture);
+
+    expect(root.querySelector('.book-detail__progress-bar')).toBeNull();
+
+    fixture.componentInstance.openProgress();
+    fixture.detectChanges();
+
+    expect(root.querySelector('app-progress-dialog .field__hint')).toBeNull();
+
+    const pageInput = root.querySelector<HTMLInputElement>(
+      'app-progress-dialog input[type="number"]',
+    )!;
+    expect(pageInput.value).toBe('40');
+
+    pageInput.value = '55';
+    pageInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(root.querySelector('app-progress-dialog input[type="checkbox"]')).not.toBeNull();
+
+    root
+      .querySelector<HTMLFormElement>('app-progress-dialog form')!
+      .dispatchEvent(new Event('submit'));
+    await settle(fixture);
+
+    expect(currentBook(fixture)).toMatchObject({ progressPage: 55, readingStatus: 'reading' });
+  });
+
+  it('shows the no-page-yet state and a real page 0', () => {
+    const reading = {
+      ...sample.books[0],
+      readingStatus: 'reading' as const,
+      progressPage: undefined,
+      pages: 320,
+      startedAt: '2026-01-01',
+      cover: { kind: 'none' as const },
+    };
+    setBook(reading);
+    const fixture = create(reading.id);
+
+    let card = element(fixture).querySelector('.book-detail__progress');
+    expect(card!.textContent).toContain('Todavía no has marcado ninguna página.');
+    expect(element(fixture).querySelector('[role="progressbar"]')).toBeNull();
+
+    setBook({ ...reading, progressPage: 0 });
+    fixture.detectChanges();
+
+    card = element(fixture).querySelector('.book-detail__progress');
+    expect(card!.textContent).toContain('Vas por la página 0 de 320');
+    expect(card!.textContent).toMatch(/0\s%/);
+    expect(element(fixture).querySelector('[role="progressbar"]')).not.toBeNull();
+  });
+
   it('shows the loading state while the repository initializes', () => {
     repository.ready.set(false);
     const fixture = create();

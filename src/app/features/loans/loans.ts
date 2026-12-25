@@ -8,10 +8,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { FileService } from '../../core/files/file.service';
 import { FormatService } from '../../core/i18n/format.service';
 import { localToday } from '../../core/library/book-actions';
 import { isLoanOverdue } from '../../core/library/book-query';
+import { createLoanCalendarIcs, loanCalendarFileName } from '../../core/library/loan-calendar';
 import { markLoanReturned } from '../../core/library/loan-actions';
 import { activeLentLoans, daysSince, loanHistory } from '../../core/library/loan-query';
 import type { Book, Loan } from '../../core/models';
@@ -47,6 +49,8 @@ interface HistoryLoanItem {
 })
 export class Loans {
   private readonly repository = inject(LibraryRepository);
+  private readonly files = inject(FileService);
+  private readonly transloco = inject(TranslocoService);
   readonly format = inject(FormatService);
   private readonly today = localToday();
   private readonly noticeElement = viewChild<ElementRef<HTMLElement>>('notice');
@@ -102,6 +106,7 @@ export class Loans {
 
   readonly returningId = signal<string | null>(null);
   readonly returnError = signal(false);
+  readonly detailError = signal<string | null>(null);
   readonly notice = signal<LoanNotice | null>(null);
 
   readonly activeCount = computed(() => this.active().length);
@@ -131,6 +136,7 @@ export class Loans {
 
     this.returningId.set(item.loan.id);
     this.returnError.set(false);
+    this.detailError.set(null);
     this.notice.set(null);
 
     try {
@@ -142,6 +148,53 @@ export class Loans {
     } finally {
       this.returningId.set(null);
     }
+  }
+
+  downloadReminder(item: ActiveLoanItem): void {
+    const { loan, book } = item;
+
+    if (!loan.due) {
+      return;
+    }
+
+    this.detailError.set(null);
+    this.notice.set(null);
+
+    const content = createLoanCalendarIcs(
+      {
+        loanId: loan.id,
+        due: loan.due,
+        summary: this.transloco.translate('loans.calendarTitle', { title: book.title }),
+        description: this.transloco.translate('loans.calendarDescription', {
+          title: book.title,
+          person: loan.person,
+          date: this.format.formatDate(loan.due),
+        }),
+      },
+      new Date(),
+    );
+
+    if (!content) {
+      this.detailError.set('loans.calendarError');
+      return;
+    }
+
+    try {
+      this.files.save({
+        name: loanCalendarFileName(
+          book.title,
+          this.transloco.translate('loans.calendarFilePrefix'),
+        ),
+        type: 'text/calendar;charset=utf-8',
+        content,
+      });
+    } catch {
+      this.detailError.set('loans.calendarError');
+      return;
+    }
+
+    this.notice.set({ key: 'loans.calendarSaved', params: { title: book.title } });
+    this.focusNotice.set(true);
   }
 
   retryInitialization(): void {

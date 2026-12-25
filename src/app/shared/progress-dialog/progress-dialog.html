@@ -1,0 +1,38 @@
+<app-dialog [title]="dialogTitle()" [closeLabel]="'progress.close' | transloco">
+  <form [formRoot]="form" novalidate>
+    <div class="progress-dialog__row">
+      <label class="field progress-dialog__page">
+        <span class="field__label">{{ 'progress.page' | transloco }}</span>
+        <input type="number" inputmode="numeric" step="1" [formField]="form.page" />
+      </label>
+
+      <label class="choice progress-dialog__finished">
+        <input type="checkbox" [formField]="form.markAsRead" />
+        <span>{{ 'progress.markAsRead' | transloco }}</span>
+      </label>
+    </div>
+
+    @if (pageHint(); as hint) {
+      <p class="field__hint">{{ hint }}</p>
+    }
+    @if (percentText(); as percent) {
+      <p class="field__hint">{{ 'progress.percentNow' | transloco: { percent } }}</p>
+    }
+    @if (pageError(); as errorKey) {
+      <p class="field__error" role="alert">{{ errorKey | transloco }}</p>
+    }
+
+    @if (error()) {
+      <p class="field__error" role="alert">{{ 'progress.error' | transloco }}</p>
+    }
+
+    <div class="progress-dialog__actions">
+      <button class="button button--secondary" type="button" (click)="dialog().close()">
+        {{ 'progress.cancel' | transloco }}
+      </button>
+      <button class="button button--primary" type="submit" [disabled]="submitting()">
+        {{ (submitting() ? 'progress.saving' : 'progress.save') | transloco }}
+      </button>
+    </div>
+  </form>
+</app-dialog>
