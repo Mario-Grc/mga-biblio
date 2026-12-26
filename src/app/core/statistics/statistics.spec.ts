@@ -54,20 +54,41 @@ describe('statistics', () => {
     expect(summary.readCount).toBe(1);
   });
 
+  it('counts finished readings even when the book is being re-read', () => {
+    const summary = readingSummary([
+      createBook({
+        id: 'rereading',
+        readingStatus: 'reading',
+        startedAt: '2026-01-01',
+        finishedAt: '2026-02-01',
+        finishedReadings: [{ startedAt: '2024-01-01', finishedAt: '2024-03-01' }],
+      }),
+      createBook({ id: 'pending', readingStatus: 'pending' }),
+    ]);
+
+    expect(summary.readCount).toBe(2);
+  });
+
   it('averages only the ratings of read books finished in the period', () => {
     const books = [
       createBook({ id: 'a', rating: 5, finishedAt: '2026-01-01' }),
       createBook({ id: 'b', rating: 4, finishedAt: '2026-06-01' }),
       createBook({ id: 'c', rating: 1, finishedAt: '2025-01-01' }),
       createBook({ id: 'unrated', finishedAt: '2026-03-01' }),
-      createBook({ id: 'unread', rating: 2, readingStatus: 'reading', finishedAt: '2026-02-01' }),
+      // Finished in 2026, now being re-read: its finished reading still counts (SPEC §11).
+      createBook({
+        id: 'rereading',
+        rating: 2,
+        readingStatus: 'reading',
+        finishedAt: '2026-02-01',
+      }),
       createBook({ id: 'wished', rating: 3, ownership: 'wishlist', finishedAt: '2026-04-01' }),
     ];
 
-    expect(averageRatingInYear(books, 2026)).toEqual({ ratedCount: 2, averageRating: 4.5 });
+    expect(averageRatingInYear(books, 2026)).toEqual({ ratedCount: 3, averageRating: 11 / 3 });
     expect(averageRatingInYear(books, 'all')).toEqual({
-      ratedCount: 3,
-      averageRating: 10 / 3,
+      ratedCount: 4,
+      averageRating: 3,
     });
     expect(averageRatingInYear(books, 2030)).toEqual({ ratedCount: 0, averageRating: null });
   });
@@ -78,13 +99,14 @@ describe('statistics', () => {
       createBook({ id: 'b', finishedAt: '2026-01-15' }),
       createBook({ id: 'c', addedAt: '2025-06-01T10:00:00.000Z' }),
       createBook({ id: 'd', finishedAt: '2026-12-01' }),
-      createBook({ id: 'unread', readingStatus: 'pending', finishedAt: '2023-01-01' }),
+      // Finished in 2023 and later set back to pending: the reading still counts (SPEC §11).
+      createBook({ id: 'reset', readingStatus: 'pending', finishedAt: '2023-01-01' }),
       createBook({ id: 'bad-date', finishedAt: 'not-a-date' }),
     ];
 
-    expect(readYears(books)).toEqual([2026, 2025, 2024]);
-    expect(yearOptions(books, 2026)).toEqual(['all', 2026, 2025, 2024]);
-    expect(yearOptions(books, 2027)).toEqual(['all', 2027, 2026, 2025, 2024]);
+    expect(readYears(books)).toEqual([2026, 2025, 2024, 2023]);
+    expect(yearOptions(books, 2026)).toEqual(['all', 2026, 2025, 2024, 2023]);
+    expect(yearOptions(books, 2027)).toEqual(['all', 2027, 2026, 2025, 2024, 2023]);
     expect(yearOptions([], 2026)).toEqual(['all', 2026]);
     expect(yearOptions([], 2026, [2024])).toEqual(['all', 2026, 2024]);
   });
@@ -111,13 +133,18 @@ describe('statistics', () => {
       createBook({ id: 'b', addedAt: '2026-05-01T10:00:00.000Z', pages: 200 }),
       createBook({ id: 'c', finishedAt: '2026-07-01' }),
       createBook({ id: 'other-year', finishedAt: '2025-01-01', pages: 999 }),
-      createBook({ id: 'unread', readingStatus: 'reading', finishedAt: '2026-03-01', pages: 50 }),
+      createBook({
+        id: 'rereading',
+        readingStatus: 'reading',
+        finishedAt: '2026-03-01',
+        pages: 50,
+      }),
     ];
 
     expect(readingInYear(books, 2026)).toEqual({
-      readCount: 3,
-      pagesRead: 500,
-      readWithPagesCount: 2,
+      readCount: 4,
+      pagesRead: 550,
+      readWithPagesCount: 3,
     });
     expect(readingInYear(books, 2030)).toEqual({
       readCount: 0,
@@ -125,10 +152,34 @@ describe('statistics', () => {
       readWithPagesCount: 0,
     });
     expect(readingInYear(books, 'all')).toEqual({
-      readCount: 4,
-      pagesRead: 1499,
-      readWithPagesCount: 3,
+      readCount: 5,
+      pagesRead: 1549,
+      readWithPagesCount: 4,
     });
+  });
+
+  it('counts each finished reading of a re-read book in its own year', () => {
+    const books = [
+      createBook({
+        id: 'reread',
+        readingStatus: 'reading',
+        pages: 100,
+        rating: 4,
+        startedAt: '2026-01-01',
+        finishedAt: '2026-02-01',
+        finishedReadings: [{ startedAt: '2024-01-01', finishedAt: '2024-03-01' }],
+      }),
+    ];
+
+    expect(readYears(books)).toEqual([2026, 2024]);
+    expect(readingInYear(books, 2024)).toEqual({
+      readCount: 1,
+      pagesRead: 100,
+      readWithPagesCount: 1,
+    });
+    expect(readingInYear(books, 'all').readCount).toBe(2);
+    expect(readsByMonth(books, 'all')[1]).toBe(1);
+    expect(readsByMonth(books, 'all')[2]).toBe(1);
   });
 
   it('distributes the period read books by first genre, decade, language and format', () => {
@@ -210,45 +261,50 @@ describe('statistics', () => {
       }),
     ];
 
+    // The pending book finished in 2026 still counts (SPEC §11).
     expect(genreDistribution(books, 2026)).toEqual([
-      { key: 'mystery', count: 2 },
+      { key: 'mystery', count: 3 },
       { key: 'classic', count: 1 },
     ]);
     expect(genreDistribution(books, 'all')).toEqual([
+      { key: 'mystery', count: 3 },
       { key: 'classic', count: 2 },
-      { key: 'mystery', count: 2 },
     ]);
     expect(decadeDistribution(books, 2026)).toEqual([
       { key: -60, count: 1 },
       { key: 1960, count: 1 },
       { key: 2000, count: 2 },
+      { key: 2020, count: 1 },
     ]);
     expect(decadeDistribution(books, 'all')).toEqual([
       { key: -60, count: 1 },
       { key: 1940, count: 1 },
       { key: 1960, count: 1 },
       { key: 2000, count: 2 },
+      { key: 2020, count: 1 },
     ]);
     expect(languageDistribution(books, 2026)).toEqual([
       { key: 'es', count: 3 },
       { key: 'en', count: 1 },
+      { key: 'fr', count: 1 },
     ]);
     expect(formatDistribution(books, 2026)).toEqual([
       { key: 'paperback', count: 2 },
+      { key: 'ebook', count: 1 },
       { key: 'hardcover', count: 1 },
     ]);
     expect(ratingDistribution(books, 2026)).toEqual([
       { key: 5, count: 2 },
       { key: 4, count: 0 },
       { key: 3, count: 1 },
-      { key: 2, count: 0 },
+      { key: 2, count: 1 },
       { key: 1, count: 0 },
     ]);
     expect(ratingDistribution(books, 'all')).toEqual([
       { key: 5, count: 2 },
       { key: 4, count: 0 },
       { key: 3, count: 1 },
-      { key: 2, count: 0 },
+      { key: 2, count: 1 },
       { key: 1, count: 1 },
     ]);
   });
@@ -386,14 +442,15 @@ describe('statistics', () => {
 
     const curiosities = bookCuriosities(books, 2026, 'en');
 
+    // The pending book finished in 2026 and counts here too (SPEC §11).
     // Longest ties break by title. The negative year is finite, so it is the oldest;
     // negative and non-finite prices never reach the total.
-    expect(curiosities.longest?.id).toBe('also-long');
+    expect(curiosities.longest?.id).toBe('unread');
     expect(curiosities.oldest?.id).toBe('ancient');
-    expect(curiosities.totalPages).toBe(1700);
-    expect(curiosities.stackHeightCm).toBeCloseTo(8.5);
-    expect(curiosities.totalPrice).toBe(17.63);
-    expect(curiosities.pricedCount).toBe(3);
+    expect(curiosities.totalPages).toBe(10700);
+    expect(curiosities.stackHeightCm).toBeCloseTo(53.5);
+    expect(curiosities.totalPrice).toBe(116.63);
+    expect(curiosities.pricedCount).toBe(4);
     expect(bookCuriosities(books, 2030, 'en')).toEqual({
       longest: null,
       oldest: null,
@@ -436,13 +493,14 @@ describe('statistics', () => {
       }),
     ];
 
+    // The pending book finished in 2026 and counts here too (SPEC §11).
     expect(repeatedAuthors(books, 2026, 'en')).toEqual([
-      { key: 'Gabriel García Márquez', count: 2 },
+      { key: 'Gabriel García Márquez', count: 3 },
       { key: 'Jorge Luis Borges', count: 2 },
     ]);
     expect(repeatedAuthors(books, 'all', 'en')).toEqual([
+      { key: 'Gabriel García Márquez', count: 3 },
       { key: 'Jorge Luis Borges', count: 3 },
-      { key: 'Gabriel García Márquez', count: 2 },
       { key: 'Julio Cortázar', count: 2 },
     ]);
   });

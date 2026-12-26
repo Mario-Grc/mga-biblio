@@ -1,4 +1,5 @@
 import { isValidIsbn10, isValidIsbn13, normalizeIsbn } from '../isbn/isbn';
+import { readingDatesOrdered } from '../library/book-actions';
 import { parseIsbn } from '../library/book-factory';
 import { isGenreKey, normalizeGenres } from '../metadata/genres';
 import { normalizeLanguageCode } from '../metadata/normalizers';
@@ -124,8 +125,7 @@ export interface CsvImportData {
 }
 
 export type CsvImportResult =
-  | { ok: true; data: CsvImportData }
-  | { ok: false; reason: 'not-a-backup-csv' | 'empty-file' };
+  { ok: true; data: CsvImportData } | { ok: false; reason: 'not-a-backup-csv' | 'empty-file' };
 
 export function booksFromCsv(text: string, options: CsvImportOptions): CsvImportResult {
   const parsed = parseCsv(text);
@@ -204,7 +204,9 @@ export function booksFromCsv(text: string, options: CsvImportOptions): CsvImport
       ownership === 'wishlist' ? 'pending' : parseReadingStatus(read('reading_status'));
     const pages = parsePositiveInteger(read('pages'));
     const progressPage =
-      readingStatus === 'reading' ? clampProgress(parsePositiveInteger(read('progress_page')), pages) : undefined;
+      readingStatus === 'reading'
+        ? clampProgress(parsePositiveInteger(read('progress_page')), pages)
+        : undefined;
     const rawGenres = splitValues(read('genres'));
     const genres = normalizeGenres(rawGenres);
 
@@ -221,6 +223,12 @@ export function booksFromCsv(text: string, options: CsvImportOptions): CsvImport
           )
         : [];
     const addedAt = read('added_at').trim();
+    const parsedStartedAt = ownership === 'wishlist' ? undefined : parseDate(read('started_at'));
+    const parsedFinishedAt = ownership === 'wishlist' ? undefined : parseDate(read('finished_at'));
+    // A reading never starts after it finishes (BOOK-21): keep the finish.
+    const startedAt = readingDatesOrdered(parsedStartedAt, parsedFinishedAt)
+      ? parsedStartedAt
+      : undefined;
 
     books.push({
       id,
@@ -240,8 +248,8 @@ export function booksFromCsv(text: string, options: CsvImportOptions): CsvImport
       readingStatus,
       rating: parseRating(read('rating')),
       progressPage,
-      startedAt: parseDate(read('started_at')),
-      finishedAt: parseDate(read('finished_at')),
+      startedAt,
+      finishedAt: parsedFinishedAt,
       shelfIds,
       tags: uniqueStrings(splitValues(read('tags'))),
       location: cleanOptionalText(read('location')),
@@ -304,9 +312,7 @@ function parseOwnership(value: string): Ownership {
 
 function parseReadingStatus(value: string): ReadingStatus {
   const cleaned = value.trim();
-  return CSV_STATUSES.includes(cleaned as ReadingStatus)
-    ? (cleaned as ReadingStatus)
-    : 'pending';
+  return CSV_STATUSES.includes(cleaned as ReadingStatus) ? (cleaned as ReadingStatus) : 'pending';
 }
 
 function parseFormat(value: string): BookFormat | undefined {
@@ -333,7 +339,10 @@ function parseDate(value: string): string | undefined {
   return isValidDateValue(value) ? value.trim() : undefined;
 }
 
-function clampProgress(progress: number | undefined, pages: number | undefined): number | undefined {
+function clampProgress(
+  progress: number | undefined,
+  pages: number | undefined,
+): number | undefined {
   if (progress === undefined) {
     return undefined;
   }

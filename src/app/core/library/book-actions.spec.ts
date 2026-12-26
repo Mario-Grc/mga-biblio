@@ -1,10 +1,15 @@
 import {
   applyReadingStatus,
   clampProgressPage,
+  finishedReadingsOf,
   localToday,
+  mergeFinishedReadings,
   normalizeNote,
   progressPatch,
   progressPercent,
+  readingDatesOrdered,
+  readingDurationDays,
+  startNewReading,
   toggleRating,
   toggleShelf,
 } from './book-actions';
@@ -148,6 +153,111 @@ describe('progressPatch', () => {
 
   it('returns undefined for an invalid page', () => {
     expect(progressPatch(reading, Number.NaN, true, '2026-11-26')).toBeUndefined();
+  });
+});
+
+describe('finishedReadingsOf', () => {
+  it('includes the current finished reading after the archived ones', () => {
+    expect(
+      finishedReadingsOf({
+        startedAt: '2025-01-01',
+        finishedAt: '2025-02-01',
+        finishedReadings: [{ startedAt: '2024-01-01', finishedAt: '2024-02-01' }],
+      }),
+    ).toEqual([
+      { startedAt: '2024-01-01', finishedAt: '2024-02-01' },
+      { startedAt: '2025-01-01', finishedAt: '2025-02-01' },
+    ]);
+  });
+
+  it('orders unordered histories by finish date', () => {
+    expect(
+      finishedReadingsOf({
+        startedAt: undefined,
+        finishedAt: undefined,
+        finishedReadings: [
+          { startedAt: '2025-01-01', finishedAt: '2025-02-01' },
+          { startedAt: '2024-01-01', finishedAt: '2024-02-01' },
+        ],
+      }),
+    ).toEqual([
+      { startedAt: '2024-01-01', finishedAt: '2024-02-01' },
+      { startedAt: '2025-01-01', finishedAt: '2025-02-01' },
+    ]);
+  });
+
+  it('ignores a reading in progress and duplicates of the current one', () => {
+    expect(
+      finishedReadingsOf({ startedAt: '2026-01-01', finishedAt: undefined, finishedReadings: [] }),
+    ).toEqual([]);
+    expect(
+      finishedReadingsOf({
+        startedAt: '2025-01-01',
+        finishedAt: '2025-02-01',
+        finishedReadings: [{ startedAt: '2025-01-01', finishedAt: '2025-02-01' }],
+      }),
+    ).toEqual([{ startedAt: '2025-01-01', finishedAt: '2025-02-01' }]);
+  });
+});
+
+describe('startNewReading', () => {
+  it('archives the finished reading and starts today without progress', () => {
+    expect(
+      startNewReading(
+        {
+          startedAt: '2025-01-01',
+          finishedAt: '2025-02-01',
+          finishedReadings: [{ startedAt: '2024-01-01', finishedAt: '2024-02-01' }],
+        },
+        '2026-11-26',
+      ),
+    ).toEqual({
+      readingStatus: 'reading',
+      startedAt: '2026-11-26',
+      finishedAt: undefined,
+      progressPage: undefined,
+      finishedReadings: [
+        { startedAt: '2024-01-01', finishedAt: '2024-02-01' },
+        { startedAt: '2025-01-01', finishedAt: '2025-02-01' },
+      ],
+    });
+  });
+});
+
+describe('mergeFinishedReadings', () => {
+  it('unions histories without duplicating identical readings', () => {
+    expect(
+      mergeFinishedReadings(
+        [{ startedAt: '2024-01-01', finishedAt: '2024-02-01' }],
+        [
+          { startedAt: '2024-01-01', finishedAt: '2024-02-01' },
+          { startedAt: '2025-01-01', finishedAt: '2025-02-01' },
+        ],
+      ),
+    ).toEqual([
+      { startedAt: '2024-01-01', finishedAt: '2024-02-01' },
+      { startedAt: '2025-01-01', finishedAt: '2025-02-01' },
+    ]);
+    expect(mergeFinishedReadings(undefined, undefined)).toBeUndefined();
+  });
+});
+
+describe('readingDatesOrdered and readingDurationDays', () => {
+  it('rejects a start after the finish and allows missing dates', () => {
+    expect(readingDatesOrdered('2026-01-10', '2026-01-09')).toBe(false);
+    expect(readingDatesOrdered('2026-01-09', '2026-01-10')).toBe(true);
+    expect(readingDatesOrdered(undefined, '2026-01-10')).toBe(true);
+    expect(readingDatesOrdered('2026-01-10', undefined)).toBe(true);
+    // ISO timestamps compare by day.
+    expect(readingDatesOrdered('2026-01-10T08:00:00Z', '2026-01-10')).toBe(true);
+    expect(readingDatesOrdered('2026-01-11T00:00:00Z', '2026-01-10')).toBe(false);
+  });
+
+  it('counts inclusive days', () => {
+    expect(readingDurationDays('2026-01-01', '2026-01-01')).toBe(1);
+    expect(readingDurationDays('2026-01-01', '2026-01-31')).toBe(31);
+    expect(readingDurationDays(undefined, '2026-01-31')).toBeNull();
+    expect(readingDurationDays('2026-01-01T10:00:00Z', '2026-01-01')).toBe(1);
   });
 });
 

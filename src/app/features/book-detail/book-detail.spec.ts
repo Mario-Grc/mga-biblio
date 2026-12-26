@@ -162,11 +162,19 @@ describe('BookDetail', () => {
 
     datedSelect.value = 'reading';
     datedSelect.dispatchEvent(new Event('change'));
+    datedFixture.detectChanges();
 
+    // Starting again asks first (BOOK-21): nothing changes until confirmed.
+    expect(currentBook(datedFixture).readingStatus).toBe('read');
+
+    datedFixture.componentInstance.confirmAction();
     const updated = currentBook(datedFixture);
     expect(updated.readingStatus).toBe('reading');
-    expect(updated.startedAt).toBe('2024-01-01');
-    expect(updated.finishedAt).toBe('2024-02-01');
+    expect(updated.startedAt).toBe(localToday());
+    expect(updated.finishedAt).toBeUndefined();
+    expect(updated.finishedReadings).toEqual([
+      { startedAt: '2024-01-01', finishedAt: '2024-02-01' },
+    ]);
   });
 
   it('edits and clears reading dates', () => {
@@ -644,6 +652,145 @@ describe('BookDetail', () => {
     expect(card!.textContent).toContain('Vas por la página 0 de 320');
     expect(card!.textContent).toMatch(/0\s%/);
     expect(element(fixture).querySelector('[role="progressbar"]')).not.toBeNull();
+  });
+
+  it('shows Tu lectura with the archived readings while re-reading', () => {
+    const book = {
+      ...sample.books[0],
+      readingStatus: 'reading' as const,
+      startedAt: '2026-01-01',
+      finishedAt: undefined,
+      pages: 310,
+      finishedReadings: [{ startedAt: '2024-01-01', finishedAt: '2024-01-31' }],
+      cover: { kind: 'none' as const },
+    };
+    setBook(book);
+    const fixture = create(book.id);
+
+    const section = element(fixture).querySelector<HTMLDetailsElement>('.book-detail__readings');
+    expect(section).not.toBeNull();
+    expect(section!.open).toBe(false);
+    expect(section!.querySelector('summary')!.textContent).toContain('Tu lectura');
+    expect(section!.querySelector('summary')!.textContent).toContain('1');
+    expect(section!.textContent).toContain('Tu lectura');
+    expect(section!.textContent).toContain('Empezado el 1 de enero de 2024');
+    expect(section!.textContent).toContain('Terminado el 31 de enero de 2024');
+    expect(section!.textContent).toContain('Lo leíste en 31 días, unas 10 páginas al día');
+  });
+
+  it('rejects a finish date before the start date in the header dates', () => {
+    const book = {
+      ...sample.books[0],
+      readingStatus: 'read' as const,
+      startedAt: '2024-02-01',
+      finishedAt: '2024-03-01',
+      cover: { kind: 'none' as const },
+    };
+    setBook(book);
+    const fixture = create(book.id);
+    const finished = element(fixture).querySelectorAll<HTMLInputElement>('input[type="date"]')[1];
+
+    finished.value = '2024-01-01';
+    finished.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(currentBook(fixture).finishedAt).toBe('2024-03-01');
+    expect(finished.value).toBe('2024-03-01');
+    expect(element(fixture).textContent).toContain(
+      'La fecha de inicio no puede ser posterior a la de fin.',
+    );
+  });
+
+  it('edits and deletes an archived reading from Tu lectura', async () => {
+    const book = {
+      ...sample.books[0],
+      readingStatus: 'reading' as const,
+      startedAt: '2026-01-01',
+      finishedAt: undefined,
+      finishedReadings: [{ startedAt: '2024-01-10', finishedAt: '2024-02-10' }],
+      cover: { kind: 'none' as const },
+    };
+    setBook(book);
+    const fixture = create(book.id);
+    const root = element(fixture);
+
+    const editButton = Array.from(root.querySelectorAll<HTMLButtonElement>('button')).find(
+      (button) => button.textContent?.trim() === 'Corregir fechas',
+    )!;
+    editButton.click();
+    fixture.detectChanges();
+
+    const dates = root.querySelectorAll<HTMLInputElement>('.book-detail__reading-dates input');
+    dates[1].value = '2024-01-01';
+    dates[1].dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const saveButton = Array.from(root.querySelectorAll<HTMLButtonElement>('button')).find(
+      (button) => button.textContent?.trim() === 'Guardar',
+    )!;
+    saveButton.click();
+    await settle(fixture);
+
+    expect(currentBook(fixture).finishedReadings).toEqual([
+      { startedAt: '2024-01-10', finishedAt: '2024-02-10' },
+    ]);
+    expect(root.querySelector('.book-detail__reading-edit .field__error')).not.toBeNull();
+
+    dates[1].value = '2024-02-20';
+    dates[1].dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    saveButton.click();
+    await settle(fixture);
+
+    expect(currentBook(fixture).finishedReadings).toEqual([
+      { startedAt: '2024-01-10', finishedAt: '2024-02-20' },
+    ]);
+
+    const deleteButton = Array.from(root.querySelectorAll<HTMLButtonElement>('button')).find(
+      (button) => button.textContent?.trim() === 'Borrar',
+    )!;
+    deleteButton.click();
+    fixture.detectChanges();
+    expect(currentBook(fixture).finishedReadings).toHaveLength(1);
+
+    fixture.componentInstance.confirmAction();
+    await settle(fixture);
+    expect(currentBook(fixture).finishedReadings).toBeUndefined();
+  });
+
+  it('keeps the reading edit form open when saving fails', async () => {
+    const book = {
+      ...sample.books[0],
+      readingStatus: 'reading' as const,
+      startedAt: '2026-01-01',
+      finishedAt: undefined,
+      finishedReadings: [{ startedAt: '2024-01-10', finishedAt: '2024-02-10' }],
+      cover: { kind: 'none' as const },
+    };
+    setBook(book);
+    const fixture = create(book.id);
+    const root = element(fixture);
+    vi.spyOn(repository, 'patchBook').mockRejectedValue(new Error('failed'));
+
+    Array.from(root.querySelectorAll<HTMLButtonElement>('button'))
+      .find((button) => button.textContent?.trim() === 'Corregir fechas')!
+      .click();
+    fixture.detectChanges();
+
+    const dates = root.querySelectorAll<HTMLInputElement>('.book-detail__reading-dates input');
+    dates[1].value = '2024-02-20';
+    dates[1].dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    Array.from(root.querySelectorAll<HTMLButtonElement>('button'))
+      .find((button) => button.textContent?.trim() === 'Guardar')!
+      .click();
+    await settle(fixture);
+
+    expect(fixture.componentInstance.editingReadingIndex()).toBe(0);
+    expect(currentBook(fixture).finishedReadings).toEqual([
+      { startedAt: '2024-01-10', finishedAt: '2024-02-10' },
+    ]);
   });
 
   it('shows the loading state while the repository initializes', () => {

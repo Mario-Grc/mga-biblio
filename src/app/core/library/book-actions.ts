@@ -1,4 +1,4 @@
-import type { Book, ReadingStatus } from '../models';
+import type { Book, FinishedReading, ReadingStatus } from '../models';
 
 export type BookRating = NonNullable<Book['rating']>;
 
@@ -75,6 +75,111 @@ export function progressPatch(
     progressPage: book.pages && book.pages > 0 ? book.pages : page,
     ...applyReadingStatus(book, 'read', today),
   };
+}
+
+/**
+ * Canonical finished-reading list: exact duplicates (same start and finish)
+ * removed and ordered by finish date (then start), oldest first. Stored
+ * histories may be unordered or duplicated after edits and imports.
+ */
+export function sortFinishedReadings(readings: readonly FinishedReading[]): FinishedReading[] {
+  const seen = new Set<string>();
+  const unique = readings.filter((reading) => {
+    const key = `${reading.startedAt ?? ''}|${reading.finishedAt}`;
+    if (seen.has(key)) {
+      return false;
+    }
+    seen.add(key);
+    return true;
+  });
+
+  return unique.sort(
+    (a, b) =>
+      a.finishedAt.localeCompare(b.finishedAt) ||
+      (a.startedAt ?? '').localeCompare(b.startedAt ?? ''),
+  );
+}
+
+/**
+ * Every finished reading of a book (BOOK-21): the archived ones plus the
+ * current dates when they describe a finished reading, in canonical order.
+ */
+export function finishedReadingsOf(
+  book: Pick<Book, 'startedAt' | 'finishedAt' | 'finishedReadings'>,
+): FinishedReading[] {
+  const readings = [...(book.finishedReadings ?? [])];
+
+  if (book.finishedAt) {
+    readings.push({ startedAt: book.startedAt, finishedAt: book.finishedAt });
+  }
+
+  return sortFinishedReadings(readings);
+}
+
+/**
+ * Changes for starting a new reading after a finished one (BOOK-21): the
+ * finished reading is archived in the history and the new reading starts
+ * today with no finish date and no progress carried over.
+ */
+export function startNewReading(
+  book: Pick<Book, 'startedAt' | 'finishedAt' | 'finishedReadings'>,
+  today: string,
+): Partial<Book> {
+  return {
+    readingStatus: 'reading',
+    startedAt: today,
+    finishedAt: undefined,
+    progressPage: undefined,
+    finishedReadings: finishedReadingsOf(book),
+  };
+}
+
+/** Unions two histories without duplicating identical readings (used when combining imports). */
+export function mergeFinishedReadings(
+  local: readonly FinishedReading[] | undefined,
+  imported: readonly FinishedReading[] | undefined,
+): FinishedReading[] | undefined {
+  const merged = sortFinishedReadings([...(local ?? []), ...(imported ?? [])]);
+
+  return merged.length > 0 ? merged : undefined;
+}
+
+/** The YYYY-MM-DD day of a date or ISO timestamp, or undefined when it has none. */
+function dateDay(value: string | undefined): string | undefined {
+  return value && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : undefined;
+}
+
+/** A reading never starts after it finishes; either date may be missing. Compared by day. */
+export function readingDatesOrdered(
+  startedAt: string | undefined,
+  finishedAt: string | undefined,
+): boolean {
+  const start = dateDay(startedAt);
+  const finish = dateDay(finishedAt);
+
+  return !start || !finish || start <= finish;
+}
+
+/** Inclusive days between the start and finish of a reading; null without a start date. */
+export function readingDurationDays(
+  startedAt: string | undefined,
+  finishedAt: string,
+): number | null {
+  const start = dateDay(startedAt);
+  const finish = dateDay(finishedAt);
+
+  if (!start || !finish) {
+    return null;
+  }
+
+  const startMs = Date.parse(`${start}T00:00:00Z`);
+  const finishMs = Date.parse(`${finish}T00:00:00Z`);
+
+  if (Number.isNaN(startMs) || Number.isNaN(finishMs)) {
+    return null;
+  }
+
+  return Math.max(1, Math.round((finishMs - startMs) / 86_400_000) + 1);
 }
 
 export function toggleShelf(shelfIds: readonly string[], shelfId: string): string[] {

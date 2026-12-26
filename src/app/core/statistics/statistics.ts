@@ -1,9 +1,10 @@
-import type { Book, BookFormat, GenreKey } from '../models';
+import { finishedReadingsOf } from '../library/book-actions';
+import type { Book, BookFormat, FinishedReading, GenreKey } from '../models';
 
 export interface ReadingSummary {
   /** Books in the library, excluding the wishlist. */
   ownedCount: number;
-  /** Owned books marked as read. */
+  /** Finished readings across all years (SPEC §11), whatever the books' current status. */
   readCount: number;
 }
 
@@ -20,31 +21,63 @@ function pageStats(read: readonly Book[]): { pagesRead: number; readWithPagesCou
 
 /**
  * Library-level counts for the stats page (STAT-01). Only owned books
- * count; "read" means reading status read. Everything else — pages, the
- * average rating and the monthly chart — is per period: see readingInYear,
- * averageRatingInYear and readsByMonth below (STAT-02, STAT-04).
+ * count, and `readCount` is every finished reading (see finishedEvents):
+ * a book re-read today still contributes the reading it finished before.
+ * Everything else — pages, the average rating and the monthly chart — is
+ * per period: see readingInYear, averageRatingInYear and readsByMonth below.
  */
 export function readingSummary(books: readonly Book[]): ReadingSummary {
-  const owned = books.filter((book) => book.ownership === 'owned');
-
   return {
-    ownedCount: owned.length,
-    readCount: owned.filter((book) => book.readingStatus === 'read').length,
+    ownedCount: books.filter((book) => book.ownership === 'owned').length,
+    readCount: finishedEvents(books).length,
   };
 }
 
 const DATE_PREFIX = /^(\d{4})-(\d{2})-(\d{2})/;
 
 /**
- * When a read book finished, for year and month grouping: its finish date
- * if there is one, otherwise the day it was added (SPEC §11). The date is
+ * One finished reading (SPEC §11, BOOK-21): counts in the year of its finish
+ * date even if the book has changed status since, and a re-read book counts
+ * once per finished reading. `reading` is null only for a book marked as
+ * read with no dates and no history, which falls back to its added date.
+ */
+interface FinishedReadingEvent {
+  book: Book;
+  reading: FinishedReading | null;
+}
+
+function finishedEvents(books: readonly Book[]): FinishedReadingEvent[] {
+  const events: FinishedReadingEvent[] = [];
+
+  for (const book of books) {
+    if (book.ownership !== 'owned') {
+      continue;
+    }
+
+    const readings = finishedReadingsOf(book);
+
+    if (readings.length > 0) {
+      for (const reading of readings) {
+        events.push({ book, reading });
+      }
+    } else if (book.readingStatus === 'read') {
+      events.push({ book, reading: null });
+    }
+  }
+
+  return events;
+}
+
+/**
+ * When a reading finished, for year and month grouping: its finish date if
+ * there is one, otherwise the day the book was added (SPEC §11). The date is
  * read from the YYYY-MM-DD prefix, so the result does not depend on the
  * device timezone. Returns null for missing or malformed dates. Only the
  * year and month are used for grouping, so the day is only range-checked
  * (stored dates are fully validated when they are saved or imported).
  */
-function finishedYearMonth(book: Book): { year: number; month: number } | null {
-  const match = DATE_PREFIX.exec(book.finishedAt ?? book.addedAt);
+function finishedYearMonth(event: FinishedReadingEvent): { year: number; month: number } | null {
+  const match = DATE_PREFIX.exec(event.reading?.finishedAt ?? event.book.addedAt);
 
   if (!match) {
     return null;
@@ -57,23 +90,28 @@ function finishedYearMonth(book: Book): { year: number; month: number } | null {
   return month >= 1 && month <= 12 && day >= 1 && day <= 31 ? { year, month: month - 1 } : null;
 }
 
-function readBooks(books: readonly Book[]): Book[] {
-  return books.filter((book) => book.ownership === 'owned' && book.readingStatus === 'read');
-}
-
 /** Period chosen in the year selector: one year, or every year together. */
 export type YearChoice = number | 'all';
 
-function inPeriod(book: Book, year: YearChoice): boolean {
-  return year === 'all' || finishedYearMonth(book)?.year === year;
+function eventsInPeriod(books: readonly Book[], year: YearChoice): FinishedReadingEvent[] {
+  return finishedEvents(books).filter(
+    (event) => year === 'all' || finishedYearMonth(event)?.year === year,
+  );
 }
 
-/** Distinct years with at least one finished book, most recent first. */
+/** Distinct owned books with at least one finished reading in the period. */
+function booksInPeriod(books: readonly Book[], year: YearChoice): Book[] {
+  return [
+    ...new Map(eventsInPeriod(books, year).map((event) => [event.book.id, event.book])).values(),
+  ];
+}
+
+/** Distinct years with at least one finished reading, most recent first. */
 export function readYears(books: readonly Book[]): number[] {
   const years = new Set<number>();
 
-  for (const book of readBooks(books)) {
-    const finished = finishedYearMonth(book);
+  for (const event of finishedEvents(books)) {
+    const finished = finishedYearMonth(event);
 
     if (finished) {
       years.add(finished.year);
@@ -129,13 +167,14 @@ export interface YearReading {
   readWithPagesCount: number;
 }
 
-/** Reading figures for the chosen period (STAT-02). */
+/** Reading figures for the chosen period (STAT-02): finished readings, so a re-read book counts again. */
 export function readingInYear(books: readonly Book[], year: YearChoice): YearReading {
-  const finished = readBooks(books).filter((book) => inPeriod(book, year));
+  const events = eventsInPeriod(books, year);
+  const perEvent = events.map((event) => event.book);
 
   return {
-    readCount: finished.length,
-    ...pageStats(finished),
+    readCount: events.length,
+    ...pageStats(perEvent),
   };
 }
 
@@ -152,16 +191,14 @@ export interface PeriodRating {
  * inflates a year it was not read in.
  */
 export function averageRatingInYear(books: readonly Book[], year: YearChoice): PeriodRating {
-  const rated = readBooks(books).filter(
-    (book) => inPeriod(book, year) && book.rating !== undefined,
-  );
+  const rated = eventsInPeriod(books, year).filter((event) => event.book.rating !== undefined);
 
   return {
     ratedCount: rated.length,
     averageRating:
       rated.length === 0
         ? null
-        : rated.reduce((sum, book) => sum + (book.rating ?? 0), 0) / rated.length,
+        : rated.reduce((sum, event) => sum + (event.book.rating ?? 0), 0) / rated.length,
   };
 }
 
@@ -217,12 +254,8 @@ function countedBy<K extends string | number>(
 ): DistributionEntry<K>[] {
   const counts = new Map<K, number>();
 
-  for (const book of readBooks(books)) {
-    if (!inPeriod(book, year)) {
-      continue;
-    }
-
-    const key = keyOf(book);
+  for (const event of eventsInPeriod(books, year)) {
+    const key = keyOf(event.book);
 
     if (key !== undefined) {
       counts.set(key, (counts.get(key) ?? 0) + 1);
@@ -261,7 +294,7 @@ export function ratingDistribution(
   for (const rating of [5, 4, 3, 2, 1]) {
     counts.set(
       rating,
-      readBooks(books).filter((book) => inPeriod(book, year) && book.rating === rating).length,
+      eventsInPeriod(books, year).filter((event) => event.book.rating === rating).length,
     );
   }
 
@@ -309,10 +342,10 @@ export function formatDistribution(
 export function readsByMonth(books: readonly Book[], year: YearChoice): number[] {
   const months = Array.from({ length: 12 }, () => 0);
 
-  for (const book of readBooks(books)) {
-    const finished = finishedYearMonth(book);
+  for (const event of eventsInPeriod(books, year)) {
+    const finished = finishedYearMonth(event);
 
-    if (finished && (year === 'all' || finished.year === year)) {
+    if (finished) {
       months[finished.month] += 1;
     }
   }
@@ -346,7 +379,7 @@ export function bookCuriosities(
   year: YearChoice,
   locale: string,
 ): BookCuriosities {
-  const period = readBooks(books).filter((book) => inPeriod(book, year));
+  const period = booksInPeriod(books, year);
   const collator = new Intl.Collator(locale, { sensitivity: 'base', numeric: true });
   const byTitle = (a: Book, b: Book) =>
     collator.compare(a.title, b.title) || compareCodePoints(a.id, b.id);
@@ -389,11 +422,7 @@ export function repeatedAuthors(
 ): DistributionEntry<string>[] {
   const counts = new Map<string, number>();
 
-  for (const book of readBooks(books)) {
-    if (!inPeriod(book, year)) {
-      continue;
-    }
-
+  for (const book of booksInPeriod(books, year)) {
     for (const author of new Set(book.authors.map((name) => name.trim()).filter(Boolean))) {
       counts.set(author, (counts.get(author) ?? 0) + 1);
     }

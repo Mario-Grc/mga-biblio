@@ -1,4 +1,5 @@
 import { isValidIsbn10, isValidIsbn13, normalizeIsbn } from '../isbn/isbn';
+import { mergeFinishedReadings, readingDatesOrdered } from '../library/book-actions';
 import { parseIsbn } from '../library/book-factory';
 import { nextShelfColor, nextShelfOrder } from '../library/shelf-actions';
 import { isGenreKey, normalizeGenres } from '../metadata/genres';
@@ -11,6 +12,7 @@ import {
   type BookFormat,
   type BookSource,
   type CoverRef,
+  type FinishedReading,
   type Loan,
   type LoanDirection,
   type Ownership,
@@ -187,6 +189,12 @@ function parseBook(value: unknown, now: string): { book: Book; unknownGenres: bo
     readingStatus === 'reading' ? parsePositiveNumber(value['progressPage']) : undefined;
   const language = parseLanguage(value['language']);
   const maximumYear = new Date(now).getFullYear() + 1;
+  const parsedStartedAt = parseDate(value['startedAt']);
+  const parsedFinishedAt = parseDate(value['finishedAt']);
+  // A reading never starts after it finishes (BOOK-21): keep the finish.
+  const startedAt = readingDatesOrdered(parsedStartedAt, parsedFinishedAt)
+    ? parsedStartedAt
+    : undefined;
 
   const book: Book = {
     id: rawId.trim(),
@@ -207,8 +215,9 @@ function parseBook(value: unknown, now: string): { book: Book; unknownGenres: bo
     readingStatus,
     rating: parseRating(value['rating']),
     progressPage: clampProgress(progressPage, pages),
-    startedAt: parseDate(value['startedAt']),
-    finishedAt: parseDate(value['finishedAt']),
+    startedAt,
+    finishedAt: parsedFinishedAt,
+    finishedReadings: parseFinishedReadings(value['finishedReadings']),
     shelfIds: parseLooseStringArray(value['shelfIds']),
     tags: uniqueStrings(parseLooseStringArray(value['tags'])),
     location: cleanOptionalText(value['location']),
@@ -224,6 +233,9 @@ function parseBook(value: unknown, now: string): { book: Book; unknownGenres: bo
     book.shelfIds = [];
     book.readingStatus = 'pending';
     book.progressPage = undefined;
+    book.finishedReadings = undefined;
+    book.startedAt = undefined;
+    book.finishedAt = undefined;
   }
 
   if (book.coverOriginal?.kind === 'none') {
@@ -492,6 +504,36 @@ function parseRating(value: unknown): Book['rating'] {
 
 function parseDate(value: unknown): string | undefined {
   return isValidDateValue(value) ? value.trim() : undefined;
+}
+
+/** History entries (BOOK-21): valid finish date required; an unordered start is dropped. */
+function parseFinishedReadings(value: unknown): FinishedReading[] | undefined {
+  if (!Array.isArray(value)) {
+    return undefined;
+  }
+
+  const entries: FinishedReading[] = [];
+
+  for (const entry of value) {
+    if (!isRecord(entry)) {
+      continue;
+    }
+
+    const finishedAt = parseDate(entry['finishedAt']);
+
+    if (!finishedAt) {
+      continue;
+    }
+
+    const startedAt = parseDate(entry['startedAt']);
+
+    entries.push({
+      startedAt: readingDatesOrdered(startedAt, finishedAt) ? startedAt : undefined,
+      finishedAt,
+    });
+  }
+
+  return mergeFinishedReadings(undefined, entries);
 }
 
 function optionalDate(value: unknown): string | undefined | null {

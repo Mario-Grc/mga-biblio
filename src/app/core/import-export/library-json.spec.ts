@@ -465,4 +465,39 @@ describe('parseLibraryJson', () => {
 
     expect(result.ok && result.data.books[0].cover).toEqual({ kind: 'custom' });
   });
+
+  it('keeps the finished reading history and drops unordered starts', () => {
+    const result = parse(
+      rawLibrary({
+        books: [
+          rawBook({
+            readingStatus: 'reading',
+            startedAt: '2026-03-01',
+            finishedAt: '2026-01-01',
+            finishedReadings: [
+              { startedAt: '2024-01-01', finishedAt: '2024-02-01' },
+              { startedAt: '2025-03-01', finishedAt: '2025-02-01' },
+              { startedAt: '2025-01-01' },
+              'junk',
+              { startedAt: '2024-01-01', finishedAt: '2024-02-01' },
+            ],
+          }),
+        ],
+      }),
+    );
+
+    expect(result.ok).toBe(true);
+
+    if (!result.ok) {
+      return;
+    }
+
+    const book = result.data.books[0];
+    expect(book.startedAt).toBeUndefined();
+    expect(book.finishedAt).toBe('2026-01-01');
+    expect(book.finishedReadings).toEqual([
+      { startedAt: '2024-01-01', finishedAt: '2024-02-01' },
+      { startedAt: undefined, finishedAt: '2025-02-01' },
+    ]);
+  });
 });

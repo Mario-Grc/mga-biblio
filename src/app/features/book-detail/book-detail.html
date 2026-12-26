@@ -62,6 +62,10 @@
               }
             </div>
 
+            @if (datesError()) {
+              <p class="field__error" role="alert">{{ 'book.readingDatesInvalid' | transloco }}</p>
+            }
+
             <div class="book-detail__rating">
               <span class="field__label">{{ 'book.rating' | transloco }}</span>
               <app-stars
@@ -271,6 +275,101 @@
             </p>
           }
 
+          @if (showReadingHistory()) {
+            <details class="book-detail__readings">
+              <summary class="book-detail__readings-summary">
+                <span class="book-detail__readings-title">
+                  {{ 'book.readingsTitle' | transloco }}
+                </span>
+                <span class="book-detail__readings-count">{{ readingEntries().length }}</span>
+                <app-icon name="caret-down" />
+              </summary>
+
+              <ul class="book-detail__readings-list" role="list">
+                @for (entry of readingEntries(); track entry.key) {
+                  <li class="book-detail__reading">
+                    <div class="book-detail__reading-info">
+                      @if (entry.startedText; as started) {
+                        <p>{{ started }}</p>
+                      }
+                      <p>{{ entry.finishedText }}</p>
+                      @if (entry.durationText; as duration) {
+                        <p class="book-detail__reading-duration">{{ duration }}</p>
+                      }
+                    </div>
+
+                    @if (entry.archivedIndex !== null) {
+                      @if (editingReadingIndex() === entry.archivedIndex) {
+                        <div class="book-detail__reading-edit">
+                          <div class="book-detail__reading-dates">
+                            <label class="field book-detail__field">
+                              <span class="field__label">{{ 'book.startedAt' | transloco }}</span>
+                              <input
+                                type="date"
+                                [value]="readingDraftStarted()"
+                                (change)="setReadingDraft('startedAt', $event)"
+                              />
+                            </label>
+                            <label class="field book-detail__field">
+                              <span class="field__label">{{ 'book.finishedAt' | transloco }}</span>
+                              <input
+                                type="date"
+                                [value]="readingDraftFinished()"
+                                (change)="setReadingDraft('finishedAt', $event)"
+                              />
+                            </label>
+                          </div>
+
+                          @if (readingError()) {
+                            <p class="field__error" role="alert">
+                              {{ 'book.readingDatesInvalid' | transloco }}
+                            </p>
+                          }
+
+                          <div class="book-detail__reading-actions">
+                            <button
+                              class="button button--primary"
+                              type="button"
+                              (click)="saveEditReading()"
+                            >
+                              {{ 'book.readingSave' | transloco }}
+                            </button>
+                            <button
+                              class="button button--secondary"
+                              type="button"
+                              (click)="cancelEditReading()"
+                            >
+                              {{ 'book.readingCancel' | transloco }}
+                            </button>
+                          </div>
+                        </div>
+                      } @else {
+                        <div
+                          class="book-detail__reading-actions book-detail__reading-actions--links"
+                        >
+                          <button
+                            class="link-button"
+                            type="button"
+                            (click)="startEditReading(entry)"
+                          >
+                            {{ 'book.readingEdit' | transloco }}
+                          </button>
+                          <button
+                            class="link-button link-button--danger"
+                            type="button"
+                            (click)="askDeleteReading(entry.archivedIndex)"
+                          >
+                            {{ 'book.readingDelete' | transloco }}
+                          </button>
+                        </div>
+                      }
+                    }
+                  </li>
+                }
+              </ul>
+            </details>
+          }
+
           <section class="book-detail__notes" aria-labelledby="book-notes-title">
             <div class="book-detail__notes-head">
               <h2 class="book-detail__notes-title" id="book-notes-title">
@@ -335,6 +434,14 @@
 
     <app-loan-dialog [book]="book" />
     <app-progress-dialog />
+    <app-confirm-dialog
+      [title]="confirmTitle()"
+      [message]="confirmMessage()"
+      [confirmLabel]="confirmLabel()"
+      [cancelLabel]="'book.readingCancel' | transloco"
+      [closeLabel]="'book.close' | transloco"
+      (confirmed)="confirmAction()"
+    />
   } @else {
     <h1 class="visually-hidden">{{ 'book.notFoundTitle' | transloco }}</h1>
 
