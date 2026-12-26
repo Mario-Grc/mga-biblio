@@ -8,6 +8,12 @@ export type BookFormat = 'hardcover' | 'paperback' | 'pocket' | 'ebook';
 export type BookSource = 'scan' | 'search' | 'manual' | 'import';
 export type ReviewReason = 'pending-lookup' | 'not-found' | 'incomplete';
 
+/** A finished reading kept in the history (BOOK-21), besides the current dates. */
+export interface FinishedReading {
+  startedAt?: string;
+  finishedAt: string;
+}
+
 export type CoverRef = { kind: 'remote'; url: string } | { kind: 'custom' } | { kind: 'none' };
 
 export interface Book {
@@ -33,6 +39,8 @@ export interface Book {
   progressPage?: number;
   startedAt?: string;
   finishedAt?: string;
+  /** Earlier finished readings (re-reads), oldest first. */
+  finishedReadings?: FinishedReading[];
 
   shelfIds: string[];
   tags: string[];

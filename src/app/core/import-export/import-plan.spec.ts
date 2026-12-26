@@ -718,4 +718,30 @@ describe('combineBooks', () => {
       ).review,
     ).toBe('incomplete');
   });
+
+  it('unions finished reading histories without duplicates', () => {
+    const first = { startedAt: '2024-01-01', finishedAt: '2024-02-01' };
+    const second = { startedAt: '2025-01-01', finishedAt: '2025-02-01' };
+    const result = combineBooks(
+      book({ finishedReadings: [first] }),
+      book({ finishedReadings: [first, second] }),
+      NOW,
+    );
+
+    expect(result.finishedReadings).toEqual([first, second]);
+  });
+
+  it('unions the current finished readings from both copies', () => {
+    const result = combineBooks(
+      book({ startedAt: '2025-01-01', finishedAt: '2025-02-01' }),
+      book({ startedAt: '2024-01-01', finishedAt: '2024-02-01' }),
+      NOW,
+    );
+
+    expect(result.finishedAt).toBe('2025-02-01');
+    expect(result.finishedReadings).toEqual([
+      { startedAt: '2024-01-01', finishedAt: '2024-02-01' },
+      { startedAt: '2025-01-01', finishedAt: '2025-02-01' },
+    ]);
+  });
 });

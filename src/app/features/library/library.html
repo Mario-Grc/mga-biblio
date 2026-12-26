@@ -78,59 +78,6 @@
       />
     }
 
-    @if (showReadingNow()) {
-      <section class="library__reading-now" aria-labelledby="library-reading-now-title">
-        <h2 class="library__reading-now-title" id="library-reading-now-title">
-          {{ 'library.readingNow' | transloco }}
-        </h2>
-
-        <ul class="library__reading-now-list" role="list">
-          @for (item of readingNowItems(); track item.book.id) {
-            <li class="reading-now-card">
-              <div class="reading-now-card__cover">
-                <app-cover [book]="item.book" [lent]="isLent(item.book)" />
-              </div>
-
-              <div class="reading-now-card__body">
-                <h3 class="reading-now-card__title">
-                  <a [routerLink]="['/book', item.book.id]">{{ item.book.title }}</a>
-                </h3>
-
-                <div class="reading-now-card__progress">
-                  <p class="reading-now-card__meta">{{ item.progressLabel }}</p>
-                  @if (item.percentText; as percent) {
-                    <span class="reading-now-card__percent">{{ percent }}</span>
-                  }
-                </div>
-
-                @if (item.book.pages && item.book.progressPage !== undefined) {
-                  <app-progress-bar
-                    class="reading-now-card__bar"
-                    [value]="item.book.progressPage"
-                    [max]="item.book.pages"
-                    [label]="item.progressLabel"
-                  />
-                }
-
-                <div class="reading-now-card__actions">
-                  <button
-                    class="button button--secondary"
-                    type="button"
-                    [attr.aria-label]="
-                      'library.readingNowUpdateFor' | transloco: { title: item.book.title }
-                    "
-                    (click)="openProgress(item.book)"
-                  >
-                    {{ 'library.readingNowUpdate' | transloco }}
-                  </button>
-                </div>
-              </div>
-            </li>
-          }
-        </ul>
-      </section>
-    }
-
     @if (hiddenUnknownCount() > 0 && displayedBooks().length > 0) {
       <div class="notice library__mosaic-note">
         <p>
@@ -254,8 +201,6 @@
                               | transloco: { page: book.progressPage, pages: book.pages }
                           "
                         />
-                      } @else {
-                        <p class="book__meta">{{ 'status.' + book.readingStatus | transloco }}</p>
                       }
                     }
                   </div>
@@ -271,6 +216,4 @@
       </div>
     }
   }
-
-  <app-progress-dialog />
 </main>

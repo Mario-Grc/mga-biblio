@@ -1,10 +1,11 @@
 import { createId } from '../library/id';
-import { isBookComplete } from '../library/book-actions';
+import { isBookComplete, mergeFinishedReadings } from '../library/book-actions';
 import { parseIsbn } from '../library/book-factory';
 import { normalizeGenres } from '../metadata/genres';
 import {
   LIBRARY_EXPORT_VERSION,
   type Book,
+  type FinishedReading,
   type LibraryExport,
   type Loan,
   type Shelf,
@@ -199,9 +200,7 @@ export function resolveImport(
   const plan = planBooks(preparation, current, mode, options.now);
   const usedShelves = shelvesUsedBy(preparation, plan.planned);
   const settings =
-    preparation.kind === 'json' && preparation.settings
-      ? preparation.settings
-      : current.settings;
+    preparation.kind === 'json' && preparation.settings ? preparation.settings : current.settings;
 
   return {
     data: {
@@ -219,6 +218,11 @@ export function resolveImport(
       skipped: plan.skipped,
     },
   };
+}
+
+/** The book's current dates as a finished reading, when they describe one. */
+function currentFinished(book: Book): FinishedReading[] {
+  return book.finishedAt ? [{ startedAt: book.startedAt, finishedAt: book.finishedAt }] : [];
 }
 
 export function combineBooks(local: Book, imported: Book, now: string): Book {
@@ -257,6 +261,12 @@ export function combineBooks(local: Book, imported: Book, now: string): Book {
     progressPage: local.ownership === 'wishlist' ? undefined : local.progressPage,
     startedAt: local.startedAt,
     finishedAt: local.finishedAt,
+    // Finished readings union (SET-06): archived ones plus each side's current
+    // finished reading; the derived list dedupes against the kept current dates.
+    finishedReadings: mergeFinishedReadings(
+      [...(local.finishedReadings ?? []), ...currentFinished(local)],
+      [...(imported.finishedReadings ?? []), ...currentFinished(imported)],
+    ),
     shelfIds,
     tags: uniqueStrings([...local.tags, ...imported.tags]),
     location: local.location ?? imported.location,
@@ -267,6 +277,12 @@ export function combineBooks(local: Book, imported: Book, now: string): Book {
     addedAt: local.addedAt,
     updatedAt: now,
   };
+
+  if (result.ownership === 'wishlist') {
+    result.finishedReadings = undefined;
+    result.startedAt = undefined;
+    result.finishedAt = undefined;
+  }
 
   if (!isBookComplete(result)) {
     result.review = local.review ?? 'incomplete';
@@ -330,7 +346,8 @@ function planBooks(
       continue;
     }
 
-    const written = mode === 'combine' ? combineBooks(local, imported, now) : replaceBook(local, imported);
+    const written =
+      mode === 'combine' ? combineBooks(local, imported, now) : replaceBook(local, imported);
     planned.push({ written, imported, local });
     finalIdByImportedId.set(imported.id, written.id);
     updated += 1;
@@ -359,6 +376,9 @@ function replaceBook(local: Book, imported: Book): Book {
     written.shelfIds = [];
     written.readingStatus = 'pending';
     written.progressPage = undefined;
+    written.finishedReadings = undefined;
+    written.startedAt = undefined;
+    written.finishedAt = undefined;
   }
 
   return written;
@@ -481,10 +501,7 @@ function shelvesUsedBy(
   return used;
 }
 
-function combineIsbn(
-  local: Book,
-  imported: Book,
-): { isbn13?: string; isbn10?: string } {
+function combineIsbn(local: Book, imported: Book): { isbn13?: string; isbn10?: string } {
   let isbn13 = local.isbn13;
   let isbn10 = local.isbn10;
 

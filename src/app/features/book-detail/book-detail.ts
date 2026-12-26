@@ -7,17 +7,23 @@ import { customCoverPatch, restoredCoverPatch } from '../../core/covers/cover-ac
 import { FormatService } from '../../core/i18n/format.service';
 import {
   applyReadingStatus,
+  finishedReadingsOf,
   localToday,
+  mergeFinishedReadings,
   normalizeNote,
   progressPercent,
+  readingDatesOrdered,
+  readingDurationDays,
+  startNewReading,
   toggleRating,
   toggleShelf as toggleShelfId,
 } from '../../core/library/book-actions';
 import { activeLoanFor, isLoanOverdue } from '../../core/library/book-query';
 import { canLend, markLoanReturned } from '../../core/library/loan-actions';
-import type { Book, ReadingStatus, Shelf } from '../../core/models';
+import type { Book, FinishedReading, ReadingStatus, Shelf } from '../../core/models';
 import { FAVORITES_SHELF_ID } from '../../core/models';
 import { LibraryRepository } from '../../core/repositories/library.repository';
+import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import { Cover } from '../../shared/cover/cover';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { Icon } from '../../shared/icon/icon';
@@ -32,6 +38,19 @@ interface BookFact {
   value: string;
 }
 
+interface ReadingEntryItem {
+  key: string;
+  startedAt?: string;
+  finishedAt: string;
+  /** Index into the derived archived readings, or null for the current reading. */
+  archivedIndex: number | null;
+  startedText: string | null;
+  finishedText: string;
+  durationText: string | null;
+}
+
+type ConfirmKind = 'reread' | 'delete-reading';
+
 interface ShelfLink {
   id: string;
   name: string;
@@ -40,6 +59,7 @@ interface ShelfLink {
 
 @Component({
   imports: [
+    ConfirmDialog,
     Cover,
     EmptyState,
     Icon,
@@ -66,6 +86,7 @@ export class BookDetail {
   private readonly coverInput = viewChild<ElementRef<HTMLInputElement>>('coverInput');
   private readonly loanDialog = viewChild.required(LoanDialog);
   private readonly progressDialog = viewChild.required(ProgressDialog);
+  private readonly confirmDialog = viewChild.required(ConfirmDialog);
 
   readonly ready = this.repository.ready;
   readonly initializationError = this.repository.initializationError;
@@ -146,6 +167,86 @@ export class BookDetail {
     return this.transloco.translate('book.progressStarted', {
       date: this.format.formatDate(book.startedAt),
     });
+  });
+
+  readonly readingEntries = computed<ReadingEntryItem[]>(() => {
+    const book = this.book();
+
+    if (!book) {
+      return [];
+    }
+
+    const derived = finishedReadingsOf(book);
+    const currentIndex = book.finishedAt
+      ? derived.findIndex(
+          (reading) =>
+            reading.finishedAt === book.finishedAt && reading.startedAt === book.startedAt,
+        )
+      : -1;
+
+    return derived
+      .map((reading, index) => {
+        const days = readingDurationDays(reading.startedAt, reading.finishedAt);
+        const perDay = days && book.pages ? Math.max(1, Math.round(book.pages / days)) : null;
+
+        return {
+          key: `${reading.startedAt ?? ''}|${reading.finishedAt}|${index}`,
+          startedAt: reading.startedAt,
+          finishedAt: reading.finishedAt,
+          archivedIndex:
+            index === currentIndex
+              ? null
+              : index < currentIndex || currentIndex === -1
+                ? index
+                : index - 1,
+          startedText: reading.startedAt
+            ? this.transloco.translate('book.readingStarted', {
+                date: this.format.formatDate(reading.startedAt),
+              })
+            : null,
+          finishedText: this.transloco.translate('book.readingFinished', {
+            date: this.format.formatDate(reading.finishedAt),
+          }),
+          durationText: days === null ? null : this.durationText(days, perDay),
+        };
+      })
+      .reverse();
+  });
+
+  readonly showReadingHistory = computed(() => this.readingEntries().length > 0);
+
+  readonly confirmTitle = computed(() => {
+    this.format.language();
+    return this.confirmKind() === 'delete-reading'
+      ? this.label('book.readingDeleteTitle')
+      : this.label('book.rereadTitle');
+  });
+
+  readonly confirmMessage = computed(() => {
+    this.format.language();
+    const book = this.book();
+
+    if (!book) {
+      return '';
+    }
+
+    if (this.confirmKind() === 'delete-reading') {
+      return this.transloco.translate('book.readingDeleteMessage', { title: book.title });
+    }
+
+    return this.transloco.translate('book.rereadMessage', {
+      title: book.title,
+      year: this.format.formatNumber(Number(book.finishedAt?.slice(0, 4) ?? ''), {
+        useGrouping: false,
+      }),
+    });
+  });
+
+  readonly confirmLabel = computed(() => {
+    this.format.language();
+    return this.confirmKind() === 'delete-reading'
+      ? this.label('book.readingDeleteConfirm')
+      : this.label('book.rereadConfirm');
   });
 
   readonly bookShelves = computed<ShelfLink[]>(() => {
@@ -251,6 +352,14 @@ export class BookDetail {
     return facts;
   });
 
+  readonly datesError = signal(false);
+  readonly readingError = signal(false);
+  readonly confirmKind = signal<ConfirmKind>('reread');
+  readonly deleteReadingIndex = signal<number | null>(null);
+  readonly editingReadingIndex = signal<number | null>(null);
+  readonly readingDraftStarted = signal('');
+  readonly readingDraftFinished = signal('');
+
   readonly editingNotes = signal(false);
   readonly notesDraft = signal('');
   readonly noteSaving = signal(false);
@@ -340,17 +449,129 @@ export class BookDetail {
       return;
     }
 
+    this.datesError.set(false);
+
+    // Starting again after a finished reading archives it first (BOOK-21).
+    if (status === 'reading' && book.finishedAt) {
+      (event.target as HTMLSelectElement).value = book.readingStatus;
+      this.confirmKind.set('reread');
+      this.confirmDialog().open();
+      return;
+    }
+
     void this.patch(applyReadingStatus(book, status, localToday()));
   }
 
   setDate(field: 'startedAt' | 'finishedAt', event: Event): void {
+    const book = this.book();
+    const value = (event.target as HTMLInputElement).value || undefined;
+
+    if (!book) {
+      return;
+    }
+
+    const startedAt = field === 'startedAt' ? value : book.startedAt;
+    const finishedAt = field === 'finishedAt' ? value : book.finishedAt;
+
+    if (!readingDatesOrdered(startedAt, finishedAt)) {
+      this.datesError.set(true);
+      (event.target as HTMLInputElement).value =
+        (field === 'startedAt' ? book.startedAt : book.finishedAt) ?? '';
+      return;
+    }
+
+    this.datesError.set(false);
+    void this.patch(field === 'startedAt' ? { startedAt: value } : { finishedAt: value });
+  }
+
+  confirmAction(): void {
+    const book = this.book();
+
+    if (!book) {
+      return;
+    }
+
+    if (this.confirmKind() === 'reread') {
+      void this.patch(startNewReading(book, localToday()));
+      return;
+    }
+
+    const index = this.deleteReadingIndex();
+
+    if (index === null) {
+      return;
+    }
+
+    void this.patch({
+      finishedReadings: mergeFinishedReadings(
+        undefined,
+        this.archivedReadings(book).filter((_, i) => i !== index),
+      ),
+    });
+    this.deleteReadingIndex.set(null);
+  }
+
+  startEditReading(entry: ReadingEntryItem): void {
+    if (entry.archivedIndex === null) {
+      return;
+    }
+
+    this.editingReadingIndex.set(entry.archivedIndex);
+    this.readingDraftStarted.set(entry.startedAt ?? '');
+    this.readingDraftFinished.set(entry.finishedAt);
+    this.readingError.set(false);
+  }
+
+  cancelEditReading(): void {
+    this.editingReadingIndex.set(null);
+    this.readingError.set(false);
+  }
+
+  setReadingDraft(field: 'startedAt' | 'finishedAt', event: Event): void {
     const value = (event.target as HTMLInputElement).value;
 
-    void this.patch(
-      field === 'startedAt'
-        ? { startedAt: value || undefined }
-        : { finishedAt: value || undefined },
-    );
+    if (field === 'startedAt') {
+      this.readingDraftStarted.set(value);
+    } else {
+      this.readingDraftFinished.set(value);
+    }
+  }
+
+  async saveEditReading(): Promise<void> {
+    const book = this.book();
+    const index = this.editingReadingIndex();
+    const startedAt = this.readingDraftStarted() || undefined;
+    const finishedAt = this.readingDraftFinished() || undefined;
+
+    if (!book || index === null || !finishedAt) {
+      this.readingError.set(true);
+      return;
+    }
+
+    if (!readingDatesOrdered(startedAt, finishedAt)) {
+      this.readingError.set(true);
+      return;
+    }
+
+    this.readingError.set(false);
+    await this.patch({
+      finishedReadings: mergeFinishedReadings(
+        undefined,
+        this.archivedReadings(book).map((reading, i) =>
+          i === index ? { startedAt, finishedAt } : reading,
+        ),
+      ),
+    });
+
+    if (!this.actionError()) {
+      this.editingReadingIndex.set(null);
+    }
+  }
+
+  askDeleteReading(index: number): void {
+    this.deleteReadingIndex.set(index);
+    this.confirmKind.set('delete-reading');
+    this.confirmDialog().open();
   }
 
   setRating(value: number | null): void {
@@ -434,6 +655,46 @@ export class BookDetail {
 
   private label(key: string): string {
     return this.transloco.translate(key);
+  }
+
+  /** Archived readings in canonical order, without the current finished reading. */
+  private archivedReadings(book: Book): FinishedReading[] {
+    const derived = finishedReadingsOf(book);
+
+    if (!book.finishedAt) {
+      return derived;
+    }
+
+    const currentIndex = derived.findIndex(
+      (reading) => reading.finishedAt === book.finishedAt && reading.startedAt === book.startedAt,
+    );
+
+    return currentIndex === -1 ? derived : derived.filter((_, i) => i !== currentIndex);
+  }
+
+  private durationText(days: number, perDay: number | null): string {
+    const dayCount = this.format.formatNumber(days);
+    const oneDay = days === 1;
+    const dayPages = perDay === null ? null : this.format.formatNumber(perDay);
+
+    if (perDay === null) {
+      return this.transloco.translate(
+        oneDay ? 'book.readingDurationOne' : 'book.readingDurationMany',
+        {
+          count: dayCount,
+        },
+      );
+    }
+
+    const key = oneDay
+      ? perDay === 1
+        ? 'book.readingDurationOneOne'
+        : 'book.readingDurationOneMany'
+      : perDay === 1
+        ? 'book.readingDurationManyOne'
+        : 'book.readingDurationManyMany';
+
+    return this.transloco.translate(key, { count: dayCount, perDay: dayPages });
   }
 
   private shelfName(shelf: Shelf): string {

@@ -22,7 +22,6 @@ import {
   DEFAULT_SORT_DIRECTION,
   type SortDirection,
   type StatusFilter,
-  booksCurrentlyReading,
   booksForReview,
   booksInShelf,
   countByStatus,
@@ -33,7 +32,6 @@ import {
   isStatusFilter,
   sortBooks,
 } from '../../core/library/book-query';
-import { progressPercent } from '../../core/library/book-actions';
 import { hasPageCount, mosaicSpan } from '../../core/library/mosaic-size';
 import { FormatNumberPipe } from '../../core/i18n/pipes/format-number.pipe';
 import { isGenreKey, type GenreKey } from '../../core/metadata/genres';
@@ -44,7 +42,6 @@ import { Cover } from '../../shared/cover/cover';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { Icon } from '../../shared/icon/icon';
 import { ProgressBar } from '../../shared/progress-bar/progress-bar';
-import { ProgressDialog } from '../../shared/progress-dialog/progress-dialog';
 import { Stars } from '../../shared/stars/stars';
 import { LibraryToolbar } from './library-toolbar/library-toolbar';
 import { StatusTabs } from './status-tabs/status-tabs';
@@ -70,7 +67,6 @@ type QueryChanges = {
     Icon,
     LibraryToolbar,
     ProgressBar,
-    ProgressDialog,
     RouterLink,
     Stars,
     StatusTabs,
@@ -86,7 +82,6 @@ export class Library {
   private readonly repository = inject(LibraryRepository);
   private readonly covers = inject(CoverService);
   private readonly loadMoreSentinel = viewChild<ElementRef<HTMLElement>>('loadMoreSentinel');
-  private readonly progressDialog = viewChild(ProgressDialog);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly languageService = inject(LanguageService);
@@ -201,30 +196,6 @@ export class Library {
   );
   readonly activeFilterCount = computed(
     () => this.genres().length + this.formats().length + this.languages().length,
-  );
-  readonly readingNowItems = computed(() => {
-    // Tracks the active language so the progress labels stay in sync.
-    this.formatService.language();
-
-    return booksCurrentlyReading(this.ownedBooks()).map((book) => ({
-      book,
-      progressLabel: this.readingProgressLabel(book),
-      percentText:
-        book.pages && book.progressPage !== undefined
-          ? this.formatService.formatPercent(progressPercent(book.progressPage, book.pages) / 100)
-          : null,
-    }));
-  });
-  // "Leyendo ahora" only leads the plain library: no shelf, search, filters,
-  // review view or status tab (where the grid already shows the progress).
-  readonly showReadingNow = computed(
-    () =>
-      !this.id() &&
-      !this.reviewOnly() &&
-      !this.query() &&
-      this.activeFilterCount() === 0 &&
-      this.status() === 'all' &&
-      this.readingNowItems().length > 0,
   );
   readonly genreOptions = computed(() => {
     this.formatService.language();
@@ -346,10 +317,6 @@ export class Library {
     });
   }
 
-  openProgress(book: Book): void {
-    this.progressDialog()?.open(book);
-  }
-
   loadMore(): void {
     if (this.hasMore()) {
       this.visibleCount.update((count) => count + PAGE_SIZE);
@@ -448,21 +415,6 @@ export class Library {
 
   retryInitialization(): void {
     void this.repository.init().catch(() => undefined);
-  }
-
-  private readingProgressLabel(book: Book): string {
-    if (book.progressPage === undefined) {
-      return this.transloco.translate('library.progressNone');
-    }
-
-    const page = this.formatService.formatNumber(book.progressPage);
-
-    return book.pages
-      ? this.transloco.translate('library.progress', {
-          page,
-          pages: this.formatService.formatNumber(book.pages),
-        })
-      : this.transloco.translate('library.progressPageOnly', { page });
   }
 
   private genreLabel(genre: GenreKey): string {
