@@ -3,15 +3,17 @@
   margin-top: var(--space-2xs);
 }
 
+// Never wraps: the page field shrinks so the checkbox stays beside it,
+// even with large text sizes or narrow screens.
 .progress-dialog__row {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--space-sm) var(--space-lg);
   align-items: flex-end;
 }
 
 .progress-dialog__page {
   flex: 0 1 10rem;
+  min-width: 0;
   margin-bottom: 0;
 }
 

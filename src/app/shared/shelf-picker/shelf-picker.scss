@@ -53,6 +53,11 @@
   box-shadow: var(--shadow-elevated);
 }
 
+.shelf-picker--up .shelf-picker__panel {
+  top: auto;
+  bottom: calc(100% + var(--space-2xs));
+}
+
 .shelf-picker__option {
   display: flex;
   gap: var(--space-xs);

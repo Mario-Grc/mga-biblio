@@ -1,4 +1,9 @@
-<details class="shelf-picker" appDetailsDismiss>
+<details
+  class="shelf-picker"
+  [class.shelf-picker--up]="panelUp()"
+  appDetailsDismiss
+  (toggle)="onToggle($event)"
+>
   <summary class="shelf-picker__summary">
     <span class="shelf-picker__value">{{ summary() }}</span>
     <app-icon name="caret-down" />

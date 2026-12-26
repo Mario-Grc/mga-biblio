@@ -1,6 +1,7 @@
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
+import { vi } from 'vitest';
 import en from '../../../assets/i18n/en.json';
 import es from '../../../assets/i18n/es.json';
 import type { Shelf } from '../../core/models';
@@ -34,6 +35,7 @@ describe('ShelfPicker', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     TestBed.resetTestingModule();
   });
 
@@ -87,5 +89,64 @@ describe('ShelfPicker', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 
     expect(details.open).toBe(false);
+  });
+
+  function stubGeometry(
+    fixture: ComponentFixture<ShelfPicker>,
+    summaryTop: number,
+    summaryBottom: number,
+    panelHeight: number,
+  ): void {
+    const details = fixture.nativeElement.querySelector('details') as HTMLDetailsElement;
+    const summary = details.querySelector('summary') as HTMLElement;
+    const panel = details.querySelector('.shelf-picker__panel') as HTMLElement;
+
+    summary.getBoundingClientRect = () =>
+      ({ top: summaryTop, bottom: summaryBottom }) as unknown as DOMRect;
+    panel.getBoundingClientRect = () =>
+      ({ height: panelHeight }) as unknown as DOMRect;
+  }
+
+  function openPanel(fixture: ComponentFixture<ShelfPicker>): HTMLDetailsElement {
+    const details = fixture.nativeElement.querySelector('details') as HTMLDetailsElement;
+    details.open = true;
+    details.dispatchEvent(new Event('toggle'));
+    fixture.detectChanges();
+    return details;
+  }
+
+  it('opens the panel downwards when there is room below', () => {
+    const fixture = create([]);
+    stubGeometry(fixture, 60, 100, 240);
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(844);
+
+    const details = openPanel(fixture);
+
+    expect(details.classList.contains('shelf-picker--up')).toBe(false);
+  });
+
+  it('opens the panel upwards when the summary is close to the bottom', () => {
+    const fixture = create([]);
+    stubGeometry(fixture, 760, 800, 240);
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(844);
+
+    const details = openPanel(fixture);
+
+    expect(details.classList.contains('shelf-picker--up')).toBe(true);
+  });
+
+  it('resets the direction when the panel closes', () => {
+    const fixture = create([]);
+    stubGeometry(fixture, 760, 800, 240);
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(844);
+
+    const details = openPanel(fixture);
+    expect(details.classList.contains('shelf-picker--up')).toBe(true);
+
+    details.open = false;
+    details.dispatchEvent(new Event('toggle'));
+    fixture.detectChanges();
+
+    expect(details.classList.contains('shelf-picker--up')).toBe(false);
   });
 });
