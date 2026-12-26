@@ -330,7 +330,21 @@
     "readingDeleteMessage": "Se quitará esta lectura del historial de «{{ title }}». Los demás datos del libro no cambian.",
     "rereadTitle": "¿Empezar otra lectura?",
     "rereadMessage": "«{{ title }}» quedará en tu historial y seguirá contando en {{ year }}. La nueva lectura empezará hoy.",
-    "rereadConfirm": "Empezar de nuevo"
+    "rereadConfirm": "Empezar de nuevo",
+    "reviewTitle": "Este libro está por completar",
+    "reviewMissing": "Faltan datos: {{ fields }}.",
+    "missingFieldTitle": "título",
+    "missingFieldAuthors": "autores",
+    "missingFieldCover": "portada",
+    "lookupSearch": "Buscar datos",
+    "lookupSearching": "Buscando datos...",
+    "lookupUpdated": "Datos actualizados con las fuentes activas.",
+    "lookupNoNew": "No hay datos nuevos en las fuentes activas.",
+    "lookupNotFound": "No se han encontrado datos en las fuentes activas.",
+    "lookupFailed": "No se han podido consultar las fuentes. Inténtalo de nuevo.",
+    "lookupNoSources": "No hay fuentes de datos activas.",
+    "openSettings": "Abrir ajustes",
+    "lookupNoIsbn": "Añade un ISBN con «Editar» para buscar sus datos en las fuentes."
   },
   "progress": {
     "title": "Actualizar el progreso de «{{ title }}»",

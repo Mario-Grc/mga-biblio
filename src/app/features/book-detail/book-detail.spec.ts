@@ -4,7 +4,10 @@ import { provideRouter, Router, withComponentInputBinding } from '@angular/route
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { createSampleLibrary } from '../../data/sample/sample-library';
+import { CoverImageService } from '../../core/covers/cover-image.service';
 import { localToday } from '../../core/library/book-actions';
+import type { BookMetadata, MetadataProvider } from '../../core/metadata/metadata';
+import { METADATA_PROVIDERS } from '../../core/metadata/metadata.providers';
 import type { Book } from '../../core/models';
 import { FAVORITES_SHELF_ID } from '../../core/models';
 import type { Loan } from '../../core/models';
@@ -16,8 +19,46 @@ import { BookDetail } from './book-detail';
 
 describe('BookDetail', () => {
   let repository: FakeLibraryRepository;
+  let metadataProviders: MetadataProvider[];
 
   const sample = createSampleLibrary(new Date('2026-01-01T00:00:00.000Z'));
+
+  function setLookup(handler: (isbn: string) => Promise<BookMetadata | null>): void {
+    metadataProviders.length = 0;
+    metadataProviders.push({
+      id: 'openLibrary',
+      labelKey: 'settings.sources.openLibrary',
+      descriptionKey: 'settings.sources.openLibraryDescription',
+      proprietary: false,
+      lookupByIsbn: vi.fn(handler),
+      search: async () => [],
+    });
+  }
+
+  function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+    let resolve!: (value: T) => void;
+    const promise = new Promise<T>((res) => {
+      resolve = res;
+    });
+    return { promise, resolve };
+  }
+
+  function lookupMetadata(overrides: Partial<BookMetadata> = {}): BookMetadata {
+    return {
+      title: 'Cien años de soledad',
+      authors: ['Gabriel García Márquez'],
+      isbn13: '9788497592208',
+      publisher: 'Sudamericana',
+      publishedYear: 1967,
+      pages: 471,
+      language: 'es',
+      format: 'paperback',
+      synopsis: 'La historia de la familia Buendía.',
+      coverUrl: 'https://covers.example/cien.jpg',
+      subjects: ['Magical realism'],
+      ...overrides,
+    };
+  }
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -38,6 +79,11 @@ describe('BookDetail', () => {
           withComponentInputBinding(),
         ),
         { provide: LibraryRepository, useClass: FakeLibraryRepository },
+        { provide: METADATA_PROVIDERS, useValue: (metadataProviders = []) },
+        {
+          provide: CoverImageService,
+          useValue: { prepareCover: async () => new Blob(['cover'], { type: 'image/jpeg' }) },
+        },
       ],
     }).compileComponents();
 
@@ -315,14 +361,14 @@ describe('BookDetail', () => {
     expect(element(fixture).querySelector('.book-detail__note-empty')).not.toBeNull();
   });
 
-  it('shows the edit, cover and loan actions for an owned book and opens the loan form', () => {
+  it('shows the edit, lookup, cover and loan actions for an owned book and opens the loan form', () => {
     const book = { ...sample.books[0], cover: { kind: 'none' as const } };
     setBook(book);
     const fixture = create(book.id);
 
     const root = element(fixture);
     expect(root.querySelector('.button-row a')!.getAttribute('href')).toContain('edit');
-    expect(root.querySelectorAll('.button-row button')).toHaveLength(2);
+    expect(root.querySelectorAll('.button-row button')).toHaveLength(3);
 
     fixture.componentInstance.openLoan();
     fixture.detectChanges();
@@ -434,9 +480,11 @@ describe('BookDetail', () => {
     };
     setBook(book);
     const fixture = create(book.id);
-    const buttons = element(fixture).querySelectorAll<HTMLButtonElement>('.button-row button');
+    const restore = Array.from(
+      element(fixture).querySelectorAll<HTMLButtonElement>('.button-row button'),
+    ).find((button) => button.textContent?.trim() === 'Recuperar la portada original')!;
 
-    buttons[1].click();
+    restore.click();
     await settle(fixture);
 
     expect(repository.books()[0].cover).toEqual(original);
@@ -791,6 +839,363 @@ describe('BookDetail', () => {
     expect(currentBook(fixture).finishedReadings).toEqual([
       { startedAt: '2024-01-10', finishedAt: '2024-02-10' },
     ]);
+  });
+
+  it('shows the review banner and completes an incomplete book from the sources', async () => {
+    const book = {
+      ...sample.books[0],
+      title: '',
+      authors: [],
+      cover: { kind: 'none' as const },
+      publisher: 'Editorial propia',
+      pages: undefined,
+      genres: ['classic' as const],
+      review: 'incomplete' as const,
+    };
+    setBook(book);
+    setLookup(async () => lookupMetadata());
+    const fixture = create(book.id);
+    const root = element(fixture);
+
+    const banner = root.querySelector('.book-detail__review')!;
+    expect(banner).not.toBeNull();
+    expect(banner.textContent).toContain('Este libro está por completar');
+    expect(banner.textContent).toContain('título, autores, portada');
+    expect(
+      Array.from(root.querySelectorAll<HTMLButtonElement>('.button-row button')).some(
+        (button) => button.textContent?.trim() === 'Buscar datos',
+      ),
+    ).toBe(false);
+
+    banner.querySelector<HTMLButtonElement>('button')!.click();
+    await settle(fixture);
+
+    expect(currentBook(fixture)).toMatchObject({
+      title: 'Cien años de soledad',
+      authors: ['Gabriel García Márquez'],
+      publisher: 'Editorial propia',
+      pages: 471,
+      genres: ['classic'],
+      cover: { kind: 'remote', url: 'https://covers.example/cien.jpg' },
+      review: undefined,
+    });
+    expect(metadataProviders[0].lookupByIsbn).toHaveBeenCalledWith(book.isbn13);
+    expect(element(fixture).querySelector('.book-detail__review')).toBeNull();
+    expect(element(fixture).querySelector('.book-detail__lookup-message')!.textContent).toContain(
+      'Datos actualizados',
+    );
+  });
+
+  it('re-searches the data of any book and only fills empty fields', async () => {
+    const book = {
+      ...sample.books[0],
+      publisher: undefined,
+      pages: undefined,
+      synopsis: undefined,
+      genres: ['classic' as const],
+      cover: { kind: 'none' as const },
+    };
+    setBook(book);
+    setLookup(async () => lookupMetadata());
+    const fixture = create(book.id);
+    const root = element(fixture);
+
+    const lookup = Array.from(root.querySelectorAll<HTMLButtonElement>('.button-row button')).find(
+      (button) => button.textContent?.trim() === 'Buscar datos',
+    )!;
+    lookup.click();
+    await settle(fixture);
+
+    const updated = currentBook(fixture);
+    expect(updated.title).toBe(book.title);
+    expect(updated.publisher).toBe('Sudamericana');
+    expect(updated.pages).toBe(471);
+    expect(updated.genres).toEqual(['classic']);
+    expect(updated.cover).toEqual({ kind: 'remote', url: 'https://covers.example/cien.jpg' });
+    expect(updated.review).toBeUndefined();
+    expect(root.querySelector('.book-detail__review')).toBeNull();
+  });
+
+  it('says when the sources have nothing new and leaves the book untouched', async () => {
+    const book = {
+      ...sample.books[0],
+      cover: { kind: 'remote' as const, url: 'https://covers.example/cien.jpg' },
+      publisher: 'Sudamericana',
+      publishedYear: 1967,
+      pages: 471,
+      language: 'es',
+      format: 'paperback' as const,
+      synopsis: 'La historia de la familia Buendía.',
+      genres: ['magical-realism' as const],
+    };
+    setBook(book);
+    setLookup(async () => lookupMetadata());
+    const patch = vi.spyOn(repository, 'patchBook');
+    const fixture = create(book.id);
+    const root = element(fixture);
+
+    Array.from(root.querySelectorAll<HTMLButtonElement>('.button-row button'))
+      .find((button) => button.textContent?.trim() === 'Buscar datos')!
+      .click();
+    await settle(fixture);
+
+    expect(patch).not.toHaveBeenCalled();
+    expect(root.querySelector('.book-detail__lookup-message')!.textContent).toContain(
+      'No hay datos nuevos',
+    );
+  });
+
+  it('reports not found, failed lookups and missing sources without changing the review flag', async () => {
+    const book = {
+      ...sample.books[0],
+      title: '',
+      authors: [],
+      cover: { kind: 'none' as const },
+      review: 'not-found' as const,
+    };
+    setBook(book);
+    const fixture = create(book.id);
+    const root = element(fixture);
+    const button = () => root.querySelector<HTMLButtonElement>('.book-detail__review button')!;
+
+    setLookup(async () => null);
+    button().click();
+    await settle(fixture);
+    expect(root.querySelector('.book-detail__lookup-message')!.textContent).toContain(
+      'No se han encontrado datos',
+    );
+    expect(currentBook(fixture).review).toBe('not-found');
+
+    setLookup(async () => {
+      throw new Error('network');
+    });
+    button().click();
+    await settle(fixture);
+    expect(root.querySelector('.book-detail__lookup-message')!.getAttribute('role')).toBe('alert');
+    expect(root.querySelector('.book-detail__lookup-message')!.textContent).toContain(
+      'No se han podido consultar las fuentes',
+    );
+    expect(currentBook(fixture).review).toBe('not-found');
+
+    metadataProviders.length = 0;
+    button().click();
+    await settle(fixture);
+    expect(root.querySelector('.book-detail__lookup-message')!.textContent).toContain(
+      'No hay fuentes de datos activas',
+    );
+    expect(root.querySelector('.book-detail__lookup-message a')!.getAttribute('href')).toBe(
+      '/settings',
+    );
+    expect(currentBook(fixture).review).toBe('not-found');
+  });
+
+  it('offers no lookup action when the book has no ISBN', () => {
+    const incomplete = {
+      ...sample.books[0],
+      title: '',
+      authors: [],
+      cover: { kind: 'none' as const },
+      isbn13: undefined,
+      isbn10: undefined,
+      review: 'not-found' as const,
+    };
+    setBook(incomplete);
+    const fixture = create(incomplete.id);
+    const root = element(fixture);
+
+    expect(root.querySelector('.book-detail__review')!.textContent).toContain(
+      'Añade un ISBN con «Editar»',
+    );
+    expect(root.querySelector('.book-detail__review button')).toBeNull();
+    expect(
+      Array.from(root.querySelectorAll<HTMLButtonElement>('.button-row button')).some(
+        (button) => button.textContent?.trim() === 'Buscar datos',
+      ),
+    ).toBe(false);
+
+    setBook({ ...incomplete, title: 'Título', authors: ['Autora'], review: undefined });
+    fixture.detectChanges();
+    expect(
+      Array.from(root.querySelectorAll<HTMLButtonElement>('.button-row button')).some(
+        (button) => button.textContent?.trim() === 'Buscar datos',
+      ),
+    ).toBe(false);
+  });
+
+  it('clears the review flag when restoring a cover completes the book', async () => {
+    const book = {
+      ...sample.books[0],
+      cover: { kind: 'custom' as const },
+      coverOriginal: { kind: 'remote' as const, url: 'https://covers.example/original.jpg' },
+      review: 'incomplete' as const,
+    };
+    setBook(book);
+    const fixture = create(book.id);
+
+    Array.from(element(fixture).querySelectorAll<HTMLButtonElement>('.button-row button'))
+      .find((button) => button.textContent?.trim() === 'Recuperar la portada original')!
+      .click();
+    await settle(fixture);
+
+    expect(currentBook(fixture)).toMatchObject({
+      cover: { kind: 'remote', url: 'https://covers.example/original.jpg' },
+      review: undefined,
+    });
+  });
+
+  it('searches with the isbn10 when only the isbn10 is present and fills the isbn13', async () => {
+    const book = {
+      ...sample.books[0],
+      isbn13: undefined,
+      isbn10: '8497592204',
+      cover: { kind: 'none' as const },
+      publisher: undefined,
+    };
+    setBook(book);
+    setLookup(async () => lookupMetadata());
+    const fixture = create(book.id);
+    const root = element(fixture);
+
+    Array.from(root.querySelectorAll<HTMLButtonElement>('.button-row button'))
+      .find((button) => button.textContent?.trim() === 'Buscar datos')!
+      .click();
+    await settle(fixture);
+
+    expect(metadataProviders[0].lookupByIsbn).toHaveBeenCalledWith('9788497592208');
+    expect(currentBook(fixture)).toMatchObject({
+      isbn10: '8497592204',
+      isbn13: '9788497592208',
+      publisher: 'Sudamericana',
+    });
+  });
+
+  it('ignores a blank isbn13 and falls back to the isbn10', () => {
+    const book = {
+      ...sample.books[0],
+      isbn13: '  ',
+      isbn10: '8497592204',
+      cover: { kind: 'none' as const },
+    };
+    setBook(book);
+    const fixture = create(book.id);
+
+    expect(
+      Array.from(element(fixture).querySelectorAll<HTMLButtonElement>('.button-row button')).some(
+        (button) => button.textContent?.trim() === 'Buscar datos',
+      ),
+    ).toBe(true);
+  });
+
+  it('disables the lookup button while searching and ignores a second click', async () => {
+    const book = {
+      ...sample.books[0],
+      cover: { kind: 'none' as const },
+      publisher: undefined,
+    };
+    setBook(book);
+    const pending = deferred<BookMetadata | null>();
+    setLookup(() => pending.promise);
+    const fixture = create(book.id);
+    const root = element(fixture);
+    const lookupButton = () =>
+      Array.from(root.querySelectorAll<HTMLButtonElement>('.button-row button')).find((button) =>
+        button.textContent?.includes('Buscar datos'),
+      )!;
+
+    lookupButton().click();
+    fixture.detectChanges();
+    const busy = Array.from(root.querySelectorAll<HTMLButtonElement>('.button-row button')).find(
+      (button) => button.textContent?.includes('Buscando datos'),
+    )!;
+    expect(busy.disabled).toBe(true);
+    expect(busy.textContent).toContain('Buscando datos');
+
+    fixture.componentInstance.searchMetadata();
+    fixture.componentInstance.searchMetadata();
+    await Promise.resolve();
+    expect(metadataProviders[0].lookupByIsbn).toHaveBeenCalledTimes(1);
+
+    pending.resolve(lookupMetadata());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await settle(fixture);
+    expect(currentBook(fixture).publisher).toBe('Sudamericana');
+    expect(currentBook(fixture).cover).toEqual({
+      kind: 'remote',
+      url: 'https://covers.example/cien.jpg',
+    });
+  });
+
+  it('reports a save error and keeps the review flag when saving the lookup fails', async () => {
+    const book = {
+      ...sample.books[0],
+      title: '',
+      authors: [],
+      cover: { kind: 'none' as const },
+      review: 'not-found' as const,
+    };
+    setBook(book);
+    setLookup(async () => lookupMetadata());
+    vi.spyOn(repository, 'patchBook').mockRejectedValueOnce(new Error('save'));
+    const fixture = create(book.id);
+    const root = element(fixture);
+
+    root.querySelector<HTMLButtonElement>('.book-detail__review button')!.click();
+    await settle(fixture);
+
+    const message = root.querySelector('.book-detail__lookup-message')!;
+    expect(message.getAttribute('role')).toBe('alert');
+    expect(message.textContent).toContain('No se pudo guardar el cambio');
+    expect(currentBook(fixture).review).toBe('not-found');
+  });
+
+  it('does not patch the book when it is deleted while the lookup is in flight', async () => {
+    const book = {
+      ...sample.books[0],
+      cover: { kind: 'none' as const },
+      publisher: undefined,
+    };
+    setBook(book);
+    const pending = deferred<BookMetadata | null>();
+    setLookup(() => pending.promise);
+    const patch = vi.spyOn(repository, 'patchBook');
+    const fixture = create(book.id);
+    const root = element(fixture);
+
+    Array.from(root.querySelectorAll<HTMLButtonElement>('.button-row button'))
+      .find((button) => button.textContent?.trim() === 'Buscar datos')!
+      .click();
+    await Promise.resolve();
+    repository.books.set([]);
+    pending.resolve(lookupMetadata());
+    await settle(fixture);
+
+    expect(patch).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.lookupMessage()).toBeNull();
+  });
+
+  it('clears the review flag when uploading a cover completes the book', async () => {
+    const book = {
+      ...sample.books[0],
+      cover: { kind: 'none' as const },
+      review: 'incomplete' as const,
+    };
+    setBook(book);
+    const fixture = create(book.id);
+    const root = element(fixture);
+    const input = root.querySelector<HTMLInputElement>('input[type="file"]')!;
+    Object.defineProperty(input, 'files', {
+      configurable: true,
+      value: [new File(['image'], 'cover.jpg', { type: 'image/jpeg' })],
+    });
+
+    input.dispatchEvent(new Event('change'));
+    await settle(fixture);
+
+    expect(currentBook(fixture)).toMatchObject({
+      cover: { kind: 'custom' },
+      review: undefined,
+    });
+    expect(root.querySelector('.book-detail__review')).toBeNull();
   });
 
   it('shows the loading state while the repository initializes', () => {

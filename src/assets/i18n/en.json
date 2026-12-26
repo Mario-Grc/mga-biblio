@@ -330,7 +330,21 @@
     "readingDeleteMessage": "This reading will be removed from the history of {{ title }}. The book's other details won't change.",
     "rereadTitle": "Start another reading?",
     "rereadMessage": "{{ title }} will stay in your history and keep counting in {{ year }}. The new reading will start today.",
-    "rereadConfirm": "Start again"
+    "rereadConfirm": "Start again",
+    "reviewTitle": "This book needs details",
+    "reviewMissing": "Missing details: {{ fields }}.",
+    "missingFieldTitle": "title",
+    "missingFieldAuthors": "authors",
+    "missingFieldCover": "cover",
+    "lookupSearch": "Look up details",
+    "lookupSearching": "Looking up details...",
+    "lookupUpdated": "Details updated from the active sources.",
+    "lookupNoNew": "No new details in the active sources.",
+    "lookupNotFound": "No details were found in the active sources.",
+    "lookupFailed": "The sources could not be reached. Try again.",
+    "lookupNoSources": "There are no active data sources.",
+    "openSettings": "Open settings",
+    "lookupNoIsbn": "Add an ISBN with \"Edit\" to look up its details from the sources."
   },
   "progress": {
     "title": "Update progress for {{ title }}",

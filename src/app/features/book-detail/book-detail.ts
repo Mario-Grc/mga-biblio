@@ -18,9 +18,16 @@ import {
   toggleRating,
   toggleShelf as toggleShelfId,
 } from '../../core/library/book-actions';
+import {
+  lookupPatch,
+  missingRequiredFields,
+  reviewClearPatch,
+} from '../../core/library/book-lookup';
 import { activeLoanFor, isLoanOverdue } from '../../core/library/book-query';
 import { canLend, markLoanReturned } from '../../core/library/loan-actions';
-import type { Book, FinishedReading, ReadingStatus, Shelf } from '../../core/models';
+import type { IsbnLookup } from '../../core/metadata/metadata';
+import { MetadataService } from '../../core/metadata/metadata.service';
+import type { Book, FinishedReading, ReadingStatus, RequiredField, Shelf } from '../../core/models';
 import { FAVORITES_SHELF_ID } from '../../core/models';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
@@ -51,6 +58,23 @@ interface ReadingEntryItem {
 
 type ConfirmKind = 'reread' | 'delete-reading';
 
+const MISSING_FIELD_KEYS: Record<RequiredField, string> = {
+  title: 'book.missingFieldTitle',
+  authors: 'book.missingFieldAuthors',
+  cover: 'book.missingFieldCover',
+};
+
+const LOOKUP_MESSAGE_KEYS = {
+  updated: 'book.lookupUpdated',
+  noNew: 'book.lookupNoNew',
+  notFound: 'book.lookupNotFound',
+  failed: 'book.lookupFailed',
+  noSources: 'book.lookupNoSources',
+  saveError: 'book.saveError',
+} as const;
+
+type LookupMessage = keyof typeof LOOKUP_MESSAGE_KEYS;
+
 interface ShelfLink {
   id: string;
   name: string;
@@ -79,6 +103,7 @@ export class BookDetail {
   readonly id = input.required<string>();
 
   private readonly repository = inject(LibraryRepository);
+  private readonly metadata = inject(MetadataService);
   private readonly format = inject(FormatService);
   private readonly transloco = inject(TranslocoService);
   private readonly covers = inject(CoverService);
@@ -118,6 +143,23 @@ export class BookDetail {
       due: loan.due ? this.format.formatDate(loan.due) : null,
     };
   });
+
+  readonly showReviewBanner = computed(() => this.book()?.review !== undefined);
+  readonly missingFields = computed<RequiredField[]>(() => {
+    const book = this.book();
+    return book ? missingRequiredFields(book) : [];
+  });
+  readonly missingFieldsText = computed(() => {
+    const fields = this.missingFields();
+
+    if (fields.length === 0) {
+      return null;
+    }
+
+    this.format.language();
+    return fields.map((field) => this.label(MISSING_FIELD_KEYS[field])).join(', ');
+  });
+  readonly hasIsbn = computed(() => this.isbnOf(this.book()) !== undefined);
 
   readonly isReadingProgress = computed(() => this.book()?.readingStatus === 'reading');
 
@@ -371,6 +413,86 @@ export class BookDetail {
   readonly coverError = signal(false);
   readonly loanSaving = signal(false);
   readonly loanError = signal(false);
+  readonly lookupSaving = signal(false);
+  private readonly lookupResult = signal<{ bookId: string; message: LookupMessage } | null>(null);
+  readonly lookupMessage = computed<LookupMessage | null>(() => {
+    const result = this.lookupResult();
+    return result && result.bookId === this.id() ? result.message : null;
+  });
+  readonly lookupMessageKey = computed(() => {
+    const message = this.lookupMessage();
+    return message ? LOOKUP_MESSAGE_KEYS[message] : null;
+  });
+  readonly lookupMessageIsError = computed(
+    () => this.lookupMessage() === 'failed' || this.lookupMessage() === 'saveError',
+  );
+
+  async searchMetadata(): Promise<void> {
+    const initial = this.book();
+    const isbn = this.isbnOf(initial);
+
+    if (!initial || !isbn || this.lookupSaving()) {
+      return;
+    }
+
+    const bookId = initial.id;
+    const report = (message: LookupMessage): void => this.lookupResult.set({ bookId, message });
+
+    this.lookupSaving.set(true);
+    this.lookupResult.set(null);
+
+    try {
+      let lookup: IsbnLookup;
+
+      try {
+        lookup = await this.metadata.lookupByIsbn(isbn);
+      } catch {
+        report('failed');
+        return;
+      }
+
+      switch (lookup.outcome) {
+        case 'complete':
+        case 'incomplete': {
+          if (!lookup.metadata) {
+            report('notFound');
+            return;
+          }
+
+          const current = this.book();
+
+          if (!current || current.id !== bookId) {
+            return;
+          }
+
+          const patch = lookupPatch(current, lookup);
+
+          if (Object.keys(patch).length > 0) {
+            try {
+              await this.repository.patchBook(current.id, patch);
+            } catch {
+              report('saveError');
+              return;
+            }
+          }
+
+          report(Object.keys(patch).length > 0 ? 'updated' : 'noNew');
+          return;
+        }
+        case 'not-found':
+          report('notFound');
+          return;
+        case 'no-sources':
+          report('noSources');
+          return;
+        case 'lookup-failed':
+          report('failed');
+          return;
+      }
+    } finally {
+      this.lookupSaving.set(false);
+    }
+  }
 
   chooseCover(): void {
     this.coverInput()?.nativeElement.click();
@@ -398,9 +520,13 @@ export class BookDetail {
     this.coverSaved.set(false);
 
     try {
+      const cover = restoredCoverPatch(book);
       await this.repository.deleteCover(book.id);
       this.covers.invalidate(book.id);
-      await this.repository.patchBook(book.id, restoredCoverPatch(book));
+      await this.repository.patchBook(book.id, {
+        ...cover,
+        ...reviewClearPatch(book, cover),
+      });
       this.coverSaved.set(true);
     } catch {
       this.coverError.set(true);
@@ -697,6 +823,10 @@ export class BookDetail {
     return this.transloco.translate(key, { count: dayCount, perDay: dayPages });
   }
 
+  private isbnOf(book: Book | undefined): string | undefined {
+    return book?.isbn13?.trim() || book?.isbn10?.trim() || undefined;
+  }
+
   private shelfName(shelf: Shelf): string {
     return shelf.kind === 'favorites' ? this.label('shelf.favorites') : (shelf.name ?? '');
   }
@@ -714,9 +844,13 @@ export class BookDetail {
 
     try {
       const blob = await this.image.prepareCover(file);
+      const cover = customCoverPatch(book);
       await this.repository.saveCover(book.id, blob);
       this.covers.invalidate(book.id);
-      await this.repository.patchBook(book.id, customCoverPatch(book));
+      await this.repository.patchBook(book.id, {
+        ...cover,
+        ...reviewClearPatch(book, cover),
+      });
       this.coverSaved.set(true);
     } catch {
       this.coverError.set(true);

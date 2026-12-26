@@ -125,6 +125,37 @@
               }
             </header>
 
+            @if (showReviewBanner()) {
+              <section class="notice book-detail__review" aria-labelledby="book-review-title">
+                <h2 class="book-detail__review-title" id="book-review-title">
+                  {{ 'book.reviewTitle' | transloco }}
+                </h2>
+
+                @if (missingFieldsText(); as missing) {
+                  <p class="notice__text">
+                    {{ 'book.reviewMissing' | transloco: { fields: missing } }}
+                  </p>
+                }
+
+                @if (hasIsbn()) {
+                  <div class="notice__actions">
+                    <button
+                      class="button button--primary"
+                      type="button"
+                      [disabled]="lookupSaving()"
+                      (click)="searchMetadata()"
+                    >
+                      {{
+                        (lookupSaving() ? 'book.lookupSearching' : 'book.lookupSearch') | transloco
+                      }}
+                    </button>
+                  </div>
+                } @else {
+                  <p class="notice__text">{{ 'book.lookupNoIsbn' | transloco }}</p>
+                }
+              </section>
+            }
+
             <div class="button-row">
               <!-- Absolute so the dialog is a sibling of the book route. A relative link would
                    nest the modal under the book and drop the page behind it. -->
@@ -134,6 +165,17 @@
               >
                 {{ 'book.edit' | transloco }}
               </a>
+
+              @if (!showReviewBanner() && hasIsbn()) {
+                <button
+                  class="button button--secondary"
+                  type="button"
+                  [disabled]="lookupSaving()"
+                  (click)="searchMetadata()"
+                >
+                  {{ (lookupSaving() ? 'book.lookupSearching' : 'book.lookupSearch') | transloco }}
+                </button>
+              }
 
               <button
                 class="button button--secondary"
@@ -161,6 +203,22 @@
                 </button>
               }
             </div>
+
+            <p
+              class="book-detail__lookup-message"
+              [class.field__hint]="lookupMessageKey() !== null && !lookupMessageIsError()"
+              [class.field__error]="lookupMessageIsError()"
+              [attr.role]="
+                lookupMessageKey() === null ? null : lookupMessageIsError() ? 'alert' : 'status'
+              "
+            >
+              @if (lookupMessageKey(); as key) {
+                {{ key | transloco }}
+                @if (lookupMessage() === 'noSources') {
+                  <a [routerLink]="['/settings']">{{ 'book.openSettings' | transloco }}</a>
+                }
+              }
+            </p>
 
             <input
               #coverInput

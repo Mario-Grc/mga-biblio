@@ -90,6 +90,33 @@ describe('BookEdit', () => {
     });
   });
 
+  it('clears the review flag when editing completes the book', async () => {
+    const book = {
+      ...sample.books[0],
+      title: '',
+      authors: [],
+      review: 'incomplete' as const,
+    };
+    repository.books.set([book]);
+    const fixture = create(book.id);
+
+    fixture.componentInstance.model.update((draft) => ({
+      ...draft,
+      title: 'Título completado',
+      authors: 'Autora completada',
+    }));
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await settle(fixture);
+
+    expect(repository.books()[0]).toMatchObject({
+      title: 'Título completado',
+      authors: ['Autora completada'],
+      review: undefined,
+    });
+  });
+
   it('deletes the book and its loans after confirming', async () => {
     const book = sample.books[0];
     const router = TestBed.inject(Router);

@@ -44,6 +44,24 @@
   gap: var(--space-md);
 }
 
+.book-detail__review {
+  margin-bottom: 0;
+}
+
+.book-detail__review-title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
+}
+
+.book-detail__lookup-message {
+  margin-top: var(--space-xs);
+}
+
+.book-detail__lookup-message:empty {
+  margin-top: 0;
+}
+
 .book-detail__synopsis {
   font-size: var(--text-lg);
   line-height: var(--leading-relaxed);

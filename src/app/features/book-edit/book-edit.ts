@@ -13,6 +13,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { CoverService } from '../../core/covers/cover.service';
 import { bookDetailsPatch, bookToDraft } from '../../core/library/book-edit';
 import { emptyBookDraft, type BookDraft } from '../../core/library/book-draft';
+import { reviewClearPatch } from '../../core/library/book-lookup';
 import type { GenreKey } from '../../core/metadata/genres';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
@@ -127,7 +128,11 @@ export class BookEdit {
     this.error.set(false);
 
     try {
-      await this.repository.patchBook(book.id, bookDetailsPatch(this.model()));
+      const changes = bookDetailsPatch(this.model());
+      await this.repository.patchBook(book.id, {
+        ...changes,
+        ...reviewClearPatch(book, changes),
+      });
       this.close();
     } catch {
       this.error.set(true);
