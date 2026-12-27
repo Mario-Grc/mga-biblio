@@ -8,7 +8,6 @@ import {
   filterBooks,
   findBooksByIsbn,
   isBookFormat,
-  isBookLent,
   isBookSort,
   isLoanOverdue,
   isStatusFilter,
@@ -310,8 +309,6 @@ describe('book-query', () => {
     ];
 
     expect(activeLoanFor(book, loans)?.id).toBe('active');
-    expect(isBookLent(book, loans)).toBe(true);
-    expect(isBookLent(book, loans.slice(0, 2))).toBe(false);
   });
 
   it('marks a lent loan as overdue after its due date', () => {

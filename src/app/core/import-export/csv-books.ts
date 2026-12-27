@@ -1,6 +1,7 @@
 import { isValidIsbn10, isValidIsbn13, normalizeIsbn } from '../isbn/isbn';
 import { readingDatesOrdered } from '../library/book-actions';
 import { parseIsbn } from '../library/book-factory';
+import { createId } from '../library/id';
 import { isGenreKey, normalizeGenres } from '../metadata/genres';
 import { normalizeLanguageCode } from '../metadata/normalizers';
 import {
@@ -189,7 +190,7 @@ export function booksFromCsv(text: string, options: CsvImportOptions): CsvImport
 
     if (!id) {
       do {
-        id = (options.createId ?? defaultId)();
+        id = (options.createId ?? createId)();
       } while (fileIds.has(id));
     } else if (fileIds.has(id)) {
       errors.push({ line: row.line, reason: 'duplicate-id' });
@@ -348,12 +349,4 @@ function clampProgress(
   }
 
   return pages !== undefined ? Math.min(progress, pages) : progress;
-}
-
-function defaultId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 }

@@ -22,12 +22,13 @@ import {
   type ShelfColor,
   type UserSettings,
 } from '../models';
+import { isRecord } from '../record';
 import {
   cleanOptionalText,
-  isRecord,
   isValidDateValue,
   isValidHttpUrl,
   parseInteger,
+  parseIntegerInRange,
   uniqueStrings,
 } from './values';
 
@@ -601,9 +602,4 @@ function isBookFormat(value: unknown): value is BookFormat {
 
 function isShelfColor(value: unknown): value is ShelfColor {
   return typeof value === 'string' && SHELF_COLORS.includes(value as ShelfColor);
-}
-
-function parseIntegerInRange(value: unknown, minimum: number, maximum: number): number | undefined {
-  const parsed = parseInteger(value);
-  return parsed !== undefined && parsed >= minimum && parsed <= maximum ? parsed : undefined;
 }

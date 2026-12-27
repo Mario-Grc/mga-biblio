@@ -10,6 +10,7 @@ import {
   type ReviewReason,
 } from '../models';
 import type { BookDraft } from './book-draft';
+import { cleanOptionalText } from './clean-text';
 import { createId } from './id';
 
 export interface NewBookInput {
@@ -55,20 +56,20 @@ export function createBook(input: NewBookInput, options: NewBookOptions = {}): B
     authors: cleanAuthors(input.authors),
     isbn13: input.isbn13,
     isbn10: input.isbn10,
-    publisher: cleanOptional(input.publisher),
+    publisher: cleanOptionalText(input.publisher),
     publishedYear: input.publishedYear,
     pages: input.pages,
-    language: cleanOptional(input.language),
+    language: cleanOptionalText(input.language),
     format: input.format,
     genres: normalizeGenres(input.genres),
-    synopsis: cleanOptional(input.synopsis),
+    synopsis: cleanOptionalText(input.synopsis),
     cover: input.cover,
     ownership: input.ownership,
     readingStatus: input.readingStatus,
     shelfIds: input.ownership === 'owned' ? [...new Set(input.shelfIds)] : [],
     tags: [],
-    location: cleanOptional(input.location),
-    notes: cleanOptional(input.notes),
+    location: cleanOptionalText(input.location),
+    notes: cleanOptionalText(input.notes),
     price: input.price,
     review: input.review,
     source: input.source,
@@ -126,9 +127,4 @@ export function parseIsbn(value: string): { isbn13?: string; isbn10?: string } {
 
 function cleanAuthors(authors: readonly string[]): string[] {
   return authors.map((author) => author.trim()).filter(Boolean);
-}
-
-function cleanOptional(value: string | undefined): string | undefined {
-  const cleaned = value?.trim();
-  return cleaned ? cleaned : undefined;
 }

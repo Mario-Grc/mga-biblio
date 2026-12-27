@@ -715,9 +715,5 @@
       "number": "Escribe un número válido.",
       "invalid": "Revisa este campo."
     }
-  },
-  "placeholder": {
-    "message": "Esta sección estará disponible en una próxima fase.",
-    "back": "Volver a la biblioteca"
   }
 }

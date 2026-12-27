@@ -207,10 +207,6 @@ export function activeLoanFor(book: Book, loans: readonly Loan[]): Loan | undefi
   );
 }
 
-export function isBookLent(book: Book, loans: readonly Loan[]): boolean {
-  return activeLoanFor(book, loans) !== undefined;
-}
-
 export function isLoanOverdue(loan: Loan, today: string): boolean {
   return loan.direction === 'lent' && !loan.returnedAt && !!loan.due && loan.due < today;
 }

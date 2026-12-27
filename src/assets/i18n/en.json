@@ -715,9 +715,5 @@
       "number": "Enter a valid number.",
       "invalid": "Check this field."
     }
-  },
-  "placeholder": {
-    "message": "This section will be available in a future phase.",
-    "back": "Back to the library"
   }
 }
