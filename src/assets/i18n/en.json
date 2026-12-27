@@ -287,7 +287,8 @@
     "coverProcessing": "Preparing the image...",
     "coverError": "The cover could not be saved. Try again.",
     "coverSaved": "Cover updated",
-    "lend": "Lend this book",
+    "lend": "Lend",
+    "lendLabel": "Lend this book: {{ title }}",
     "delete": "Delete book",
     "deleteTitle": "Delete this book?",
     "deleteMessage": "“{{ title }}” will be removed from your library. This cannot be undone.",
@@ -344,7 +345,9 @@
     "lookupFailed": "The sources could not be reached. Try again.",
     "lookupNoSources": "There are no active data sources.",
     "openSettings": "Open settings",
-    "lookupNoIsbn": "Add an ISBN with \"Edit\" to look up its details from the sources."
+    "lookupNoIsbn": "Add an ISBN with \"Edit\" to look up its details from the sources.",
+    "moreActions": "More actions",
+    "moreActionsShort": "More"
   },
   "progress": {
     "title": "Update progress for {{ title }}",

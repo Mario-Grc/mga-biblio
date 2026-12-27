@@ -370,11 +370,38 @@ describe('BookDetail', () => {
     expect(root.querySelector('.button-row a')!.getAttribute('href')).toContain('edit');
     expect(root.querySelectorAll('.button-row button')).toHaveLength(3);
 
+    const panel = root.querySelector('.book-detail__actions-panel')!;
+    const summary = root.querySelector('.book-detail__actions-summary')!;
+    expect(summary.textContent).toContain('Más');
+    expect(summary.getAttribute('aria-label')).toBe('Más acciones');
+    expect(panel.textContent).toContain('Buscar datos');
+    expect(panel.textContent).toContain('Cambiar portada');
+    expect(panel.textContent).not.toContain('Prestar');
+
     fixture.componentInstance.openLoan();
     fixture.detectChanges();
 
     expect(root.querySelector('app-loan-dialog input[type="text"]')).not.toBeNull();
     expect(root.querySelector('app-loan-dialog form')).not.toBeNull();
+
+    // The lend button keeps its full accessible name despite the short label.
+    const lend = Array.from(root.querySelectorAll<HTMLButtonElement>('button')).find(
+      (button) => button.textContent?.trim() === 'Prestar',
+    )!;
+    expect(lend.getAttribute('aria-label')).toContain('Prestar este libro');
+
+    // Choosing a menu item closes the menu and returns focus to the summary.
+    const menu = root.querySelector<HTMLDetailsElement>('.book-detail__actions-menu')!;
+    menu.open = true;
+    const item = Array.from(panel.querySelectorAll<HTMLButtonElement>('button')).find((button) =>
+      button.textContent?.includes('Cambiar portada'),
+    )!;
+    item.focus();
+    item.click();
+    fixture.detectChanges();
+
+    expect(menu.open).toBe(false);
+    expect(document.activeElement).toBe(root.querySelector('.book-detail__actions-summary'));
   });
 
   it('keeps the book page behind the edit dialog', async () => {

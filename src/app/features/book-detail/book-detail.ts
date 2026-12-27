@@ -1,9 +1,7 @@
 import { Component, computed, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { CoverImageService } from '../../core/covers/cover-image.service';
 import { CoverService } from '../../core/covers/cover.service';
-import { customCoverPatch, restoredCoverPatch } from '../../core/covers/cover-actions';
 import { FormatService } from '../../core/i18n/format.service';
 import {
   applyReadingStatus,
@@ -18,11 +16,7 @@ import {
   toggleRating,
   toggleShelf as toggleShelfId,
 } from '../../core/library/book-actions';
-import {
-  lookupPatch,
-  missingRequiredFields,
-  reviewClearPatch,
-} from '../../core/library/book-lookup';
+import { lookupPatch, missingRequiredFields } from '../../core/library/book-lookup';
 import { activeLoanFor, isLoanOverdue } from '../../core/library/book-query';
 import { canLend, markLoanReturned } from '../../core/library/loan-actions';
 import type { IsbnLookup } from '../../core/metadata/metadata';
@@ -31,6 +25,7 @@ import type { Book, FinishedReading, ReadingStatus, RequiredField, Shelf } from 
 import { FAVORITES_SHELF_ID } from '../../core/models';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
+import { DetailsDismiss } from '../../shared/details-dismiss/details-dismiss';
 import { Cover } from '../../shared/cover/cover';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { Icon } from '../../shared/icon/icon';
@@ -85,6 +80,7 @@ interface ShelfLink {
   imports: [
     ConfirmDialog,
     Cover,
+    DetailsDismiss,
     EmptyState,
     Icon,
     LoanDialog,
@@ -107,11 +103,11 @@ export class BookDetail {
   private readonly format = inject(FormatService);
   private readonly transloco = inject(TranslocoService);
   private readonly covers = inject(CoverService);
-  private readonly image = inject(CoverImageService);
   private readonly coverInput = viewChild<ElementRef<HTMLInputElement>>('coverInput');
   private readonly loanDialog = viewChild.required(LoanDialog);
   private readonly progressDialog = viewChild.required(ProgressDialog);
   private readonly confirmDialog = viewChild.required(ConfirmDialog);
+  private readonly actionsMenu = viewChild<ElementRef<HTMLDetailsElement>>('actionsMenu');
 
   readonly ready = this.repository.ready;
   readonly initializationError = this.repository.initializationError;
@@ -494,6 +490,37 @@ export class BookDetail {
     }
   }
 
+  closeActionsMenu(): void {
+    const menu = this.actionsMenu()?.nativeElement;
+
+    if (!menu) {
+      return;
+    }
+
+    const hadFocusInside = menu.contains(menu.ownerDocument.activeElement);
+
+    menu.open = false;
+
+    if (hadFocusInside) {
+      menu.querySelector('summary')?.focus();
+    }
+  }
+
+  runLookupFromMenu(): void {
+    this.closeActionsMenu();
+    void this.searchMetadata();
+  }
+
+  runChangeCoverFromMenu(): void {
+    this.closeActionsMenu();
+    this.chooseCover();
+  }
+
+  runRestoreCoverFromMenu(): void {
+    this.closeActionsMenu();
+    void this.restoreCover();
+  }
+
   chooseCover(): void {
     this.coverInput()?.nativeElement.click();
   }
@@ -520,13 +547,7 @@ export class BookDetail {
     this.coverSaved.set(false);
 
     try {
-      const cover = restoredCoverPatch(book);
-      await this.repository.deleteCover(book.id);
-      this.covers.invalidate(book.id);
-      await this.repository.patchBook(book.id, {
-        ...cover,
-        ...reviewClearPatch(book, cover),
-      });
+      await this.covers.restoreOriginalCover(book);
       this.coverSaved.set(true);
     } catch {
       this.coverError.set(true);
@@ -843,14 +864,7 @@ export class BookDetail {
     this.coverSaved.set(false);
 
     try {
-      const blob = await this.image.prepareCover(file);
-      const cover = customCoverPatch(book);
-      await this.repository.saveCover(book.id, blob);
-      this.covers.invalidate(book.id);
-      await this.repository.patchBook(book.id, {
-        ...cover,
-        ...reviewClearPatch(book, cover),
-      });
+      await this.covers.replaceCustomCover(book, file);
       this.coverSaved.set(true);
     } catch {
       this.coverError.set(true);
