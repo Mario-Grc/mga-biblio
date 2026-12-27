@@ -21,6 +21,13 @@ export class DetailsDismiss {
   }
 
   onEscape(): void {
-    this.host.nativeElement.open = false;
+    const details = this.host.nativeElement;
+    const hadFocusInside = details.contains(details.ownerDocument.activeElement);
+
+    details.open = false;
+
+    if (hadFocusInside) {
+      details.querySelector('summary')?.focus();
+    }
   }
 }
