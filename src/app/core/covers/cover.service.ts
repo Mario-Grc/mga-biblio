@@ -1,5 +1,9 @@
 import { inject, Service } from '@angular/core';
+import { reviewClearPatch } from '../library/book-lookup';
+import type { Book } from '../models';
 import { LibraryRepository } from '../repositories/library.repository';
+import { customCoverPatch, restoredCoverPatch } from './cover-actions';
+import { CoverImageService } from './cover-image.service';
 
 const MAX_REMOTE_DOWNLOADS = 3;
 const MAX_DOWNLOAD_QUEUE = 100;
@@ -18,6 +22,7 @@ const DOWNLOAD_TIMEOUT_MS = 15_000;
 @Service()
 export class CoverService {
   private readonly repository = inject(LibraryRepository);
+  private readonly image = inject(CoverImageService);
   private readonly cache = new Map<string, string | null>();
   private readonly pending = new Map<string, Promise<string | null>>();
   private readonly remoteCache = new Map<string, string>();
@@ -122,6 +127,35 @@ export class CoverService {
     this.deleteByPrefix(this.failedRemoteKeys, prefix);
 
     void this.repository.deleteCachedCovers(bookId).catch(() => undefined);
+  }
+
+  /**
+   * Stores an uploaded image as the book's own cover and points the book at
+   * it (BOOK-17), clearing the review flag if the book becomes complete.
+   * Shared by the detail page and the edit dialog so both behave the same.
+   */
+  async replaceCustomCover(book: Book, file: File): Promise<void> {
+    const blob = await this.image.prepareCover(file);
+    await this.repository.saveCover(book.id, blob);
+    this.invalidate(book.id);
+
+    const cover = customCoverPatch(book);
+    await this.repository.patchBook(book.id, {
+      ...cover,
+      ...reviewClearPatch(book, cover),
+    });
+  }
+
+  /** Removes the book's own cover and restores the source one (or none). */
+  async restoreOriginalCover(book: Book): Promise<void> {
+    await this.repository.deleteCover(book.id);
+    this.invalidate(book.id);
+
+    const cover = restoredCoverPatch(book);
+    await this.repository.patchBook(book.id, {
+      ...cover,
+      ...reviewClearPatch(book, cover),
+    });
   }
 
   invalidateAll(): void {

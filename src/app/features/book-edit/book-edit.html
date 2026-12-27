@@ -8,6 +8,54 @@
   @if (!ready()) {
     <p role="status">{{ 'book.loading' | transloco }}</p>
   } @else if (book(); as book) {
+    <div class="book-edit__cover" role="group" aria-labelledby="book-edit-cover-label">
+      <div class="book-edit__cover-preview">
+        <app-cover [book]="book" />
+      </div>
+
+      <div class="book-edit__cover-info">
+        <span class="field__label" id="book-edit-cover-label">{{
+          'addBook.cover' | transloco
+        }}</span>
+
+        <div class="book-edit__cover-actions">
+          <button
+            class="button button--secondary"
+            type="button"
+            [disabled]="coverSaving()"
+            (click)="chooseCover()"
+          >
+            {{ 'book.changeCover' | transloco }}
+          </button>
+
+          @if (book.cover.kind === 'custom') {
+            <button
+              class="link-button"
+              type="button"
+              [disabled]="coverSaving()"
+              (click)="restoreCover()"
+            >
+              {{ 'book.restoreCover' | transloco }}
+            </button>
+          }
+        </div>
+
+        <input #coverInput hidden type="file" accept="image/*" (change)="onCoverSelected($event)" />
+
+        @if (coverSaving()) {
+          <p class="field__hint" role="status">{{ 'book.coverProcessing' | transloco }}</p>
+        }
+
+        @if (coverError()) {
+          <p class="field__error" role="alert">{{ 'book.coverError' | transloco }}</p>
+        }
+
+        <p class="visually-hidden" role="status">
+          {{ coverSaved() ? ('book.coverSaved' | transloco) : '' }}
+        </p>
+      </div>
+    </div>
+
     <app-book-form
       [form]="form"
       [shelves]="shelves()"

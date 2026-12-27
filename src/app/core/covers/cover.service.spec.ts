@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { LibraryRepository } from '../repositories/library.repository';
+import type { Book } from '../models';
+import { CoverImageService } from './cover-image.service';
 import { CoverService } from './cover.service';
 
 const BOOK_ID = 'book-1';
@@ -24,6 +26,9 @@ class StubRepository {
   });
   readonly getCover = vi.fn(async () => null);
   readonly getCovers = vi.fn(async () => new Map<string, Blob | string | null>());
+  readonly saveCover = vi.fn(async () => undefined);
+  readonly deleteCover = vi.fn(async () => undefined);
+  readonly patchBook = vi.fn(async () => undefined);
 }
 
 function deferred<T>() {
@@ -62,7 +67,13 @@ describe('CoverService remote cache', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     TestBed.configureTestingModule({
-      providers: [{ provide: LibraryRepository, useValue: repository }],
+      providers: [
+        { provide: LibraryRepository, useValue: repository },
+        {
+          provide: CoverImageService,
+          useValue: { prepareCover: vi.fn(async () => new Blob(['img'], { type: 'image/jpeg' })) },
+        },
+      ],
     });
     service = TestBed.inject(CoverService);
   });
@@ -115,5 +126,67 @@ describe('CoverService remote cache', () => {
     await expect(service.resolveRemoteCached(BOOK_ID, URL_, true)).resolves.toBeNull();
     await expect(service.resolveRemoteCached(BOOK_ID, URL_, true)).resolves.toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  function book(overrides: Partial<Book> = {}): Book {
+    return {
+      id: BOOK_ID,
+      title: 'Cien años de soledad',
+      authors: ['Gabriel García Márquez'],
+      cover: { kind: 'none' },
+      genres: [],
+      ownership: 'owned',
+      readingStatus: 'pending',
+      shelfIds: [],
+      tags: [],
+      source: 'manual',
+      addedAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      review: 'incomplete',
+      ...overrides,
+    };
+  }
+
+  it('replaceCustomCover saves the blob, then patches the cover and clears review', async () => {
+    const order: string[] = [];
+    repository.saveCover.mockImplementation(async () => {
+      order.push('save');
+    });
+    repository.patchBook.mockImplementation(async () => {
+      order.push('patch');
+    });
+
+    await service.replaceCustomCover(book(), new File(['x'], 'c.jpg', { type: 'image/jpeg' }));
+
+    expect(order).toEqual(['save', 'patch']);
+    expect(repository.patchBook).toHaveBeenCalledWith(BOOK_ID, {
+      cover: { kind: 'custom' },
+      coverOriginal: { kind: 'none' },
+      review: undefined,
+    });
+  });
+
+  it('restoreOriginalCover deletes the blob, then patches the original cover', async () => {
+    const order: string[] = [];
+    repository.deleteCover.mockImplementation(async () => {
+      order.push('delete');
+    });
+    repository.patchBook.mockImplementation(async () => {
+      order.push('patch');
+    });
+
+    await service.restoreOriginalCover(
+      book({
+        cover: { kind: 'custom' },
+        coverOriginal: { kind: 'remote', url: URL_ },
+        review: undefined,
+      }),
+    );
+
+    expect(order).toEqual(['delete', 'patch']);
+    expect(repository.patchBook).toHaveBeenCalledWith(BOOK_ID, {
+      cover: { kind: 'remote', url: URL_ },
+      coverOriginal: undefined,
+    });
   });
 });

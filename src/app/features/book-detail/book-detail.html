@@ -125,7 +125,38 @@
               }
             </header>
 
-            <div class="button-row">
+            @if (showReviewBanner()) {
+              <section class="notice book-detail__review" aria-labelledby="book-review-title">
+                <h2 class="book-detail__review-title" id="book-review-title">
+                  {{ 'book.reviewTitle' | transloco }}
+                </h2>
+
+                @if (missingFieldsText(); as missing) {
+                  <p class="notice__text">
+                    {{ 'book.reviewMissing' | transloco: { fields: missing } }}
+                  </p>
+                }
+
+                @if (hasIsbn()) {
+                  <div class="notice__actions">
+                    <button
+                      class="button button--primary"
+                      type="button"
+                      [disabled]="lookupSaving()"
+                      (click)="searchMetadata()"
+                    >
+                      {{
+                        (lookupSaving() ? 'book.lookupSearching' : 'book.lookupSearch') | transloco
+                      }}
+                    </button>
+                  </div>
+                } @else {
+                  <p class="notice__text">{{ 'book.lookupNoIsbn' | transloco }}</p>
+                }
+              </section>
+            }
+
+            <div class="button-row book-detail__actions-row">
               <!-- Absolute so the dialog is a sibling of the book route. A relative link would
                    nest the modal under the book and drop the page behind it. -->
               <a
@@ -135,32 +166,78 @@
                 {{ 'book.edit' | transloco }}
               </a>
 
-              <button
-                class="button button--secondary"
-                type="button"
-                [disabled]="coverSaving()"
-                (click)="chooseCover()"
-              >
-                {{ 'book.changeCover' | transloco }}
-              </button>
-
-              @if (book.cover.kind === 'custom') {
-                <button
-                  class="button button--secondary"
-                  type="button"
-                  [disabled]="coverSaving()"
-                  (click)="restoreCover()"
+              <details #actionsMenu appDetailsDismiss class="book-detail__actions-menu">
+                <summary
+                  class="button button--secondary book-detail__actions-summary"
+                  [attr.aria-label]="'book.moreActions' | transloco"
                 >
-                  {{ 'book.restoreCover' | transloco }}
-                </button>
-              }
+                  <span>{{ 'book.moreActionsShort' | transloco }}</span>
+                  <app-icon name="caret-down" />
+                </summary>
+
+                <div class="book-detail__actions-panel">
+                  @if (!showReviewBanner() && hasIsbn()) {
+                    <button
+                      class="book-detail__actions-item"
+                      type="button"
+                      [disabled]="lookupSaving()"
+                      (click)="runLookupFromMenu()"
+                    >
+                      {{
+                        (lookupSaving() ? 'book.lookupSearching' : 'book.lookupSearch') | transloco
+                      }}
+                    </button>
+                  }
+
+                  <button
+                    class="book-detail__actions-item"
+                    type="button"
+                    [disabled]="coverSaving()"
+                    (click)="runChangeCoverFromMenu()"
+                  >
+                    {{ 'book.changeCover' | transloco }}
+                  </button>
+
+                  @if (book.cover.kind === 'custom') {
+                    <button
+                      class="book-detail__actions-item"
+                      type="button"
+                      [disabled]="coverSaving()"
+                      (click)="runRestoreCoverFromMenu()"
+                    >
+                      {{ 'book.restoreCover' | transloco }}
+                    </button>
+                  }
+                </div>
+              </details>
 
               @if (canLendBook()) {
-                <button class="button button--primary" type="button" (click)="openLoan()">
+                <button
+                  class="button button--primary"
+                  type="button"
+                  [attr.aria-label]="'book.lendLabel' | transloco: { title: book.title }"
+                  (click)="openLoan()"
+                >
                   {{ 'book.lend' | transloco }}
                 </button>
               }
             </div>
+
+            <p
+              class="book-detail__lookup-message"
+              [class.field__hint]="lookupMessageKey() !== null && !lookupMessageIsError()"
+              [class.field__error]="lookupMessageIsError()"
+              [attr.role]="
+                lookupMessageKey() === null ? null : lookupMessageIsError() ? 'alert' : 'status'
+              "
+            >
+              @if (lookupMessageKey(); as key) {
+                {{ key | transloco }}
+                @if (lookupMessage() === 'noSources') {
+                  <a [routerLink]="['/settings']">{{ 'book.openSettings' | transloco }}</a>
+                }
+              }
+            </p>
 
             <input
               #coverInput

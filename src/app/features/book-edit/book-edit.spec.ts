@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { createSampleLibrary } from '../../data/sample/sample-library';
+import { CoverImageService } from '../../core/covers/cover-image.service';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { FakeLibraryRepository } from '../../testing/fake-library.repository';
 import en from '../../../assets/i18n/en.json';
@@ -34,6 +35,10 @@ describe('BookEdit', () => {
           withComponentInputBinding(),
         ),
         { provide: LibraryRepository, useClass: FakeLibraryRepository },
+        {
+          provide: CoverImageService,
+          useValue: { prepareCover: async () => new Blob(['cover'], { type: 'image/jpeg' }) },
+        },
       ],
     }).compileComponents();
 
@@ -66,7 +71,7 @@ describe('BookEdit', () => {
       authors: book.authors.join('\n'),
       price: book.price ?? null,
     });
-    expect(fixture.nativeElement.querySelector('input')!.value).toBe(book.title);
+    expect(fixture.nativeElement.querySelector('app-book-form input')!.value).toBe(book.title);
   });
 
   it('saves the edited bibliographic fields', async () => {
@@ -87,6 +92,33 @@ describe('BookEdit', () => {
     expect(repository.books()[0]).toMatchObject({
       title: 'Título corregido',
       price: 19.95,
+    });
+  });
+
+  it('clears the review flag when editing completes the book', async () => {
+    const book = {
+      ...sample.books[0],
+      title: '',
+      authors: [],
+      review: 'incomplete' as const,
+    };
+    repository.books.set([book]);
+    const fixture = create(book.id);
+
+    fixture.componentInstance.model.update((draft) => ({
+      ...draft,
+      title: 'Título completado',
+      authors: 'Autora completada',
+    }));
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await settle(fixture);
+
+    expect(repository.books()[0]).toMatchObject({
+      title: 'Título completado',
+      authors: ['Autora completada'],
+      review: undefined,
     });
   });
 
@@ -137,5 +169,77 @@ describe('BookEdit', () => {
     await fixture.whenStable();
 
     expect(router.url).toBe(`/book/${book.id}`);
+  });
+
+  it('does not save the form while a cover change is in flight', async () => {
+    const book = sample.books[0];
+    repository.books.set([book]);
+    const fixture = create(book.id);
+    const root = fixture.nativeElement as HTMLElement;
+    const patch = vi.spyOn(repository, 'patchBook');
+
+    fixture.componentInstance.coverSaving.set(true);
+    fixture.componentInstance.model.update((draft) => ({ ...draft, title: 'Otro título' }));
+    fixture.detectChanges();
+
+    Array.from(root.querySelectorAll<HTMLButtonElement>('button'))
+      .find((button) => button.textContent?.includes('Guardar cambios'))!
+      .click();
+    await settle(fixture);
+
+    expect(patch).not.toHaveBeenCalled();
+    expect(repository.books()[0].title).toBe(book.title);
+  });
+
+  it('changes the cover from the edit dialog and clears the review flag', async () => {
+    const book = {
+      ...sample.books[0],
+      cover: { kind: 'none' as const },
+      review: 'incomplete' as const,
+    };
+    repository.books.set([book]);
+    const fixture = create(book.id);
+    const root = fixture.nativeElement as HTMLElement;
+    const input = root.querySelector<HTMLInputElement>('input[type="file"]')!;
+
+    expect(input).not.toBeNull();
+    Object.defineProperty(input, 'files', {
+      configurable: true,
+      value: [new File(['image'], 'cover.jpg', { type: 'image/jpeg' })],
+    });
+
+    input.dispatchEvent(new Event('change'));
+    await settle(fixture);
+
+    expect(repository.books()[0]).toMatchObject({
+      cover: { kind: 'custom' },
+      review: undefined,
+    });
+  });
+
+  it('restores the original cover from the edit dialog', async () => {
+    const book = {
+      ...sample.books[0],
+      cover: { kind: 'custom' as const },
+      coverOriginal: { kind: 'remote' as const, url: 'https://example.com/cover.jpg' },
+      review: 'incomplete' as const,
+    };
+    repository.books.set([book]);
+    const fixture = create(book.id);
+    const root = fixture.nativeElement as HTMLElement;
+
+    const restore = Array.from(root.querySelectorAll<HTMLButtonElement>('button')).find((button) =>
+      button.textContent?.includes('Recuperar la portada original'),
+    )!;
+    expect(restore).not.toBeUndefined();
+
+    restore.click();
+    await settle(fixture);
+
+    expect(repository.books()[0]).toMatchObject({
+      cover: { kind: 'remote', url: 'https://example.com/cover.jpg' },
+      coverOriginal: undefined,
+      review: undefined,
+    });
   });
 });

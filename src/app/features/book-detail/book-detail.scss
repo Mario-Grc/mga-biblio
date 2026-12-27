@@ -44,6 +44,104 @@
   gap: var(--space-md);
 }
 
+.book-detail__actions-row {
+  position: relative;
+}
+
+.book-detail__actions-summary {
+  gap: var(--space-xs);
+  cursor: pointer;
+  list-style: none;
+}
+
+.book-detail__actions-summary::-webkit-details-marker {
+  display: none;
+}
+
+.book-detail__actions-summary:focus-visible {
+  @include focus-ring;
+}
+
+.book-detail__actions-summary app-icon {
+  flex: none;
+  font-size: var(--text-sm);
+}
+
+.book-detail__actions-menu[open] .book-detail__actions-summary app-icon {
+  transform: rotate(180deg);
+}
+
+@include from($breakpoint-md) {
+  // On wider screens the panel anchors to the button itself; on narrow
+  // screens it anchors to the full row so it can never overflow the left edge.
+  .book-detail__actions-row {
+    position: static;
+  }
+
+  .book-detail__actions-menu {
+    position: relative;
+  }
+
+  .book-detail__actions-panel {
+    width: 15rem;
+  }
+}
+
+.book-detail__actions-panel {
+  position: absolute;
+  top: calc(100% + var(--space-2xs));
+  right: 0;
+  z-index: 1;
+  width: min(15rem, 100%);
+  padding: var(--space-2xs);
+  background: var(--surface);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-elevated);
+}
+
+.book-detail__actions-item {
+  display: flex;
+  width: 100%;
+  min-height: 2.5rem;
+  align-items: center;
+  padding: var(--space-2xs) var(--space-sm);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.book-detail__actions-item:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .book-detail__actions-item:not(:disabled):hover {
+    background: var(--surface-hover);
+  }
+}
+
+.book-detail__review {
+  margin-bottom: 0;
+}
+
+.book-detail__review-title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
+}
+
+.book-detail__lookup-message {
+  margin-top: var(--space-xs);
+}
+
+.book-detail__lookup-message:empty {
+  margin-top: 0;
+}
+
 .book-detail__synopsis {
   font-size: var(--text-lg);
   line-height: var(--leading-relaxed);
