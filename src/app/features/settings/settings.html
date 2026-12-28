@@ -1,6 +1,14 @@
 <main class="settings">
   <h1 class="visually-hidden">{{ 'settings.title' | transloco }}</h1>
 
+  @if (shelvesError()) {
+    <app-repository-state
+      [errorTitle]="'settings.errorTitle' | transloco"
+      [errorDescription]="'settings.errorDescription' | transloco"
+      [retryLabel]="'settings.retry' | transloco"
+    />
+  }
+
   <section class="settings__section" aria-labelledby="settings-appearance">
     <h2 class="settings__section-title" id="settings-appearance">
       {{ 'settings.appearance.title' | transloco }}
@@ -340,9 +348,7 @@
           {{ 'nav.newShelf' | transloco }}
         </button>
       </p>
-    } @else if (shelvesError()) {
-      <p class="settings__error" role="alert">{{ 'settings.shelves.error' | transloco }}</p>
-    } @else {
+    } @else if (!shelvesError()) {
       <p class="settings__notice" role="status">{{ 'settings.shelves.loading' | transloco }}</p>
     }
 

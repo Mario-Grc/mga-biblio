@@ -29,6 +29,7 @@ import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import { DetailsDismiss } from '../../shared/details-dismiss/details-dismiss';
 import { Cover } from '../../shared/cover/cover';
 import { EmptyState } from '../../shared/empty-state/empty-state';
+import { RepositoryState } from '../../shared/repository-state/repository-state';
 import { Icon } from '../../shared/icon/icon';
 import { LoanDialog } from '../../shared/loan-dialog/loan-dialog';
 import { ProgressBar } from '../../shared/progress-bar/progress-bar';
@@ -87,6 +88,7 @@ interface ShelfLink {
     LoanDialog,
     ProgressBar,
     ProgressDialog,
+    RepositoryState,
     RouterLink,
     ShelfPicker,
     Stars,
@@ -793,10 +795,6 @@ export class BookDetail {
     } finally {
       this.noteSaving.set(false);
     }
-  }
-
-  retryInitialization(): void {
-    void this.repository.init().catch(() => undefined);
   }
 
   private label(key: string): string {

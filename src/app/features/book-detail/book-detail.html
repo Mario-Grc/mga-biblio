@@ -2,14 +2,11 @@
   @if (initializationError()) {
     <h1 class="visually-hidden">{{ 'book.errorTitle' | transloco }}</h1>
 
-    <app-empty-state
-      [title]="'book.errorTitle' | transloco"
-      [description]="'book.errorDescription' | transloco"
-    >
-      <button class="button button--primary" type="button" (click)="retryInitialization()">
-        {{ 'book.retry' | transloco }}
-      </button>
-    </app-empty-state>
+    <app-repository-state
+      [errorTitle]="'book.errorTitle' | transloco"
+      [errorDescription]="'book.errorDescription' | transloco"
+      [retryLabel]="'book.retry' | transloco"
+    />
   } @else if (!ready()) {
     <h1 class="visually-hidden">{{ 'book.loading' | transloco }}</h1>
     <p role="status">{{ 'book.loading' | transloco }}</p>

@@ -478,6 +478,9 @@
   },
   "settings": {
     "title": "Ajustes",
+    "errorTitle": "No se pudo cargar la biblioteca",
+    "errorDescription": "Comprueba que el navegador permite el almacenamiento local e inténtalo de nuevo.",
+    "retry": "Intentar de nuevo",
     "appearance": {
       "title": "Apariencia",
       "description": "Afecta a toda la app. El cambio se aplica al momento y se recuerda en este dispositivo.",
@@ -525,8 +528,7 @@
     },
     "shelves": {
       "description": "Crea, renombra y elimina estanterías. Eliminar una estantería no borra sus libros.",
-      "loading": "Cargando estanterías",
-      "error": "No se pudieron cargar las estanterías."
+      "loading": "Cargando estanterías"
     },
     "backup": {
       "title": "Copia de seguridad",

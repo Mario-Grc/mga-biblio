@@ -25,6 +25,7 @@ import {
 } from '../../core/statistics/statistics';
 import { Cover } from '../../shared/cover/cover';
 import { EmptyState } from '../../shared/empty-state/empty-state';
+import { RepositoryState } from '../../shared/repository-state/repository-state';
 import { ProgressBar } from '../../shared/progress-bar/progress-bar';
 
 interface YearChallengeItem {
@@ -56,7 +57,7 @@ interface MonthBar {
 }
 
 @Component({
-  imports: [Cover, EmptyState, ProgressBar, RouterLink, TranslocoPipe],
+  imports: [Cover, EmptyState, ProgressBar, RepositoryState, RouterLink, TranslocoPipe],
   selector: 'app-stats',
   styleUrl: './stats.scss',
   templateUrl: './stats.html',
@@ -279,7 +280,4 @@ export class Stats {
     }
   }
 
-  retryInitialization(): void {
-    void this.repository.init().catch(() => undefined);
-  }
 }

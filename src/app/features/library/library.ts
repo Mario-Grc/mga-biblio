@@ -40,6 +40,7 @@ import { LibraryViewService } from '../../core/preferences/library-view.service'
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { Cover } from '../../shared/cover/cover';
 import { EmptyState } from '../../shared/empty-state/empty-state';
+import { RepositoryState } from '../../shared/repository-state/repository-state';
 import { Icon } from '../../shared/icon/icon';
 import { ProgressBar } from '../../shared/progress-bar/progress-bar';
 import { Stars } from '../../shared/stars/stars';
@@ -67,6 +68,7 @@ type QueryChanges = {
     Icon,
     LibraryToolbar,
     ProgressBar,
+    RepositoryState,
     RouterLink,
     Stars,
     StatusTabs,
@@ -411,10 +413,6 @@ export class Library {
 
   clearReview(): void {
     this.updateQuery({ review: null });
-  }
-
-  retryInitialization(): void {
-    void this.repository.init().catch(() => undefined);
   }
 
   private genreLabel(genre: GenreKey): string {

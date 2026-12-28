@@ -83,6 +83,18 @@ describe('Settings', () => {
     expect(heading!.classList.contains('visually-hidden')).toBe(true);
   });
 
+  it('shows the library load error with a retry action', () => {
+    repository.initializationError.set(new Error('failed'));
+
+    const fixture = TestBed.createComponent(Settings);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('app-repository-state')).not.toBeNull();
+    expect(element.querySelector('app-repository-state .button--primary')).not.toBeNull();
+  });
+
   it('shows the registered sources with their saved switches', () => {
     const fixture = TestBed.createComponent(Settings);
     fixture.detectChanges();

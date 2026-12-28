@@ -38,12 +38,13 @@ import {
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { MAX_READING_GOAL, parseReadingGoalTarget } from '../../core/statistics/statistics';
 import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
+import { RepositoryState } from '../../shared/repository-state/repository-state';
 import { ShelfDialog } from '../../shared/shelf-dialog/shelf-dialog';
 import { DataClearDialog } from './data-clear-dialog/data-clear-dialog';
 import { ImportDialog } from './import-dialog/import-dialog';
 
 @Component({
-  imports: [ConfirmDialog, DataClearDialog, ImportDialog, ShelfDialog, TranslocoPipe],
+  imports: [ConfirmDialog, DataClearDialog, ImportDialog, RepositoryState, ShelfDialog, TranslocoPipe],
   selector: 'app-settings',
   styleUrl: './settings.scss',
   templateUrl: './settings.html',
