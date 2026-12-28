@@ -2,7 +2,14 @@ import type { BookDraft } from './book-draft';
 import { bookDraftFromMetadata, emptyBookDraft } from './book-draft';
 import type { GenreKey } from '../metadata/genres';
 import type { BookMetadata } from '../metadata/metadata';
-import { createBook, newBookFromDraft, parseAuthors, parseIsbn } from './book-factory';
+import type { Book } from '../models';
+import {
+  createBook,
+  newBookFromDraft,
+  normalizeStoredBook,
+  parseAuthors,
+  parseIsbn,
+} from './book-factory';
 
 function metadata(overrides: Partial<BookMetadata> = {}): BookMetadata {
   return {
@@ -33,6 +40,24 @@ function draft(overrides: Partial<BookDraft> = {}): BookDraft {
     format: 'paperback',
     genres: ['magical-realism'],
     location: 'Salón',
+    ...overrides,
+  };
+}
+
+function book(overrides: Partial<Book> = {}): Book {
+  return {
+    id: 'book-1',
+    title: 'Cien años de soledad',
+    authors: ['Gabriel García Márquez'],
+    cover: { kind: 'none' },
+    genres: [],
+    ownership: 'owned',
+    readingStatus: 'pending',
+    shelfIds: [],
+    tags: [],
+    source: 'import',
+    addedAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
     ...overrides,
   };
 }
@@ -149,5 +174,33 @@ describe('book-factory', () => {
     });
 
     expect(book.genres).toEqual(['classic']);
+  });
+});
+
+describe('normalizeStoredBook', () => {
+  it('keeps known genres and drops unknown values and duplicates', () => {
+    const stored = book({ genres: ['classic', 'classic', 'unknown'] as never });
+
+    expect(normalizeStoredBook(stored).genres).toEqual(['classic']);
+  });
+
+  it('adds an empty genre list to records saved before genres existed', () => {
+    const legacy = {
+      ...book(),
+      genre: { kind: 'key', key: 'classic' },
+      genres: undefined,
+    } as unknown as Book;
+    const normalized = normalizeStoredBook(legacy);
+
+    expect(normalized.genres).toEqual([]);
+    expect('genre' in normalized).toBe(false);
+  });
+
+  it('does not mutate the stored record', () => {
+    const stored = book({ genres: ['mystery', 'unknown'] as never });
+
+    normalizeStoredBook(stored);
+
+    expect(stored.genres).toEqual(['mystery', 'unknown']);
   });
 });

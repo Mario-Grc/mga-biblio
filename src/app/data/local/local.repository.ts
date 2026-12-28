@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { dataUrlToBlob } from '../../core/covers/data-url';
-import { detachShelfFromBooks } from '../../core/library/shelf-actions';
+import { normalizeStoredBook } from '../../core/library/book-factory';
+import { detachShelfFromBooks, sortShelves } from '../../core/library/shelf-actions';
 import { normalizeGenres } from '../../core/metadata/genres';
 import type { Book, LibraryExport, Loan, Shelf, UserSettings } from '../../core/models';
 import {
@@ -11,18 +12,6 @@ import {
 } from '../../core/models';
 import { LibraryRepository, type ImportMode } from '../../core/repositories/library.repository';
 import { MgaBiblioDatabase } from './local-database';
-
-/**
- * Cleans records read from IndexedDB, exported or imported. Older records may
- * still have a single `genre` field; it is removed and they simply end up
- * without genres.
- */
-export function normalizeStoredBook(book: Book): Book {
-  const normalized = { ...book } as Book & { genre?: unknown };
-  delete normalized.genre;
-  normalized.genres = normalizeGenres(normalized.genres);
-  return normalized;
-}
 
 export class LocalRepository extends LibraryRepository {
   private readonly db: MgaBiblioDatabase;
@@ -160,7 +149,7 @@ export class LocalRepository extends LibraryRepository {
       ? previous.map((item) => (item.id === shelf.id ? shelf : item))
       : [...previous, shelf];
 
-    this.shelvesState.set([...next].sort((a, b) => a.order - b.order));
+    this.shelvesState.set(sortShelves(next));
 
     try {
       await this.db.shelves.put(shelf);
@@ -422,7 +411,7 @@ export class LocalRepository extends LibraryRepository {
     ]);
 
     this.booksState.set(books.map(normalizeStoredBook));
-    this.shelvesState.set([...shelves].sort((a, b) => a.order - b.order));
+    this.shelvesState.set(sortShelves(shelves));
     this.loansState.set(loans);
     this.settingsState.set(normalizeUserSettings(settings?.value));
   }

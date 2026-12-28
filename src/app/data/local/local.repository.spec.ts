@@ -7,7 +7,7 @@ import {
   type Shelf,
 } from '../../core/models';
 import type { MgaBiblioDatabase } from './local-database';
-import { normalizeStoredBook, LocalRepository } from './local.repository';
+import { LocalRepository } from './local.repository';
 
 function book(overrides: Partial<Book> = {}): Book {
   return {
@@ -71,34 +71,6 @@ function databaseName(): string {
 function closeDatabase(repository: LocalRepository): void {
   (repository as unknown as { db: MgaBiblioDatabase }).db.close();
 }
-
-describe('normalizeStoredBook', () => {
-  it('keeps known genres and drops unknown values and duplicates', () => {
-    const stored = book({ genres: ['classic', 'classic', 'unknown'] as never });
-
-    expect(normalizeStoredBook(stored).genres).toEqual(['classic']);
-  });
-
-  it('adds an empty genre list to records saved before genres existed', () => {
-    const legacy = {
-      ...book(),
-      genre: { kind: 'key', key: 'classic' },
-      genres: undefined,
-    } as unknown as Book;
-    const normalized = normalizeStoredBook(legacy);
-
-    expect(normalized.genres).toEqual([]);
-    expect('genre' in normalized).toBe(false);
-  });
-
-  it('does not mutate the stored record', () => {
-    const stored = book({ genres: ['mystery', 'unknown'] as never });
-
-    normalizeStoredBook(stored);
-
-    expect(stored.genres).toEqual(['mystery', 'unknown']);
-  });
-});
 
 describe('LocalRepository.importAll', () => {
   it('merges books, shelves, loans, settings and covers', async () => {

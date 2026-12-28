@@ -19,6 +19,7 @@ import {
 import { lookupPatch, missingRequiredFields } from '../../core/library/book-lookup';
 import { activeLoanFor, isLoanOverdue } from '../../core/library/book-query';
 import { canLend, markLoanReturned } from '../../core/library/loan-actions';
+import { sortShelves } from '../../core/library/shelf-actions';
 import type { IsbnLookup } from '../../core/metadata/metadata';
 import { MetadataService } from '../../core/metadata/metadata.service';
 import type { Book, FinishedReading, ReadingStatus, RequiredField, Shelf } from '../../core/models';
@@ -299,15 +300,13 @@ export class BookDetail {
 
     const selected = new Set(book.shelfIds);
 
-    return this.repository
-      .shelves()
-      .filter((shelf) => selected.has(shelf.id))
-      .sort((a, b) => a.order - b.order)
-      .map((shelf) => ({
+    return sortShelves(this.repository.shelves().filter((shelf) => selected.has(shelf.id))).map(
+      (shelf) => ({
         id: shelf.id,
         name: this.shelfName(shelf),
         color: shelf.color,
-      }));
+      }),
+    );
   });
 
   readonly isFavorite = computed(() => {

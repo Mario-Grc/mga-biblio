@@ -128,3 +128,15 @@ export function parseIsbn(value: string): { isbn13?: string; isbn10?: string } {
 function cleanAuthors(authors: readonly string[]): string[] {
   return authors.map((author) => author.trim()).filter(Boolean);
 }
+
+/**
+ * Cleans records read from IndexedDB, exported or imported. Older records may
+ * still have a single `genre` field; it is removed and they simply end up
+ * without genres.
+ */
+export function normalizeStoredBook(book: Book): Book {
+  const normalized = { ...book } as Book & { genre?: unknown };
+  delete normalized.genre;
+  normalized.genres = normalizeGenres(normalized.genres);
+  return normalized;
+}
