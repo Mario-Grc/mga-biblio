@@ -203,7 +203,7 @@
 
     <div class="panel">
       <div class="setting">
-        <form class="goal-form" novalidate (submit)="saveGoal($event)">
+        <form class="goal-form" [formRoot]="goalForm" novalidate>
           <label class="field">
             <span class="field__label">
               {{ 'settings.goal.labelYear' | transloco: { year: goalYear } }}
@@ -212,14 +212,12 @@
               id="reading-goal-input"
               type="number"
               size="6"
-              min="1"
-              [attr.max]="goalMax"
               step="1"
               inputmode="numeric"
               autocomplete="off"
-              [value]="goalDraft()"
+              [formField]="goalForm.target"
               aria-describedby="reading-goal-hint"
-              (input)="onGoalInput($event)"
+              (input)="onGoalInput()"
             />
           </label>
 

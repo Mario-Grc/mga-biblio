@@ -2,7 +2,7 @@
   [title]="'settings.dataClear.dialogTitle' | transloco"
   [closeLabel]="'settings.dataClear.close' | transloco"
 >
-  <form novalidate (submit)="confirm($event)">
+  <form [formRoot]="wordForm" novalidate>
     <p class="data-clear-dialog__message">{{ 'settings.dataClear.dialogMessage' | transloco }}</p>
 
     <p class="data-clear-dialog__hint" id="data-clear-word-hint">
@@ -22,8 +22,7 @@
         autocorrect="off"
         spellcheck="false"
         aria-describedby="data-clear-word-hint"
-        [value]="text()"
-        (input)="setText($event)"
+        [formField]="wordForm.word"
       />
     </div>
 
@@ -31,12 +30,7 @@
       <button class="button button--secondary" type="button" (click)="close()">
         {{ 'settings.dataClear.cancel' | transloco }}
       </button>
-      <button
-        class="button button--primary"
-        type="button"
-        [disabled]="!canConfirm()"
-        (click)="confirm()"
-      >
+      <button class="button button--primary" type="submit" [disabled]="!canConfirm()">
         {{ 'settings.dataClear.confirm' | transloco }}
       </button>
     </div>

@@ -4,9 +4,11 @@ import {
   computed,
   ElementRef,
   inject,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
+import { FormField, FormRoot, form, max, min, validate } from '@angular/forms/signals';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { CoverService } from '../../core/covers/cover.service';
 import { FileService } from '../../core/files/file.service';
@@ -36,7 +38,7 @@ import {
   type ThemePreference,
 } from '../../core/preferences/preferences';
 import { LibraryRepository } from '../../core/repositories/library.repository';
-import { MAX_READING_GOAL, parseReadingGoalTarget } from '../../core/statistics/statistics';
+import { MAX_READING_GOAL } from '../../core/statistics/statistics';
 import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import { RepositoryState } from '../../shared/repository-state/repository-state';
 import { ShelfDialog } from '../../shared/shelf-dialog/shelf-dialog';
@@ -44,7 +46,16 @@ import { DataClearDialog } from './data-clear-dialog/data-clear-dialog';
 import { ImportDialog } from './import-dialog/import-dialog';
 
 @Component({
-  imports: [ConfirmDialog, DataClearDialog, ImportDialog, RepositoryState, ShelfDialog, TranslocoPipe],
+  imports: [
+    ConfirmDialog,
+    DataClearDialog,
+    FormField,
+    FormRoot,
+    ImportDialog,
+    RepositoryState,
+    ShelfDialog,
+    TranslocoPipe,
+  ],
   selector: 'app-settings',
   styleUrl: './settings.scss',
   templateUrl: './settings.html',
@@ -73,25 +84,45 @@ export class Settings {
   readonly goalMax = MAX_READING_GOAL;
   /** The form edits this year's goal; other years keep their saved goals. */
   readonly goalYear = Number(localToday().slice(0, 4));
-  /** Typed-but-unsaved goal text; saving or clearing the field drops the override. */
-  private readonly goalDraftOverride = signal<string | null>(null);
-  /** Draft of this year's goal (SET-04): what the user typed, else the saved goal. */
-  readonly goalDraft = computed(() => {
-    const override = this.goalDraftOverride();
-
-    if (override !== null) {
-      return override;
-    }
-
-    const target = readingGoalForYear(this.repository.settings(), this.goalYear)?.target;
-
-    return target === undefined ? '' : String(target);
+  /** Saved target for the edited year, or null (empty field) when there is none. */
+  private readonly savedGoalTarget = computed(
+    () => readingGoalForYear(this.repository.settings(), this.goalYear)?.target ?? null,
+  );
+  /** Draft of this year's goal (SET-04): follows the saved goal until the user types. */
+  readonly goalModel = linkedSignal({
+    source: this.savedGoalTarget,
+    computation: (target) => ({ target }),
   });
+  readonly goalForm = form(
+    this.goalModel,
+    (path) => {
+      min(path.target, 1);
+      max(path.target, MAX_READING_GOAL);
+      validate(path.target, ({ value }) => {
+        const target = value();
+
+        return target === null || Number.isInteger(target) ? undefined : { kind: 'integer' };
+      });
+    },
+    {
+      submission: {
+        action: async () => {
+          await this.saveGoal();
+          return undefined;
+        },
+        onInvalid: (field) => field().markAsTouched(),
+      },
+    },
+  );
   readonly savedGoals = computed(() =>
     normalizeReadingGoals(this.repository.settings().readingGoals),
   );
   readonly goalSaving = signal(false);
-  readonly goalInvalid = signal(false);
+  readonly goalInvalid = computed(() => {
+    const state = this.goalForm.target();
+
+    return state.touched() && state.errors().length > 0;
+  });
   readonly goalSaveError = signal(false);
   readonly goalSaved = signal(false);
   readonly goalRemoved = signal(false);
@@ -187,31 +218,17 @@ export class Settings {
     }
   }
 
-  onGoalInput(event: Event): void {
-    this.goalDraftOverride.set((event.target as HTMLInputElement).value);
-    this.goalInvalid.set(false);
+  onGoalInput(): void {
     this.goalSaved.set(false);
     this.goalRemoved.set(false);
   }
 
-  async saveGoal(event: Event): Promise<void> {
-    event.preventDefault();
-
+  private async saveGoal(): Promise<void> {
     if (this.goalSaving()) {
       return;
     }
 
-    const target = parseReadingGoalTarget(this.goalDraft());
-
-    if (target === undefined) {
-      this.goalInvalid.set(true);
-      this.goalSaved.set(false);
-      this.goalRemoved.set(false);
-      return;
-    }
-
     this.goalSaving.set(true);
-    this.goalInvalid.set(false);
     this.goalSaveError.set(false);
     this.goalSaved.set(false);
     this.goalRemoved.set(false);
@@ -219,6 +236,7 @@ export class Settings {
     try {
       const current = this.repository.settings();
       const goals = current.readingGoals ?? [];
+      const target = this.goalModel().target;
 
       await this.repository.saveSettings({
         ...current,
@@ -227,7 +245,6 @@ export class Settings {
             ? withoutReadingGoal(goals, this.goalYear)
             : upsertReadingGoal(goals, { year: this.goalYear, target }),
       });
-      this.goalDraftOverride.set(null);
       this.goalSaved.set(true);
     } catch {
       this.goalSaveError.set(true);
@@ -253,7 +270,6 @@ export class Settings {
         ...current,
         readingGoals: withoutReadingGoal(current.readingGoals ?? [], year),
       });
-      this.goalDraftOverride.set(null);
       this.goalRemoved.set(true);
     } catch {
       this.goalSaveError.set(true);
