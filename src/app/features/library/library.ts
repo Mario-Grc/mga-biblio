@@ -17,7 +17,6 @@ import { CoverService } from '../../core/covers/cover.service';
 import { FormatService } from '../../core/i18n/format.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import {
-  BOOK_FORMATS,
   type BookSort,
   DEFAULT_SORT_DIRECTION,
   type SortDirection,
@@ -30,7 +29,12 @@ import {
   isBookSort,
   isSortDirection,
   isStatusFilter,
+  lentBookIds,
+  presentFormats,
+  presentGenres,
+  presentLanguages,
   sortBooks,
+  toggleFilterValue,
 } from '../../core/library/book-query';
 import { hasPageCount, mosaicSpan } from '../../core/library/mosaic-size';
 import { FormatNumberPipe } from '../../core/i18n/pipes/format-number.pipe';
@@ -201,40 +205,17 @@ export class Library {
   );
   readonly genreOptions = computed(() => {
     this.formatService.language();
-    const present = new Set<GenreKey>();
 
-    for (const book of this.visibleBooks()) {
-      for (const genre of book.genres) {
-        present.add(genre);
-      }
-    }
-
-    return [...present]
+    return presentGenres(this.visibleBooks())
       .map((genre) => ({ value: genre, label: this.genreLabel(genre) }))
       .sort((a, b) => this.formatService.compareText(a.label, b.label));
   });
-  readonly formatOptions = computed(() => {
-    const present = new Set(
-      this.visibleBooks()
-        .map((book) => book.format)
-        .filter(isBookFormat),
-    );
-
-    return BOOK_FORMATS.filter((format) => present.has(format));
-  });
-  readonly languageOptions = computed(() => {
-    const codes = new Set<string>();
-
-    for (const book of this.visibleBooks()) {
-      if (book.language) {
-        codes.add(book.language);
-      }
-    }
-
-    return [...codes]
+  readonly formatOptions = computed(() => presentFormats(this.visibleBooks()));
+  readonly languageOptions = computed(() =>
+    presentLanguages(this.visibleBooks())
       .map((value) => ({ value, label: this.formatService.formatLanguageName(value) }))
-      .sort((a, b) => this.formatService.compareText(a.label, b.label));
-  });
+      .sort((a, b) => this.formatService.compareText(a.label, b.label)),
+  );
   readonly statusTabs = [
     { value: 'all', labelKey: 'status.all' },
     { value: 'read', labelKey: 'status.read' },
@@ -260,17 +241,7 @@ export class Library {
     const shelf = this.shelf();
     return shelf && shelf.kind === 'custom' ? (shelf.name ?? '') : '';
   });
-  private readonly lentBookIds = computed(() => {
-    const ids = new Set<string>();
-
-    for (const loan of this.repository.loans()) {
-      if (loan.direction === 'lent' && !loan.returnedAt) {
-        ids.add(loan.bookId);
-      }
-    }
-
-    return ids;
-  });
+  private readonly lentIds = computed(() => lentBookIds(this.repository.loans()));
 
   constructor() {
     effect(() => {
@@ -326,7 +297,7 @@ export class Library {
   }
 
   isLent(book: Book): boolean {
-    return this.lentBookIds().has(book.id);
+    return this.lentIds().has(book.id);
   }
 
   mosaicLabel(book: Book): string {
@@ -360,25 +331,19 @@ export class Library {
   }
 
   toggleGenre(value: GenreKey, checked: boolean): void {
-    const next = checked
-      ? [...this.genres(), value]
-      : this.genres().filter((genre) => genre !== value);
+    const next = toggleFilterValue(this.genres(), value, checked);
 
     this.updateQuery({ genre: next.length > 0 ? next : null });
   }
 
   toggleFormat(value: BookFormat, checked: boolean): void {
-    const next = checked
-      ? [...this.formats(), value]
-      : this.formats().filter((format) => format !== value);
+    const next = toggleFilterValue(this.formats(), value, checked);
 
     this.updateQuery({ format: next.length > 0 ? next : null });
   }
 
   toggleLanguage(value: string, checked: boolean): void {
-    const next = checked
-      ? [...this.languages(), value]
-      : this.languages().filter((language) => language !== value);
+    const next = toggleFilterValue(this.languages(), value, checked);
 
     this.updateQuery({ language: next.length > 0 ? next : null });
   }
