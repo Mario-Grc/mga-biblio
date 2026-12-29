@@ -5,13 +5,13 @@ import { CoverService } from '../../core/covers/cover.service';
 import { FormatService } from '../../core/i18n/format.service';
 import {
   applyReadingStatus,
-  finishedReadingsOf,
   localToday,
-  mergeFinishedReadings,
   normalizeNote,
   progressPercent,
   readingDatesOrdered,
-  readingDurationDays,
+  readingHistoryOf,
+  removeArchivedReading,
+  replaceArchivedReading,
   startNewReading,
   toggleRating,
   toggleShelf as toggleShelfId,
@@ -217,40 +217,22 @@ export class BookDetail {
       return [];
     }
 
-    const derived = finishedReadingsOf(book);
-    const currentIndex = book.finishedAt
-      ? derived.findIndex(
-          (reading) =>
-            reading.finishedAt === book.finishedAt && reading.startedAt === book.startedAt,
-        )
-      : -1;
-
-    return derived
-      .map((reading, index) => {
-        const days = readingDurationDays(reading.startedAt, reading.finishedAt);
-        const perDay = days && book.pages ? Math.max(1, Math.round(book.pages / days)) : null;
-
-        return {
-          key: `${reading.startedAt ?? ''}|${reading.finishedAt}|${index}`,
-          startedAt: reading.startedAt,
-          finishedAt: reading.finishedAt,
-          archivedIndex:
-            index === currentIndex
-              ? null
-              : index < currentIndex || currentIndex === -1
-                ? index
-                : index - 1,
-          startedText: reading.startedAt
-            ? this.transloco.translate('book.readingStarted', {
-                date: this.format.formatDate(reading.startedAt),
-              })
-            : null,
-          finishedText: this.transloco.translate('book.readingFinished', {
-            date: this.format.formatDate(reading.finishedAt),
-          }),
-          durationText: days === null ? null : this.durationText(days, perDay),
-        };
-      })
+    return readingHistoryOf(book)
+      .map((entry, index) => ({
+        key: `${entry.startedAt ?? ''}|${entry.finishedAt}|${index}`,
+        startedAt: entry.startedAt,
+        finishedAt: entry.finishedAt,
+        archivedIndex: entry.archivedIndex,
+        startedText: entry.startedAt
+          ? this.transloco.translate('book.readingStarted', {
+              date: this.format.formatDate(entry.startedAt),
+            })
+          : null,
+        finishedText: this.transloco.translate('book.readingFinished', {
+          date: this.format.formatDate(entry.finishedAt),
+        }),
+        durationText: entry.days === null ? null : this.durationText(entry.days, entry.pagesPerDay),
+      }))
       .reverse();
   });
 
@@ -650,12 +632,7 @@ export class BookDetail {
       return;
     }
 
-    void this.patch({
-      finishedReadings: mergeFinishedReadings(
-        undefined,
-        this.archivedReadings(book).filter((_, i) => i !== index),
-      ),
-    });
+    void this.patch({ finishedReadings: removeArchivedReading(book, index) });
     this.deleteReadingIndex.set(null);
   }
 
@@ -703,12 +680,7 @@ export class BookDetail {
 
     this.readingError.set(false);
     await this.patch({
-      finishedReadings: mergeFinishedReadings(
-        undefined,
-        this.archivedReadings(book).map((reading, i) =>
-          i === index ? { startedAt, finishedAt } : reading,
-        ),
-      ),
+      finishedReadings: replaceArchivedReading(book, index, { startedAt, finishedAt }),
     });
 
     if (!this.actionError()) {
@@ -799,21 +771,6 @@ export class BookDetail {
 
   private label(key: string): string {
     return this.transloco.translate(key);
-  }
-
-  /** Archived readings in canonical order, without the current finished reading. */
-  private archivedReadings(book: Book): FinishedReading[] {
-    const derived = finishedReadingsOf(book);
-
-    if (!book.finishedAt) {
-      return derived;
-    }
-
-    const currentIndex = derived.findIndex(
-      (reading) => reading.finishedAt === book.finishedAt && reading.startedAt === book.startedAt,
-    );
-
-    return currentIndex === -1 ? derived : derived.filter((_, i) => i !== currentIndex);
   }
 
   private durationText(days: number, perDay: number | null): string {
