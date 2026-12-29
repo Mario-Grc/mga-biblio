@@ -18,41 +18,7 @@
           'addBook.cover' | transloco
         }}</span>
 
-        <div class="book-edit__cover-actions">
-          <button
-            class="button button--secondary"
-            type="button"
-            [disabled]="coverSaving()"
-            (click)="chooseCover()"
-          >
-            {{ 'book.changeCover' | transloco }}
-          </button>
-
-          @if (book.cover.kind === 'custom') {
-            <button
-              class="link-button"
-              type="button"
-              [disabled]="coverSaving()"
-              (click)="restoreCover()"
-            >
-              {{ 'book.restoreCover' | transloco }}
-            </button>
-          }
-        </div>
-
-        <input #coverInput hidden type="file" accept="image/*" (change)="onCoverSelected($event)" />
-
-        @if (coverSaving()) {
-          <p class="field__hint" role="status">{{ 'book.coverProcessing' | transloco }}</p>
-        }
-
-        @if (coverError()) {
-          <p class="field__error" role="alert">{{ 'book.coverError' | transloco }}</p>
-        }
-
-        <p class="visually-hidden" role="status">
-          {{ coverSaved() ? ('book.coverSaved' | transloco) : '' }}
-        </p>
+        <app-cover-editor [book]="book" [disabled]="form().submitting()" />
       </div>
     </div>
 

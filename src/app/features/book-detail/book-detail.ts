@@ -1,7 +1,6 @@
 import { Component, computed, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { CoverService } from '../../core/covers/cover.service';
 import { FormatService } from '../../core/i18n/format.service';
 import {
   applyReadingStatus,
@@ -28,6 +27,7 @@ import { LibraryRepository } from '../../core/repositories/library.repository';
 import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import { DetailsDismiss } from '../../shared/details-dismiss/details-dismiss';
 import { Cover } from '../../shared/cover/cover';
+import { CoverEditor } from '../../shared/cover-editor/cover-editor';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { RepositoryState } from '../../shared/repository-state/repository-state';
 import { Icon } from '../../shared/icon/icon';
@@ -82,6 +82,7 @@ interface ShelfLink {
   imports: [
     ConfirmDialog,
     Cover,
+    CoverEditor,
     DetailsDismiss,
     EmptyState,
     Icon,
@@ -105,8 +106,7 @@ export class BookDetail {
   private readonly metadata = inject(MetadataService);
   private readonly format = inject(FormatService);
   private readonly transloco = inject(TranslocoService);
-  private readonly covers = inject(CoverService);
-  private readonly coverInput = viewChild<ElementRef<HTMLInputElement>>('coverInput');
+  readonly coverEditor = viewChild(CoverEditor);
   private readonly loanDialog = viewChild.required(LoanDialog);
   private readonly progressDialog = viewChild.required(ProgressDialog);
   private readonly confirmDialog = viewChild.required(ConfirmDialog);
@@ -387,9 +387,6 @@ export class BookDetail {
   readonly noteSaved = signal(false);
   readonly noteError = signal(false);
   readonly actionError = signal(false);
-  readonly coverSaving = signal(false);
-  readonly coverSaved = signal(false);
-  readonly coverError = signal(false);
   readonly loanSaving = signal(false);
   readonly loanError = signal(false);
   readonly lookupSaving = signal(false);
@@ -496,47 +493,12 @@ export class BookDetail {
 
   runChangeCoverFromMenu(): void {
     this.closeActionsMenu();
-    this.chooseCover();
+    this.coverEditor()?.chooseCover();
   }
 
   runRestoreCoverFromMenu(): void {
     this.closeActionsMenu();
-    void this.restoreCover();
-  }
-
-  chooseCover(): void {
-    this.coverInput()?.nativeElement.click();
-  }
-
-  onCoverSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-
-    if (file) {
-      void this.saveCover(file);
-    }
-  }
-
-  async restoreCover(): Promise<void> {
-    const book = this.book();
-
-    if (!book || this.coverSaving()) {
-      return;
-    }
-
-    this.coverSaving.set(true);
-    this.coverError.set(false);
-    this.coverSaved.set(false);
-
-    try {
-      await this.covers.restoreOriginalCover(book);
-      this.coverSaved.set(true);
-    } catch {
-      this.coverError.set(true);
-    } finally {
-      this.coverSaving.set(false);
-    }
+    void this.coverEditor()?.restoreCover();
   }
 
   openLoan(): void {
@@ -804,27 +766,6 @@ export class BookDetail {
 
   private shelfName(shelf: Shelf): string {
     return shelf.kind === 'favorites' ? this.label('shelf.favorites') : (shelf.name ?? '');
-  }
-
-  private async saveCover(file: File): Promise<void> {
-    const book = this.book();
-
-    if (!book || this.coverSaving()) {
-      return;
-    }
-
-    this.coverSaving.set(true);
-    this.coverError.set(false);
-    this.coverSaved.set(false);
-
-    try {
-      await this.covers.replaceCustomCover(book, file);
-      this.coverSaved.set(true);
-    } catch {
-      this.coverError.set(true);
-    } finally {
-      this.coverSaving.set(false);
-    }
   }
 
   private async patch(changes: Partial<Book>): Promise<void> {

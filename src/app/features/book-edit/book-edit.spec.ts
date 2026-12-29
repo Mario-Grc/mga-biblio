@@ -178,7 +178,7 @@ describe('BookEdit', () => {
     const root = fixture.nativeElement as HTMLElement;
     const patch = vi.spyOn(repository, 'patchBook');
 
-    fixture.componentInstance.coverSaving.set(true);
+    fixture.componentInstance.coverEditor()?.saving.set(true);
     fixture.componentInstance.model.update((draft) => ({ ...draft, title: 'Otro título' }));
     fixture.detectChanges();
 

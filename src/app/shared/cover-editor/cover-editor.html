@@ -1,0 +1,37 @@
+@if (showButtons()) {
+  <div class="cover-editor__actions">
+    <button
+      class="button button--secondary"
+      type="button"
+      [disabled]="saving() || disabled()"
+      (click)="chooseCover()"
+    >
+      {{ 'book.changeCover' | transloco }}
+    </button>
+
+    @if (book().cover.kind === 'custom') {
+      <button
+        class="link-button"
+        type="button"
+        [disabled]="saving() || disabled()"
+        (click)="restoreCover()"
+      >
+        {{ 'book.restoreCover' | transloco }}
+      </button>
+    }
+  </div>
+}
+
+<input #coverInput hidden type="file" accept="image/*" (change)="onCoverSelected($event)" />
+
+@if (saving()) {
+  <p class="field__hint" role="status">{{ 'book.coverProcessing' | transloco }}</p>
+}
+
+@if (error()) {
+  <p class="field__error" role="alert">{{ 'book.coverError' | transloco }}</p>
+}
+
+@if (saved()) {
+  <p class="visually-hidden" role="status">{{ 'book.coverSaved' | transloco }}</p>
+}

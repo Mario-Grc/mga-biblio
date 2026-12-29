@@ -189,7 +189,7 @@
                   <button
                     class="book-detail__actions-item"
                     type="button"
-                    [disabled]="coverSaving()"
+                    [disabled]="coverEditor()?.saving() ?? false"
                     (click)="runChangeCoverFromMenu()"
                   >
                     {{ 'book.changeCover' | transloco }}
@@ -199,7 +199,7 @@
                     <button
                       class="book-detail__actions-item"
                       type="button"
-                      [disabled]="coverSaving()"
+                      [disabled]="coverEditor()?.saving() ?? false"
                       (click)="runRestoreCoverFromMenu()"
                     >
                       {{ 'book.restoreCover' | transloco }}
@@ -236,25 +236,7 @@
               }
             </p>
 
-            <input
-              #coverInput
-              hidden
-              type="file"
-              accept="image/*"
-              (change)="onCoverSelected($event)"
-            />
-
-            @if (coverSaving()) {
-              <p class="field__hint" role="status">{{ 'book.coverProcessing' | transloco }}</p>
-            }
-
-            @if (coverError()) {
-              <p class="field__error" role="alert">{{ 'book.coverError' | transloco }}</p>
-            }
-
-            @if (coverSaved()) {
-              <p class="visually-hidden" role="status">{{ 'book.coverSaved' | transloco }}</p>
-            }
+            <app-cover-editor [book]="book" [showButtons]="false" />
 
             @if (activeLoan(); as loan) {
               <section class="notice notice--row" aria-labelledby="book-loan-title">
