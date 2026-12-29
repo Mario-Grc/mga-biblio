@@ -1,6 +1,5 @@
 import { createId } from '../library/id';
 import { isBookComplete, mergeFinishedReadings } from '../library/book-actions';
-import { parseIsbn } from '../library/book-factory';
 import { normalizeGenres } from '../metadata/genres';
 import {
   LIBRARY_EXPORT_VERSION,
@@ -11,6 +10,7 @@ import {
   type Shelf,
   type UserSettings,
 } from '../models';
+import { asWishlistBook, parseIsbnFields } from './book-fields';
 import type { CsvImportData, CsvRowError } from './csv-books';
 import { createShelfResolver, type ShelfImportInput } from './import-shelves';
 import type { ParsedLibrary } from './library-json';
@@ -122,7 +122,7 @@ export function prepareLibraryImport(
 
   const books = parsed.books.map((book) => {
     if (book.ownership === 'wishlist') {
-      return { ...book, shelfIds: [] };
+      return asWishlistBook(book);
     }
 
     return {
@@ -167,15 +167,41 @@ export function prepareCsvImport(
   };
 }
 
+/** Runs the planning steps shared by the preview and the final resolve. */
+function planImport(
+  preparation: ImportPreparation,
+  current: Pick<ImportCurrentData, 'books' | 'loans'>,
+  mode: ImportConflictMode,
+  now: string,
+  loanOptions?: { createId?: () => string },
+): {
+  plan: PlannedBooks;
+  usedShelves: Set<string>;
+  loans: Loan[];
+  covers: Record<string, string>;
+} {
+  const plan = planBooks(preparation, current, mode, now);
+
+  return {
+    plan,
+    usedShelves: shelvesUsedBy(preparation, plan.planned),
+    loans: planLoans(preparation, current, plan, mode, loanOptions),
+    covers: planCovers(preparation, plan, mode),
+  };
+}
+
 export function previewImport(
   preparation: ImportPreparation,
   current: Pick<ImportCurrentData, 'books' | 'loans'>,
   mode: ImportConflictMode,
+  options: { now: string },
 ): ImportPreview {
-  const plan = planBooks(preparation, current, mode, new Date().toISOString());
-  const usedShelves = shelvesUsedBy(preparation, plan.planned);
-  const loans = planLoans(preparation, current, plan, mode);
-  const covers = planCovers(preparation, plan, mode);
+  const { plan, usedShelves, loans, covers } = planImport(
+    preparation,
+    current,
+    mode,
+    options.now,
+  );
 
   return {
     totalBooks: preparation.books.length + preparation.errors.length + preparation.droppedBooks,
@@ -197,8 +223,13 @@ export function resolveImport(
   mode: ImportConflictMode,
   options: { now: string; createId?: () => string },
 ): { data: LibraryExport; summary: ImportSummary } {
-  const plan = planBooks(preparation, current, mode, options.now);
-  const usedShelves = shelvesUsedBy(preparation, plan.planned);
+  const { plan, usedShelves, loans, covers } = planImport(
+    preparation,
+    current,
+    mode,
+    options.now,
+    options,
+  );
   const settings =
     preparation.kind === 'json' && preparation.settings ? preparation.settings : current.settings;
 
@@ -208,9 +239,9 @@ export function resolveImport(
       exportedAt: options.now,
       books: plan.planned.map(({ written }) => written),
       shelves: preparation.shelves.filter((shelf) => usedShelves.has(shelf.id)),
-      loans: planLoans(preparation, current, plan, mode, options),
+      loans,
       settings,
-      covers: planCovers(preparation, plan, mode),
+      covers,
     },
     summary: {
       added: plan.added,
@@ -278,17 +309,13 @@ export function combineBooks(local: Book, imported: Book, now: string): Book {
     updatedAt: now,
   };
 
-  if (result.ownership === 'wishlist') {
-    result.finishedReadings = undefined;
-    result.startedAt = undefined;
-    result.finishedAt = undefined;
+  const normalized = result.ownership === 'wishlist' ? asWishlistBook(result) : result;
+
+  if (!isBookComplete(normalized)) {
+    normalized.review = local.review ?? 'incomplete';
   }
 
-  if (!isBookComplete(result)) {
-    result.review = local.review ?? 'incomplete';
-  }
-
-  return result;
+  return normalized;
 }
 
 function planBooks(
@@ -331,7 +358,8 @@ function planBooks(
     }
 
     if (!local) {
-      const written = { ...imported, shelfIds: uniqueStrings(imported.shelfIds) };
+      const candidate = { ...imported, shelfIds: uniqueStrings(imported.shelfIds) };
+      const written = candidate.ownership === 'wishlist' ? asWishlistBook(candidate) : candidate;
       planned.push({ written, imported });
       finalIdByImportedId.set(imported.id, written.id);
       added += 1;
@@ -372,16 +400,7 @@ function replaceBook(local: Book, imported: Book): Book {
     review: imported.review ?? (isBookComplete(imported) ? undefined : 'incomplete'),
   };
 
-  if (written.ownership === 'wishlist') {
-    written.shelfIds = [];
-    written.readingStatus = 'pending';
-    written.progressPage = undefined;
-    written.finishedReadings = undefined;
-    written.startedAt = undefined;
-    written.finishedAt = undefined;
-  }
-
-  return written;
+  return written.ownership === 'wishlist' ? asWishlistBook(written) : written;
 }
 
 function planCovers(
@@ -502,24 +521,15 @@ function shelvesUsedBy(
 }
 
 function combineIsbn(local: Book, imported: Book): { isbn13?: string; isbn10?: string } {
-  let isbn13 = local.isbn13;
-  let isbn10 = local.isbn10;
+  const localPair = parseIsbnFields(local.isbn13, local.isbn10);
 
-  if (isbn13 && !isbn10) {
-    isbn10 = parseIsbn(isbn13).isbn10;
-  }
-
-  if (isbn10 && !isbn13) {
-    isbn13 = parseIsbn(isbn10).isbn13;
-  }
-
-  if (!isbn13 && !isbn10) {
+  if (!localPair.isbn13 && !localPair.isbn10) {
     return { isbn13: imported.isbn13, isbn10: imported.isbn10 };
   }
 
   return {
-    isbn13: isbn13 ?? imported.isbn13,
-    isbn10: isbn10 ?? imported.isbn10,
+    isbn13: localPair.isbn13 ?? imported.isbn13,
+    isbn10: localPair.isbn10 ?? imported.isbn10,
   };
 }
 
