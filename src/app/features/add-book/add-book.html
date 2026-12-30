@@ -38,7 +38,42 @@
       </section>
     }
 
-    @if (reviewing()) {
+    @if (sessionBook(); as book) {
+      <section class="review">
+        <header class="review__header">
+          <button
+            class="link-button link-button--muted"
+            type="button"
+            [disabled]="sessionForm().submitting()"
+            (click)="closeSessionEdit()"
+          >
+            {{ 'addBook.scanSessionBack' | transloco }}
+          </button>
+          <h2 #sessionTitle class="review__title" tabindex="-1">
+            {{ 'book.editTitle' | transloco }}
+          </h2>
+        </header>
+
+        <div class="session-edit__cover">
+          <app-cover [book]="book" />
+          <app-cover-editor [book]="book" [disabled]="sessionForm().submitting()" />
+        </div>
+
+        <app-book-form
+          [form]="sessionForm"
+          [shelves]="shelfOptions()"
+          [shelfIds]="sessionShelfIds()"
+          (shelfToggled)="toggleSessionShelf($event)"
+          (genreToggled)="toggleSessionGenre($event)"
+          [showCover]="false"
+          [showDestination]="false"
+          [showReadingState]="book.ownership === 'owned'"
+          [error]="sessionError()"
+          submitLabelKey="book.saveChanges"
+          savingLabelKey="book.saving"
+        />
+      </section>
+    } @else if (reviewing()) {
       <section class="review">
         <header class="review__header">
           <button
@@ -106,7 +141,9 @@
         @case ('scan') {
           @if (!added()) {
             <app-scan-panel
+              [ownership]="defaultOwnership"
               (review)="openReview($event, 'scan')"
+              (editRow)="openSessionEdit($event)"
               (manual)="onScanManual($event)"
               (search)="onScanSearch()"
             />
@@ -132,7 +169,7 @@
                 <p>{{ 'addBook.noSources' | transloco }}</p>
                 <p class="notice__text">{{ 'addBook.noSourcesAction' | transloco }}</p>
                 <div class="notice__actions">
-                  <a class="button button--secondary" routerLink="/settings">
+                  <a class="button button--secondary" [routerLink]="settingsTarget">
                     {{ 'addBook.openSettings' | transloco }}
                   </a>
                   <button class="button button--primary" type="button" (click)="openManual()">

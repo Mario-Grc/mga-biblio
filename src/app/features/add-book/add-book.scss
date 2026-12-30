@@ -84,6 +84,18 @@
   font-size: var(--text-xl);
 }
 
+.session-edit__cover {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.session-edit__cover app-cover {
+  flex: none;
+  width: 4.75rem;
+}
+
 .empty {
   margin-top: var(--space-lg);
   padding: var(--space-md);
