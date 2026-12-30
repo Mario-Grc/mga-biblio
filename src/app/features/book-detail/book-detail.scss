@@ -71,22 +71,6 @@
   transform: rotate(180deg);
 }
 
-@include from($breakpoint-md) {
-  // On wider screens the panel anchors to the button itself; on narrow
-  // screens it anchors to the full row so it can never overflow the left edge.
-  .book-detail__actions-row {
-    position: static;
-  }
-
-  .book-detail__actions-menu {
-    position: relative;
-  }
-
-  .book-detail__actions-panel {
-    width: 15rem;
-  }
-}
-
 .book-detail__actions-panel {
   position: absolute;
   top: calc(100% + var(--space-2xs));
@@ -98,6 +82,23 @@
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius-control);
   box-shadow: var(--shadow-elevated);
+}
+
+@include from($breakpoint-md) {
+  // On wider screens the panel anchors to the button itself; on narrow
+  // screens it anchors to the full row so it can never overflow the left edge.
+  // This block must stay after the base panel rule above so its width wins.
+  .book-detail__actions-row {
+    position: static;
+  }
+
+  .book-detail__actions-menu {
+    position: relative;
+  }
+
+  .book-detail__actions-panel {
+    width: 15rem;
+  }
 }
 
 .book-detail__actions-item {
