@@ -190,6 +190,7 @@ describe('parseLibraryJson', () => {
           rawBook({ isbn13: '9788401352836' }),
           rawBook({ id: 'b', isbn10: '8401352835' }),
           rawBook({ id: 'c', isbn13: '123', isbn10: '456' }),
+          rawBook({ id: 'd', isbn13: '8401352835' }),
         ],
       }),
     );
@@ -204,6 +205,9 @@ describe('parseLibraryJson', () => {
     expect(result.data.books[1].isbn13).toBe('9788401352836');
     expect(result.data.books[2].isbn13).toBeUndefined();
     expect(result.data.books[2].isbn10).toBeUndefined();
+    // A valid ISBN-10 written in the ISBN-13 column is recovered, not dropped.
+    expect(result.data.books[3].isbn13).toBe('9788401352836');
+    expect(result.data.books[3].isbn10).toBe('8401352835');
   });
 
   it('forces wishlist books to pending and no shelves', () => {

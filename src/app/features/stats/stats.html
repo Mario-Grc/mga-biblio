@@ -2,14 +2,11 @@
   <h1 class="visually-hidden">{{ 'stats.title' | transloco }}</h1>
 
   @if (initializationError()) {
-    <app-empty-state
-      [title]="'stats.errorTitle' | transloco"
-      [description]="'stats.errorDescription' | transloco"
-    >
-      <button class="button button--primary" type="button" (click)="retryInitialization()">
-        {{ 'stats.retry' | transloco }}
-      </button>
-    </app-empty-state>
+    <app-repository-state
+      [errorTitle]="'stats.errorTitle' | transloco"
+      [errorDescription]="'stats.errorDescription' | transloco"
+      [retryLabel]="'stats.retry' | transloco"
+    />
   } @else if (!ready()) {
     <p role="status">{{ 'stats.loading' | transloco }}</p>
   } @else if (summary().ownedCount === 0) {

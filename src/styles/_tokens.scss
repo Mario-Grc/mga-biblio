@@ -1,6 +1,8 @@
 // Tokens semánticos. Los valores salen de docs/DESIGN.md §1.
 // Los nombres describen el papel del token, no el color.
 
+@use 'mixins' as *;
+
 :root {
   color-scheme: light;
 
@@ -136,7 +138,7 @@
   font-size: 125%;
 }
 
-@media (max-width: 47.9375rem) {
+@include until($breakpoint-md) {
   :root[data-text-size='large'],
   :root[data-text-size='x-large'] {
     --page-gutter: var(--space-md);

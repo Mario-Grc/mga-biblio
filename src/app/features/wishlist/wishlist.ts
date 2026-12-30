@@ -22,6 +22,7 @@ import { LibraryRepository } from '../../core/repositories/library.repository';
 import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import { Cover } from '../../shared/cover/cover';
 import { EmptyState } from '../../shared/empty-state/empty-state';
+import { RepositoryState } from '../../shared/repository-state/repository-state';
 import { Icon } from '../../shared/icon/icon';
 
 interface WishlistItem {
@@ -36,7 +37,17 @@ interface WishlistNotice {
 }
 
 @Component({
-  imports: [ConfirmDialog, Cover, EmptyState, FormField, FormRoot, Icon, RouterLink, TranslocoPipe],
+  imports: [
+    ConfirmDialog,
+    Cover,
+    EmptyState,
+    FormField,
+    FormRoot,
+    Icon,
+    RepositoryState,
+    RouterLink,
+    TranslocoPipe,
+  ],
   selector: 'app-wishlist',
   styleUrl: './wishlist.scss',
   templateUrl: './wishlist.html',
@@ -175,10 +186,6 @@ export class Wishlist {
     } finally {
       this.removingId.set(null);
     }
-  }
-
-  retryInitialization(): void {
-    void this.repository.init().catch(() => undefined);
   }
 
   private buildSummaryText(): WishlistNotice {

@@ -76,6 +76,103 @@ describe('AddBook', () => {
     expect(fixture.nativeElement.querySelector('.notice')).not.toBeNull();
   });
 
+  it('keeps the continuous scan session when switching tabs', async () => {
+    const fixture = TestBed.createComponent(AddBook);
+    fixture.detectChanges();
+
+    fixture.componentInstance.selectTab('scan');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const toggle = fixture.nativeElement.querySelector(
+      'input[role="switch"]',
+    ) as HTMLInputElement | null;
+    toggle?.click();
+
+    const scanner = TestBed.inject(ScannerService) as FakeScannerService;
+    scanner.emit('9788497592208');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('.scan-session__row')).toHaveLength(1);
+
+    fixture.componentInstance.selectTab('search');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-scan-panel')).toBeNull();
+
+    fixture.componentInstance.selectTab('scan');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const toggleAfter = fixture.nativeElement.querySelector(
+      'input[role="switch"]',
+    ) as HTMLInputElement | null;
+    expect(scanner.started()).toBe(true);
+    expect(toggleAfter?.checked).toBe(true);
+    expect(fixture.nativeElement.querySelectorAll('.scan-session__row')).toHaveLength(1);
+  });
+
+  it('completes a scanned book from its session row and assigns a shelf', async () => {
+    const fixture = TestBed.createComponent(AddBook);
+    fixture.detectChanges();
+
+    fixture.componentInstance.selectTab('scan');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const toggle = fixture.nativeElement.querySelector(
+      'input[role="switch"]',
+    ) as HTMLInputElement | null;
+    toggle?.click();
+
+    const scanner = TestBed.inject(ScannerService) as FakeScannerService;
+    scanner.emit('9788497592208');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const buttons = fixture.nativeElement.querySelectorAll(
+      '.scan-session__row button',
+    ) as NodeListOf<HTMLButtonElement>;
+    const complete = [...buttons].find((button) =>
+      button.textContent?.includes('addBook.scanComplete'),
+    );
+    complete?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const add = fixture.componentInstance;
+    expect(add.sessionBook()?.isbn13).toBe('9788497592208');
+    expect(fixture.nativeElement.querySelector('app-scan-panel')).toBeNull();
+
+    add.sessionModel.update((draft) => ({
+      ...draft,
+      title: 'Libro escaneado',
+      authors: 'Autora Uno',
+    }));
+    add.sessionShelfIds.set(['shelf-1']);
+    fixture.detectChanges();
+
+    const form = fixture.nativeElement.querySelector('section form') as HTMLFormElement;
+    form.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const repository = TestBed.inject(LibraryRepository) as FakeLibraryRepository;
+    expect(repository.books()[0]).toMatchObject({
+      title: 'Libro escaneado',
+      authors: ['Autora Uno'],
+      shelfIds: ['shelf-1'],
+      review: 'pending-lookup',
+    });
+    expect(add.sessionBook()).toBeNull();
+    expect(add.tab()).toBe('scan');
+    expect(fixture.nativeElement.querySelector('.scan-session__row')?.textContent).toContain(
+      'Libro escaneado',
+    );
+  });
+
   it('mounts the scan panel only on the scan tab and moves a scanned ISBN to manual without sources', async () => {
     const fixture = TestBed.createComponent(AddBook);
     fixture.detectChanges();
@@ -481,6 +578,7 @@ describe('AddBook added notice', () => {
         provideRouter([
           { path: 'wishlist', component: TestPage },
           { path: 'library', component: TestPage },
+          { path: 'settings', component: TestPage },
           { path: 'add', outlet: 'modal', component: AddBook },
         ]),
         { provide: LibraryRepository, useClass: FakeLibraryRepository },
@@ -531,6 +629,27 @@ describe('AddBook added notice', () => {
     fixture.detectChanges();
 
     expect(router.url).toBe('/wishlist?q=Rayuela');
+    expect(element.querySelector('dialog.add')).toBeNull();
+  });
+
+  it('closes the modal when opening settings from the no-sources notice', async () => {
+    const router = TestBed.inject(Router);
+    const fixture = TestBed.createComponent(ModalHost);
+    await router.navigateByUrl('/library(modal:add)');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const link = element.querySelector('.panel .notice a') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('/settings');
+
+    link.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(router.url).toBe('/settings');
     expect(element.querySelector('dialog.add')).toBeNull();
   });
 });

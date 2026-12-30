@@ -1,3 +1,5 @@
+@use '../../../../styles/mixins' as *;
+
 :host {
   display: block;
 }
@@ -28,6 +30,23 @@
   pointer-events: none;
 }
 
+.scan__flash {
+  position: absolute;
+  inset: 0;
+  background: var(--text);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-fast) var(--ease-out);
+
+  @include reduced-motion {
+    transition: none;
+  }
+}
+
+.scan__flash--on {
+  opacity: 0.35;
+}
+
 .scan__status {
   position: absolute;
   inset: auto var(--space-sm) var(--space-sm);
@@ -39,8 +58,85 @@
   border-radius: var(--radius-control);
 }
 
-.scan__text {
+.scan-session {
   margin-bottom: var(--space-md);
+}
+
+.scan-session__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-sm);
+  cursor: pointer;
+}
+
+.scan-session__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-md);
+  margin-bottom: var(--space-sm);
+}
+
+.scan-session__count {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+}
+
+.scan-session__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scan-session__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding-block: var(--space-2xs);
+}
+
+.scan-session__cover {
+  display: block;
+  flex: none;
+  width: 2rem;
+}
+
+.scan-session__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.scan-session__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-md);
+  margin-top: var(--space-sm);
+}
+
+.scan-session__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scan-session__status {
   color: var(--text-muted);
-  line-height: var(--leading-relaxed);
+  font-size: var(--text-sm);
 }

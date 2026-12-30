@@ -312,9 +312,10 @@ describe('BookDetail', () => {
     expect(element(fixture).querySelector('.book-detail__note-text')!.textContent).toContain(
       'Primera impresión',
     );
-    expect(element(fixture).querySelector('[role="status"]')!.textContent).toContain(
-      'Nota guardada',
-    );
+    const announcement = Array.from(
+      element(fixture).querySelectorAll('[role="status"]'),
+    ).find((region) => region.textContent?.includes('Nota guardada'));
+    expect(announcement).not.toBeUndefined();
   });
 
   it('does not save a note when cancelling', () => {

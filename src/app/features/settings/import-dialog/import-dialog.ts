@@ -92,6 +92,7 @@ export class ImportDialog {
       preparation,
       { books: this.repository.books(), loans: this.repository.loans() },
       this.mode(),
+      { now: new Date().toISOString() },
     );
   });
 

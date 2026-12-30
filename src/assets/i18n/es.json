@@ -478,6 +478,9 @@
   },
   "settings": {
     "title": "Ajustes",
+    "errorTitle": "No se pudo cargar la biblioteca",
+    "errorDescription": "Comprueba que el navegador permite el almacenamiento local e inténtalo de nuevo.",
+    "retry": "Intentar de nuevo",
     "appearance": {
       "title": "Apariencia",
       "description": "Afecta a toda la app. El cambio se aplica al momento y se recuerda en este dispositivo.",
@@ -526,7 +529,7 @@
     "shelves": {
       "description": "Crea, renombra y elimina estanterías. Eliminar una estantería no borra sus libros.",
       "loading": "Cargando estanterías",
-      "error": "No se pudieron cargar las estanterías."
+      "unavailable": "No disponible hasta que se cargue la biblioteca."
     },
     "backup": {
       "title": "Copia de seguridad",
@@ -655,7 +658,6 @@
     "search": "Buscar",
     "manual": "A mano",
     "scanStarting": "Activando la cámara...",
-    "scanHint": "Coloca el código de barras dentro del marco.",
     "scanSearching": "Buscando datos del ISBN...",
     "scanLookupFailed": "No se pudieron consultar las fuentes. Inténtalo de nuevo o añade el libro a mano.",
     "scanAgain": "Volver a escanear",
@@ -666,7 +668,23 @@
     "scanCameraBusy": "Otra aplicación está usando la cámara. Ciérrala e inténtalo de nuevo.",
     "scanInsecure": "La cámara solo funciona con una conexión segura (HTTPS o localhost). Busca el libro o añádelo a mano.",
     "scanFailed": "No se pudo iniciar el escáner. Inténtalo de nuevo o añade el libro a mano.",
-    "scanNoSources": "No hay fuentes de datos activas, así que el ISBN solo se validará y pasarás al formulario a mano.",
+    "scanNoSources": "Sin fuentes de datos activas. El escáner sigue funcionando, pero no se buscarán datos del libro.",
+    "scanContinuous": "Escaneo seguido",
+    "scanSessionCountOne": "1 añadido",
+    "scanSessionCountMany": "{{ count }} añadidos",
+    "scanUndoLast": "Deshacer el último",
+    "scanSessionList": "Libros escaneados en esta sesión",
+    "scanStatusAdded": "Añadido",
+    "scanStatusIncomplete": "Datos incompletos",
+    "scanStatusNotFound": "No encontrado",
+    "scanStatusPendingLookup": "Pendiente de buscar",
+    "scanStatusDuplicate": "Ya lo tienes",
+    "scanSaveFailed": "No se pudo guardar el libro escaneado. Inténtalo de nuevo.",
+    "scanUndoFailed": "No se pudo deshacer el último libro. Inténtalo de nuevo.",
+    "scanComplete": "Completar",
+    "scanSessionBack": "Volver al escaneo",
+    "scanSummaryOne": "1 añadido, {{ toComplete }} por completar",
+    "scanSummaryMany": "{{ added }} añadidos, {{ toComplete }} por completar",
     "searchLabel": "Buscar un libro",
     "searchPlaceholder": "Título, autor o ISBN",
     "noSources": "No hay fuentes de datos activas.",
@@ -715,9 +733,5 @@
       "number": "Escribe un número válido.",
       "invalid": "Revisa este campo."
     }
-  },
-  "placeholder": {
-    "message": "Esta sección estará disponible en una próxima fase.",
-    "back": "Volver a la biblioteca"
   }
 }

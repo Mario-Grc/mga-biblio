@@ -31,14 +31,11 @@
   }
 
   @if (initializationError(); as error) {
-    <app-empty-state
-      [title]="'library.errorTitle' | transloco"
-      [description]="'library.errorDescription' | transloco"
-    >
-      <button class="button button--primary" type="button" (click)="retryInitialization()">
-        {{ 'library.retry' | transloco }}
-      </button>
-    </app-empty-state>
+    <app-repository-state
+      [errorTitle]="'library.errorTitle' | transloco"
+      [errorDescription]="'library.errorDescription' | transloco"
+      [retryLabel]="'library.retry' | transloco"
+    />
   } @else if (!ready()) {
     <p role="status">{{ 'library.loading' | transloco }}</p>
   } @else if (id() && !shelf()) {

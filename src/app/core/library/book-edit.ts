@@ -1,6 +1,7 @@
 import type { Book } from '../models';
 import type { BookDraft } from './book-draft';
 import { parseAuthors, parseIsbn } from './book-factory';
+import { cleanOptionalText } from './clean-text';
 
 /**
  * Fills the editable draft from a stored book so the same form can edit it.
@@ -39,19 +40,14 @@ export function bookDetailsPatch(draft: BookDraft): Partial<Book> {
     authors: parseAuthors(draft.authors),
     isbn13: isbn.isbn13,
     isbn10: isbn.isbn10,
-    publisher: cleanOptional(draft.publisher),
+    publisher: cleanOptionalText(draft.publisher),
     publishedYear: draft.publishedYear ?? undefined,
     pages: draft.pages ?? undefined,
-    language: cleanOptional(draft.language),
+    language: cleanOptionalText(draft.language),
     format: draft.format || undefined,
     genres: [...draft.genres],
-    synopsis: cleanOptional(draft.synopsis),
-    location: cleanOptional(draft.location),
+    synopsis: cleanOptionalText(draft.synopsis),
+    location: cleanOptionalText(draft.location),
     price: draft.price ?? undefined,
   };
-}
-
-function cleanOptional(value: string): string | undefined {
-  const cleaned = value.trim();
-  return cleaned ? cleaned : undefined;
 }

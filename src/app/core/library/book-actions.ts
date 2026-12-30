@@ -116,6 +116,90 @@ export function finishedReadingsOf(
   return sortFinishedReadings(readings);
 }
 
+/** Index of the current finished reading within the derived list, or -1 when there is none. */
+function currentFinishedIndex(
+  book: Pick<Book, 'startedAt' | 'finishedAt'>,
+  derived: readonly FinishedReading[],
+): number {
+  return book.finishedAt
+    ? derived.findIndex(
+        (reading) => reading.finishedAt === book.finishedAt && reading.startedAt === book.startedAt,
+      )
+    : -1;
+}
+
+/** Archived readings only (canonical order), without the current finished reading. */
+export function archivedReadingsOf(
+  book: Pick<Book, 'startedAt' | 'finishedAt' | 'finishedReadings'>,
+): FinishedReading[] {
+  const derived = finishedReadingsOf(book);
+  const currentIndex = currentFinishedIndex(book, derived);
+
+  return currentIndex === -1 ? derived : derived.filter((_, index) => index !== currentIndex);
+}
+
+export interface ReadingHistoryEntry {
+  startedAt: string | undefined;
+  finishedAt: string;
+  /**
+   * Index into `archivedReadingsOf(book)` for archived entries, or null for
+   * the current finished reading, which has no archived slot.
+   */
+  archivedIndex: number | null;
+  /** Inclusive days between start and finish; null without a start date. */
+  days: number | null;
+  /** Pages per day from the book's page count; null when days or pages are unknown. */
+  pagesPerDay: number | null;
+}
+
+/** Every finished reading of a book in canonical order, with archived slots resolved. */
+export function readingHistoryOf(
+  book: Pick<Book, 'startedAt' | 'finishedAt' | 'finishedReadings' | 'pages'>,
+): ReadingHistoryEntry[] {
+  const derived = finishedReadingsOf(book);
+  const currentIndex = currentFinishedIndex(book, derived);
+
+  return derived.map((reading, index) => {
+    const days = readingDurationDays(reading.startedAt, reading.finishedAt);
+
+    return {
+      startedAt: reading.startedAt,
+      finishedAt: reading.finishedAt,
+      archivedIndex:
+        index === currentIndex
+          ? null
+          : index < currentIndex || currentIndex === -1
+            ? index
+            : index - 1,
+      days,
+      pagesPerDay: days && book.pages ? Math.max(1, Math.round(book.pages / days)) : null,
+    };
+  });
+}
+
+/** Archived history without the reading at `index`; undefined when none remain. */
+export function removeArchivedReading(
+  book: Pick<Book, 'startedAt' | 'finishedAt' | 'finishedReadings'>,
+  index: number,
+): FinishedReading[] | undefined {
+  return mergeFinishedReadings(
+    undefined,
+    archivedReadingsOf(book).filter((_, i) => i !== index),
+  );
+}
+
+/** Archived history with the reading at `index` replaced, re-sorted canonically. */
+export function replaceArchivedReading(
+  book: Pick<Book, 'startedAt' | 'finishedAt' | 'finishedReadings'>,
+  index: number,
+  reading: FinishedReading,
+): FinishedReading[] | undefined {
+  return mergeFinishedReadings(
+    undefined,
+    archivedReadingsOf(book).map((entry, i) => (i === index ? reading : entry)),
+  );
+}
+
 /**
  * Changes for starting a new reading after a finished one (BOOK-21): the
  * finished reading is archived in the history and the new reading starts

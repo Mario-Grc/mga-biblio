@@ -1,11 +1,4 @@
-import {
-  Component,
-  computed,
-  inject,
-  viewChild,
-  ViewContainerRef,
-  type ComponentRef,
-} from '@angular/core';
+import { Component, computed, inject, viewChild, ViewContainerRef } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -13,7 +6,7 @@ import { filter, map } from 'rxjs';
 import { APP_NAME } from '../../core/app.config';
 import { AppearanceService } from '../../core/preferences/appearance.service';
 import { Icon } from '../../shared/icon/icon';
-import type { ShelfDialog } from '../../shared/shelf-dialog/shelf-dialog';
+import { ShellNavigation } from '../shell-navigation.service';
 import { ShellStateService } from '../shell-state.service';
 import { currentShelfFor } from './current-shelf';
 import { MobileMenu } from './mobile-menu/mobile-menu';
@@ -27,11 +20,11 @@ import { MobileMenu } from './mobile-menu/mobile-menu';
 export class MobileShell {
   readonly appName = APP_NAME;
   readonly state = inject(ShellStateService);
+  readonly navigation = inject(ShellNavigation);
 
   private readonly appearance = inject(AppearanceService);
   private readonly router = inject(Router);
   private readonly dialogHost = viewChild.required('dialogHost', { read: ViewContainerRef });
-  private shelfDialog: ComponentRef<ShelfDialog> | null = null;
   readonly hideTabLabels = computed(() => {
     const size = this.appearance.textSize();
     return size === 'large' || size === 'x-large';
@@ -45,33 +38,7 @@ export class MobileShell {
   );
   readonly currentShelf = computed(() => currentShelfFor(this.url(), this.state.shelves()));
 
-  private readonly activeOptions = {
-    paths: 'subset' as const,
-    queryParams: 'ignored' as const,
-    fragment: 'ignored' as const,
-    matrixParams: 'ignored' as const,
-  };
-
-  isLibraryActive(): boolean {
-    return (
-      this.router.isActive('/library', this.activeOptions) ||
-      this.router.isActive('/shelf', this.activeOptions) ||
-      this.router.isActive('/book', this.activeOptions)
-    );
-  }
-
   openShelfDialog(): void {
-    void this.showShelfDialog();
-  }
-
-  private async showShelfDialog(): Promise<void> {
-    if (!this.shelfDialog) {
-      const { ShelfDialog: ShelfDialogComponent } =
-        await import('../../shared/shelf-dialog/shelf-dialog');
-      this.shelfDialog = this.dialogHost().createComponent(ShelfDialogComponent);
-      this.shelfDialog.changeDetectorRef.detectChanges();
-    }
-
-    this.shelfDialog.instance.open();
+    void this.navigation.openShelfDialog(this.dialogHost());
   }
 }

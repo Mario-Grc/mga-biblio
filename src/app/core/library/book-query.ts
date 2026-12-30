@@ -1,3 +1,4 @@
+import type { GenreKey } from '../metadata/genres';
 import type { Book, BookFormat, Loan, ReadingStatus } from '../models';
 import { hasPageCount } from './mosaic-size';
 
@@ -207,10 +208,61 @@ export function activeLoanFor(book: Book, loans: readonly Loan[]): Loan | undefi
   );
 }
 
-export function isBookLent(book: Book, loans: readonly Loan[]): boolean {
-  return activeLoanFor(book, loans) !== undefined;
-}
-
 export function isLoanOverdue(loan: Loan, today: string): boolean {
   return loan.direction === 'lent' && !loan.returnedAt && !!loan.due && loan.due < today;
+}
+
+/** Genre keys present in the books, deduplicated, in first-appearance order. */
+export function presentGenres(books: readonly Book[]): GenreKey[] {
+  const present = new Set<GenreKey>();
+
+  for (const book of books) {
+    for (const genre of book.genres) {
+      present.add(genre);
+    }
+  }
+
+  return [...present];
+}
+
+/** Formats present in the books, in canonical `BOOK_FORMATS` order. */
+export function presentFormats(books: readonly Book[]): BookFormat[] {
+  const present = new Set(books.map((book) => book.format).filter(isBookFormat));
+
+  return BOOK_FORMATS.filter((format) => present.has(format));
+}
+
+/** Language codes present in the books, deduplicated, in first-appearance order. */
+export function presentLanguages(books: readonly Book[]): string[] {
+  const codes = new Set<string>();
+
+  for (const book of books) {
+    if (book.language) {
+      codes.add(book.language);
+    }
+  }
+
+  return [...codes];
+}
+
+/** Ids of the books with an active lent loan. */
+export function lentBookIds(loans: readonly Loan[]): Set<string> {
+  const ids = new Set<string>();
+
+  for (const loan of loans) {
+    if (loan.direction === 'lent' && !loan.returnedAt) {
+      ids.add(loan.bookId);
+    }
+  }
+
+  return ids;
+}
+
+/** Multi-value filter selection: appends the value, or removes every occurrence of it. */
+export function toggleFilterValue<T>(
+  values: readonly T[],
+  value: T,
+  included: boolean,
+): T[] {
+  return included ? [...values, value] : values.filter((entry) => entry !== value);
 }

@@ -1,0 +1,10 @@
+:host {
+  display: contents;
+}
+
+.cover-editor__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+}

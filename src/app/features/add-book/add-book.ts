@@ -25,7 +25,9 @@ import {
   ownershipFromDestination,
   type BookDraft,
 } from '../../core/library/book-draft';
+import { bookDetailsPatch, bookToDraft } from '../../core/library/book-edit';
 import { createBook, newBookFromDraft, parseIsbn } from '../../core/library/book-factory';
+import { reviewClearPatch } from '../../core/library/book-lookup';
 import { findBooksByIsbn } from '../../core/library/book-query';
 import type { GenreKey } from '../../core/metadata/genres';
 import type { Book, BookSource, CoverRef } from '../../core/models';
@@ -34,13 +36,15 @@ import { MetadataService } from '../../core/metadata/metadata.service';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { BookForm, createBookForm } from './book-form/book-form';
 import { Cover, type CoverSubject } from '../../shared/cover/cover';
+import { CoverEditor } from '../../shared/cover-editor/cover-editor';
 import { Icon } from '../../shared/icon/icon';
 import { CoverSlot } from './cover-slot';
 import { ScanPanel, type ScanManualRequest } from './scan-panel/scan-panel';
+import { ScanSessionService } from './scan-session.service';
 import type { ShelfToggle } from '../../shared/shelf-picker/shelf-picker';
 
 type AddTab = 'scan' | 'search' | 'manual';
-type FocusTarget = 'review' | 'search' | 'scan' | 'manual' | 'added';
+type FocusTarget = 'review' | 'search' | 'scan' | 'manual' | 'added' | 'sessionEdit';
 type ManualLookupOutcome = 'not-found' | 'no-sources' | null;
 
 interface SearchResultView {
@@ -59,7 +63,10 @@ interface PersistOptions {
 }
 
 @Component({
-  imports: [BookForm, Cover, Icon, RouterLink, ScanPanel, TranslocoPipe],
+  imports: [BookForm, Cover, CoverEditor, Icon, RouterLink, ScanPanel, TranslocoPipe],
+  // The continuous scanning session lives here, not in the scan panel, so it
+  // survives tab switches and the review step for as long as the modal is open.
+  providers: [ScanSessionService],
   selector: 'app-add-book',
   styleUrl: './add-book.scss',
   templateUrl: './add-book.html',
@@ -71,7 +78,8 @@ export class AddBook {
   private readonly route = inject(ActivatedRoute);
   private readonly covers = inject(CoverService);
   private readonly image = inject(CoverImageService);
-  private readonly defaultOwnership = ownershipFromDestination(
+  private readonly scanSession = inject(ScanSessionService);
+  protected readonly defaultOwnership = ownershipFromDestination(
     this.route.snapshot.queryParamMap.get('destination'),
   );
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialog');
@@ -81,6 +89,8 @@ export class AddBook {
   private readonly addedNoticeRef = viewChild<ElementRef<HTMLElement>>('addedNotice');
   private readonly scanTabRef = viewChild<ElementRef<HTMLButtonElement>>('scanTab');
   private readonly manualHeadingRef = viewChild<ElementRef<HTMLElement>>('manualHeading');
+  private readonly sessionTitleRef = viewChild<ElementRef<HTMLElement>>('sessionTitle');
+  private readonly sessionCoverEditor = viewChild(CoverEditor);
   private readonly focusTarget = signal<FocusTarget | null>(null);
 
   readonly tab = signal<AddTab>('search');
@@ -163,6 +173,24 @@ export class AddBook {
   });
   private manualCoverTask: Promise<void> | null = null;
   private savingManual = false;
+
+  // Editing one book from the continuous session list. Kept apart from the
+  // search review flow so closing it returns to the scan tab with the
+  // session intact (the service above owns the rows).
+  readonly sessionBookId = signal<string | null>(null);
+  readonly sessionBook = computed(() => {
+    const id = this.sessionBookId();
+    return id ? (this.repository.books().find((book) => book.id === id) ?? null) : null;
+  });
+  readonly sessionModel = signal<BookDraft>(emptyBookDraft());
+  readonly sessionForm = createBookForm(this.sessionModel, () => this.saveSessionEdit());
+  readonly sessionShelfIds = signal<readonly string[]>([]);
+  readonly sessionError = signal(false);
+  private savingSessionEdit = false;
+
+  // A UrlTree (like addedTarget) replaces the whole URL, so it also drops the
+  // modal outlet; a plain '/settings' link would keep the add modal open on top.
+  readonly settingsTarget = this.router.parseUrl('/settings');
 
   readonly added = signal<Book | null>(null);
   readonly addedTarget = computed(() => {
@@ -333,6 +361,73 @@ export class AddBook {
     this.focusTarget.set('search');
   }
 
+  openSessionEdit(book: Book): void {
+    const fresh = this.repository.books().find((item) => item.id === book.id) ?? book;
+
+    this.added.set(null);
+    this.sessionBookId.set(fresh.id);
+    this.sessionModel.set(bookToDraft(fresh));
+    this.sessionForm().reset();
+    this.sessionShelfIds.set([...fresh.shelfIds]);
+    this.sessionError.set(false);
+    this.focusTarget.set('sessionEdit');
+  }
+
+  closeSessionEdit(): void {
+    this.sessionBookId.set(null);
+    this.sessionError.set(false);
+    this.tab.set('scan');
+    this.focusTarget.set('scan');
+  }
+
+  toggleSessionShelf({ id, checked }: ShelfToggle): void {
+    this.sessionShelfIds.update((ids) => toggleValue(ids, id, checked));
+  }
+
+  toggleSessionGenre(key: GenreKey): void {
+    this.sessionModel.update((draft) => ({ ...draft, genres: toggleGenre(draft.genres, key) }));
+  }
+
+  private async saveSessionEdit(): Promise<void> {
+    const book = this.sessionBook();
+
+    if (!book || this.savingSessionEdit || this.sessionCoverEditor()?.saving()) {
+      return;
+    }
+
+    this.savingSessionEdit = true;
+    this.sessionError.set(false);
+
+    try {
+      const changes = {
+        ...bookDetailsPatch(this.sessionModel()),
+        ...(book.ownership === 'owned'
+          ? {
+              shelfIds: [...this.sessionShelfIds()],
+              readingStatus: this.sessionModel().readingStatus,
+            }
+          : {}),
+      };
+      await this.repository.patchBook(book.id, {
+        ...changes,
+        ...reviewClearPatch(book, changes),
+      });
+
+      const updated = this.repository.books().find((item) => item.id === book.id) ?? {
+        ...book,
+        ...changes,
+      };
+      this.scanSession.updateRowBook(updated);
+      this.sessionBookId.set(null);
+      this.tab.set('scan');
+      this.focusTarget.set('scan');
+    } catch {
+      this.sessionError.set(true);
+    } finally {
+      this.savingSessionEdit = false;
+    }
+  }
+
   private openManualWith(value: string, outcome: ManualLookupOutcome): void {
     const isbn = normalizeIsbn(value);
     const prefill: Partial<BookDraft> = isValidIsbn(isbn)
@@ -496,6 +591,9 @@ export class AddBook {
         break;
       case 'added':
         this.addedNoticeRef()?.nativeElement.focus();
+        break;
+      case 'sessionEdit':
+        this.sessionTitleRef()?.nativeElement.focus();
         break;
     }
   }
