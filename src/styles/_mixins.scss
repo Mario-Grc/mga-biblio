@@ -1,4 +1,7 @@
 $breakpoint-sm: 30rem;
+// Mobile shell breakpoint: keep in sync with MOBILE_MEDIA_QUERY (767px) in
+// src/app/layout/layout.service.ts — `until` below compiles to max-width
+// 47.9375rem, which is 767px at the default root font size.
 $breakpoint-md: 48rem;
 $breakpoint-lg: 64rem;
 $breakpoint-xl: 75rem;

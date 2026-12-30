@@ -1,11 +1,18 @@
 import { DestroyRef, DOCUMENT, inject, Service, signal } from '@angular/core';
 
+/**
+ * Mobile shell breakpoint. Keep in sync with `$breakpoint-md` (48rem) in
+ * `src/styles/_mixins.scss`, whose `until` mixin compiles to
+ * `max-width: 47.9375rem` — 767px at the default root font size.
+ */
+export const MOBILE_MEDIA_QUERY = '(max-width: 767px)';
+
 @Service()
 export class LayoutService {
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly mediaQuery =
-    this.document.defaultView?.matchMedia?.('(max-width: 767px)') ?? null;
+    this.document.defaultView?.matchMedia?.(MOBILE_MEDIA_QUERY) ?? null;
   private readonly mobileState = signal(this.mediaQuery?.matches ?? false);
 
   readonly isMobile = this.mobileState.asReadonly();
