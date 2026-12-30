@@ -2,14 +2,11 @@
   <h1 class="visually-hidden">{{ 'nav.wishlist' | transloco }}</h1>
 
   @if (initializationError()) {
-    <app-empty-state
-      [title]="'wishlist.errorTitle' | transloco"
-      [description]="'wishlist.errorDescription' | transloco"
-    >
-      <button class="button button--primary" type="button" (click)="retryInitialization()">
-        {{ 'wishlist.retry' | transloco }}
-      </button>
-    </app-empty-state>
+    <app-repository-state
+      [errorTitle]="'wishlist.errorTitle' | transloco"
+      [errorDescription]="'wishlist.errorDescription' | transloco"
+      [retryLabel]="'wishlist.retry' | transloco"
+    />
   } @else if (!ready()) {
     <p role="status">{{ 'wishlist.loading' | transloco }}</p>
   } @else {

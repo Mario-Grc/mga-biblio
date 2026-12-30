@@ -478,6 +478,9 @@
   },
   "settings": {
     "title": "Settings",
+    "errorTitle": "Your library couldn't be loaded",
+    "errorDescription": "Check that your browser allows local storage and try again.",
+    "retry": "Try again",
     "appearance": {
       "title": "Appearance",
       "description": "It affects the whole app. The change applies immediately and is remembered on this device.",
@@ -526,7 +529,7 @@
     "shelves": {
       "description": "Create, rename and delete shelves. Deleting a shelf doesn't delete its books.",
       "loading": "Loading shelves",
-      "error": "The shelves couldn't be loaded."
+      "unavailable": "Unavailable until the library loads."
     },
     "backup": {
       "title": "Backup",
@@ -715,9 +718,5 @@
       "number": "Enter a valid number.",
       "invalid": "Check this field."
     }
-  },
-  "placeholder": {
-    "message": "This section will be available in a future phase.",
-    "back": "Back to the library"
   }
 }

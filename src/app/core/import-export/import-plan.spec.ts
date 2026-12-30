@@ -187,7 +187,7 @@ describe('preview and resolve', () => {
       loans: [] as Loan[],
     };
 
-    const preview = previewImport(preparation, current, 'combine');
+    const preview = previewImport(preparation, current, 'combine', { now: NOW });
 
     expect(preview.newBooks).toBe(0);
     expect(preview.conflicts).toBe(2);
@@ -211,7 +211,7 @@ describe('preview and resolve', () => {
     });
     const current = { books: [book({ id: 'conflict' })], loans: [] as Loan[] };
 
-    const preview = previewImport(preparation, current, 'combine');
+    const preview = previewImport(preparation, current, 'combine', { now: NOW });
 
     expect(preview.totalBooks).toBe(4);
     expect(preview.newBooks).toBe(1);
@@ -341,11 +341,16 @@ describe('preview and resolve', () => {
     const current = { books: [] as Book[], loans: [] as Loan[] };
 
     expect(
-      previewImport(jsonPreparation({ settings: undefined }), current, 'combine').restoresSettings,
+      previewImport(jsonPreparation({ settings: undefined }), current, 'combine', { now: NOW })
+        .restoresSettings,
     ).toBe(false);
     expect(
-      previewImport(jsonPreparation({ settings: createDefaultUserSettings() }), current, 'combine')
-        .restoresSettings,
+      previewImport(
+        jsonPreparation({ settings: createDefaultUserSettings() }),
+        current,
+        'combine',
+        { now: NOW },
+      ).restoresSettings,
     ).toBe(true);
   });
 });
@@ -385,7 +390,7 @@ describe('shelves, covers and loans in the plan', () => {
 
     expect(preparation.shelves).toHaveLength(2);
 
-    const preview = previewImport(preparation, current, 'combine');
+    const preview = previewImport(preparation, current, 'combine', { now: NOW });
     expect(preview.newShelves).toBe(1);
 
     const { data } = resolveImport(preparation, current, 'combine', { now: NOW });

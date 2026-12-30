@@ -1,8 +1,6 @@
-import { isValidIsbn10, isValidIsbn13, normalizeIsbn } from '../isbn/isbn';
 import { readingDatesOrdered } from '../library/book-actions';
-import { parseIsbn } from '../library/book-factory';
+import { createId } from '../library/id';
 import { isGenreKey, normalizeGenres } from '../metadata/genres';
-import { normalizeLanguageCode } from '../metadata/normalizers';
 import {
   FAVORITES_SHELF_ID,
   type Book,
@@ -11,6 +9,16 @@ import {
   type ReadingStatus,
   type Shelf,
 } from '../models';
+import {
+  BOOK_FORMATS,
+  READING_STATUSES,
+  clampProgress,
+  isOneOf,
+  parseDate,
+  parseIsbnFields,
+  parseLanguage,
+  parseRating,
+} from './book-fields';
 import { parseCsv, serializeCsv } from './csv';
 import { createShelfResolver } from './import-shelves';
 import {
@@ -50,9 +58,6 @@ export const CSV_HEADERS = [
   'price',
   'added_at',
 ] as const;
-
-const CSV_FORMATS: readonly BookFormat[] = ['hardcover', 'paperback', 'pocket', 'ebook'];
-const CSV_STATUSES: readonly ReadingStatus[] = ['pending', 'reading', 'read', 'abandoned'];
 
 export function booksToCsv(books: readonly Book[], shelves: readonly Shelf[]): string {
   const shelvesById = new Map(shelves.map((shelf) => [shelf.id, shelf]));
@@ -189,7 +194,7 @@ export function booksFromCsv(text: string, options: CsvImportOptions): CsvImport
 
     if (!id) {
       do {
-        id = (options.createId ?? defaultId)();
+        id = (options.createId ?? createId)();
       } while (fileIds.has(id));
     } else if (fileIds.has(id)) {
       errors.push({ line: row.line, reason: 'duplicate-id' });
@@ -279,81 +284,21 @@ function splitValues(value: string): string[] {
     .filter(Boolean);
 }
 
-function parseIsbnFields(
-  isbn13Value: string,
-  isbn10Value: string,
-): { isbn13?: string; isbn10?: string } {
-  const raw13 = normalizeIsbn(isbn13Value.trim());
-  const raw10 = normalizeIsbn(isbn10Value.trim());
-  let isbn13 = raw13 && isValidIsbn13(raw13) ? raw13 : undefined;
-  let isbn10 = raw10 && isValidIsbn10(raw10) ? raw10 : undefined;
-
-  if (!isbn13 && !isbn10) {
-    const source = raw13 || raw10;
-    const parsed = source ? parseIsbn(source) : {};
-
-    return parsed;
-  }
-
-  if (isbn13 && !isbn10) {
-    isbn10 = parseIsbn(isbn13).isbn10;
-  }
-
-  if (isbn10 && !isbn13) {
-    isbn13 = parseIsbn(isbn10).isbn13;
-  }
-
-  return { isbn13, isbn10 };
-}
-
 function parseOwnership(value: string): Ownership {
   return value.trim() === 'wishlist' ? 'wishlist' : 'owned';
 }
 
 function parseReadingStatus(value: string): ReadingStatus {
   const cleaned = value.trim();
-  return CSV_STATUSES.includes(cleaned as ReadingStatus) ? (cleaned as ReadingStatus) : 'pending';
+  return isOneOf(cleaned, READING_STATUSES) ? cleaned : 'pending';
 }
 
 function parseFormat(value: string): BookFormat | undefined {
   const cleaned = value.trim();
-  return CSV_FORMATS.includes(cleaned as BookFormat) ? (cleaned as BookFormat) : undefined;
-}
-
-function parseRating(value: string): Book['rating'] {
-  const rating = parseIntegerInRange(value, 1, 5);
-  return rating === undefined ? undefined : (rating as NonNullable<Book['rating']>);
-}
-
-function parseLanguage(value: string): string | undefined {
-  const language = normalizeLanguageCode(value);
-  return language && /^[a-z]{2}$/.test(language) ? language : undefined;
+  return isOneOf(cleaned, BOOK_FORMATS) ? cleaned : undefined;
 }
 
 function parseCover(value: string): Book['cover'] {
   const url = value.trim();
   return url && isValidHttpUrl(url) ? { kind: 'remote', url } : { kind: 'none' };
-}
-
-function parseDate(value: string): string | undefined {
-  return isValidDateValue(value) ? value.trim() : undefined;
-}
-
-function clampProgress(
-  progress: number | undefined,
-  pages: number | undefined,
-): number | undefined {
-  if (progress === undefined) {
-    return undefined;
-  }
-
-  return pages !== undefined ? Math.min(progress, pages) : progress;
-}
-
-function defaultId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 }

@@ -1,5 +1,6 @@
 import {
   applyReadingStatus,
+  archivedReadingsOf,
   clampProgressPage,
   finishedReadingsOf,
   localToday,
@@ -9,6 +10,9 @@ import {
   progressPercent,
   readingDatesOrdered,
   readingDurationDays,
+  readingHistoryOf,
+  removeArchivedReading,
+  replaceArchivedReading,
   startNewReading,
   toggleRating,
   toggleShelf,
@@ -239,6 +243,93 @@ describe('mergeFinishedReadings', () => {
       { startedAt: '2025-01-01', finishedAt: '2025-02-01' },
     ]);
     expect(mergeFinishedReadings(undefined, undefined)).toBeUndefined();
+  });
+});
+
+describe('readingHistoryOf and archivedReadingsOf', () => {
+  const book = {
+    startedAt: '2025-03-01',
+    finishedAt: '2025-03-11',
+    finishedReadings: [
+      { startedAt: '2024-01-01', finishedAt: '2024-01-11' },
+      { startedAt: '2024-06-01', finishedAt: '2024-06-11' },
+    ],
+    pages: 300,
+  };
+
+  it('marks the current reading with a null archived index and resolves the rest', () => {
+    expect(readingHistoryOf(book)).toEqual([
+      { startedAt: '2024-01-01', finishedAt: '2024-01-11', archivedIndex: 0, days: 11, pagesPerDay: 27 },
+      { startedAt: '2024-06-01', finishedAt: '2024-06-11', archivedIndex: 1, days: 11, pagesPerDay: 27 },
+      { startedAt: '2025-03-01', finishedAt: '2025-03-11', archivedIndex: null, days: 11, pagesPerDay: 27 },
+    ]);
+    expect(archivedReadingsOf(book)).toEqual(book.finishedReadings);
+  });
+
+  it('shifts archived indexes down when the current reading is the oldest', () => {
+    const oldestCurrent = { ...book, startedAt: '2023-01-01', finishedAt: '2023-01-11' };
+
+    expect(readingHistoryOf(oldestCurrent).map((entry) => entry.archivedIndex)).toEqual([
+      null,
+      0,
+      1,
+    ]);
+    expect(archivedReadingsOf(oldestCurrent)).toEqual(book.finishedReadings);
+  });
+
+  it('indexes every entry while a reading is still in progress', () => {
+    const inProgress = { ...book, startedAt: '2026-01-01', finishedAt: undefined };
+
+    expect(readingHistoryOf(inProgress).map((entry) => entry.archivedIndex)).toEqual([0, 1]);
+    expect(archivedReadingsOf(inProgress)).toEqual(book.finishedReadings);
+  });
+
+  it('leaves days and pages per day null without a start date', () => {
+    expect(
+      readingHistoryOf({
+        startedAt: undefined,
+        finishedAt: undefined,
+        finishedReadings: [{ startedAt: undefined, finishedAt: '2024-02-01' }],
+        pages: 300,
+      }),
+    ).toEqual([
+      { startedAt: undefined, finishedAt: '2024-02-01', archivedIndex: 0, days: null, pagesPerDay: null },
+    ]);
+  });
+});
+
+describe('removeArchivedReading and replaceArchivedReading', () => {
+  const book = {
+    startedAt: '2025-03-01',
+    finishedAt: '2025-03-11',
+    finishedReadings: [
+      { startedAt: '2024-01-01', finishedAt: '2024-01-11' },
+      { startedAt: '2024-06-01', finishedAt: '2024-06-11' },
+    ],
+  };
+
+  it('removes the archived reading at the given index', () => {
+    expect(removeArchivedReading(book, 0)).toEqual([
+      { startedAt: '2024-06-01', finishedAt: '2024-06-11' },
+    ]);
+    expect(removeArchivedReading(book, 1)).toEqual([
+      { startedAt: '2024-01-01', finishedAt: '2024-01-11' },
+    ]);
+  });
+
+  it('returns undefined when the last archived reading is removed', () => {
+    const single = { ...book, finishedReadings: [book.finishedReadings[0]] };
+
+    expect(removeArchivedReading(single, 0)).toBeUndefined();
+  });
+
+  it('replaces an archived reading and re-sorts the history', () => {
+    expect(
+      replaceArchivedReading(book, 0, { startedAt: '2024-07-01', finishedAt: '2024-07-11' }),
+    ).toEqual([
+      { startedAt: '2024-06-01', finishedAt: '2024-06-11' },
+      { startedAt: '2024-07-01', finishedAt: '2024-07-11' },
+    ]);
   });
 });
 

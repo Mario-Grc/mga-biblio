@@ -8,13 +8,17 @@ import {
   filterBooks,
   findBooksByIsbn,
   isBookFormat,
-  isBookLent,
   isBookSort,
   isLoanOverdue,
   isStatusFilter,
+  lentBookIds,
   normalizeText,
+  presentFormats,
+  presentGenres,
+  presentLanguages,
   searchBooks,
   sortBooks,
+  toggleFilterValue,
 } from './book-query';
 
 function createBook(overrides: Partial<Book> = {}): Book {
@@ -310,8 +314,6 @@ describe('book-query', () => {
     ];
 
     expect(activeLoanFor(book, loans)?.id).toBe('active');
-    expect(isBookLent(book, loans)).toBe(true);
-    expect(isBookLent(book, loans.slice(0, 2))).toBe(false);
   });
 
   it('marks a lent loan as overdue after its due date', () => {
@@ -336,5 +338,71 @@ describe('book-query', () => {
     expect(isBookSort('unknown')).toBe(false);
     expect(isBookFormat('paperback')).toBe(true);
     expect(isBookFormat('unknown')).toBe(false);
+  });
+});
+
+describe('present genres, formats and languages', () => {
+  it('deduplicates genres in first-appearance order', () => {
+    const books = [
+      createBook({ genres: ['mystery', 'classic'] }),
+      createBook({ id: 'book-2', genres: ['classic', 'poetry'] }),
+      createBook({ id: 'book-3', genres: [] }),
+    ];
+
+    expect(presentGenres(books)).toEqual(['mystery', 'classic', 'poetry']);
+  });
+
+  it('returns formats in canonical order, ignoring books without one', () => {
+    const books = [
+      createBook({ format: 'ebook' }),
+      createBook({ id: 'book-2', format: 'hardcover' }),
+      createBook({ id: 'book-3' }),
+      createBook({ id: 'book-4', format: 'ebook' }),
+    ];
+
+    expect(presentFormats(books)).toEqual(['hardcover', 'ebook']);
+  });
+
+  it('deduplicates languages in first-appearance order, skipping empty ones', () => {
+    const books = [
+      createBook({ language: 'es' }),
+      createBook({ id: 'book-2', language: 'en' }),
+      createBook({ id: 'book-3', language: 'es' }),
+      createBook({ id: 'book-4' }),
+    ];
+
+    expect(presentLanguages(books)).toEqual(['es', 'en']);
+  });
+});
+
+describe('lentBookIds', () => {
+  it('collects only books with an active lent loan', () => {
+    const loans: Loan[] = [
+      { id: 'loan-1', bookId: 'book-1', direction: 'lent', person: 'Ana', since: '2026-01-01' },
+      {
+        id: 'loan-2',
+        bookId: 'book-2',
+        direction: 'lent',
+        person: 'Luis',
+        since: '2026-01-01',
+        returnedAt: '2026-02-01',
+      },
+      { id: 'loan-3', bookId: 'book-3', direction: 'borrowed', person: 'Mara', since: '2026-01-01' },
+      { id: 'loan-4', bookId: 'book-1', direction: 'lent', person: 'Ana', since: '2026-03-01' },
+    ];
+
+    expect(lentBookIds(loans)).toEqual(new Set(['book-1']));
+    expect(lentBookIds([])).toEqual(new Set());
+  });
+});
+
+describe('toggleFilterValue', () => {
+  it('appends a newly selected value and removes every occurrence when deselected', () => {
+    expect(toggleFilterValue(['classic'], 'mystery', true)).toEqual(['classic', 'mystery']);
+    expect(toggleFilterValue(['classic', 'mystery', 'classic'], 'classic', false)).toEqual([
+      'mystery',
+    ]);
+    expect(toggleFilterValue(['classic'], 'mystery', false)).toEqual(['classic']);
+    expect(toggleFilterValue([], 'classic', true)).toEqual(['classic']);
   });
 });

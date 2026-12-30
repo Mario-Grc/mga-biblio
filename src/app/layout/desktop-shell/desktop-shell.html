@@ -11,8 +11,8 @@
       <a
         class="sidebar__link"
         routerLink="/library"
-        [class.sidebar__link--active]="isLibraryActive()"
-        [attr.aria-current]="isLibraryActive() ? 'page' : null"
+        [class.sidebar__link--active]="navigation.isLibraryActive()"
+        [attr.aria-current]="navigation.isLibraryActive() ? 'page' : null"
       >
         <span class="sidebar__link-label">
           <app-icon name="books" />

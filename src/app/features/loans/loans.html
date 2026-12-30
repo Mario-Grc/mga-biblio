@@ -2,14 +2,11 @@
   <h1 class="visually-hidden">{{ 'loans.title' | transloco }}</h1>
 
   @if (initializationError()) {
-    <app-empty-state
-      [title]="'loans.errorTitle' | transloco"
-      [description]="'loans.errorDescription' | transloco"
-    >
-      <button class="button button--primary" type="button" (click)="retryInitialization()">
-        {{ 'loans.retry' | transloco }}
-      </button>
-    </app-empty-state>
+    <app-repository-state
+      [errorTitle]="'loans.errorTitle' | transloco"
+      [errorDescription]="'loans.errorDescription' | transloco"
+      [retryLabel]="'loans.retry' | transloco"
+    />
   } @else if (!ready()) {
     <p role="status">{{ 'loans.loading' | transloco }}</p>
   } @else {

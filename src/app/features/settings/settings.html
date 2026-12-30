@@ -1,6 +1,14 @@
 <main class="settings">
   <h1 class="visually-hidden">{{ 'settings.title' | transloco }}</h1>
 
+  @if (shelvesError()) {
+    <app-repository-state
+      [errorTitle]="'settings.errorTitle' | transloco"
+      [errorDescription]="'settings.errorDescription' | transloco"
+      [retryLabel]="'settings.retry' | transloco"
+    />
+  }
+
   <section class="settings__section" aria-labelledby="settings-appearance">
     <h2 class="settings__section-title" id="settings-appearance">
       {{ 'settings.appearance.title' | transloco }}
@@ -195,7 +203,7 @@
 
     <div class="panel">
       <div class="setting">
-        <form class="goal-form" novalidate (submit)="saveGoal($event)">
+        <form class="goal-form" [formRoot]="goalForm" novalidate>
           <label class="field">
             <span class="field__label">
               {{ 'settings.goal.labelYear' | transloco: { year: goalYear } }}
@@ -204,14 +212,12 @@
               id="reading-goal-input"
               type="number"
               size="6"
-              min="1"
-              [attr.max]="goalMax"
               step="1"
               inputmode="numeric"
               autocomplete="off"
-              [value]="goalDraft()"
+              [formField]="goalForm.target"
               aria-describedby="reading-goal-hint"
-              (input)="onGoalInput($event)"
+              (input)="onGoalInput()"
             />
           </label>
 
@@ -340,10 +346,10 @@
           {{ 'nav.newShelf' | transloco }}
         </button>
       </p>
-    } @else if (shelvesError()) {
-      <p class="settings__error" role="alert">{{ 'settings.shelves.error' | transloco }}</p>
-    } @else {
+    } @else if (!shelvesError()) {
       <p class="settings__notice" role="status">{{ 'settings.shelves.loading' | transloco }}</p>
+    } @else {
+      <p class="settings__notice" role="status">{{ 'settings.shelves.unavailable' | transloco }}</p>
     }
 
     @if (deleteError()) {

@@ -20,6 +20,7 @@ import type { Book, Loan } from '../../core/models';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { Cover } from '../../shared/cover/cover';
 import { EmptyState } from '../../shared/empty-state/empty-state';
+import { RepositoryState } from '../../shared/repository-state/repository-state';
 
 interface LoanNotice {
   key: string;
@@ -42,7 +43,7 @@ interface HistoryLoanItem {
 }
 
 @Component({
-  imports: [Cover, EmptyState, RouterLink, TranslocoPipe],
+  imports: [Cover, EmptyState, RepositoryState, RouterLink, TranslocoPipe],
   selector: 'app-loans',
   styleUrl: './loans.scss',
   templateUrl: './loans.html',
@@ -195,10 +196,6 @@ export class Loans {
 
     this.notice.set({ key: 'loans.calendarSaved', params: { title: book.title } });
     this.focusNotice.set(true);
-  }
-
-  retryInitialization(): void {
-    void this.repository.init().catch(() => undefined);
   }
 
   private heldNotice(person: string, days: number): LoanNotice {

@@ -1,17 +1,16 @@
 import { Component, computed, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { CoverService } from '../../core/covers/cover.service';
 import { FormatService } from '../../core/i18n/format.service';
 import {
   applyReadingStatus,
-  finishedReadingsOf,
   localToday,
-  mergeFinishedReadings,
   normalizeNote,
   progressPercent,
   readingDatesOrdered,
-  readingDurationDays,
+  readingHistoryOf,
+  removeArchivedReading,
+  replaceArchivedReading,
   startNewReading,
   toggleRating,
   toggleShelf as toggleShelfId,
@@ -19,6 +18,7 @@ import {
 import { lookupPatch, missingRequiredFields } from '../../core/library/book-lookup';
 import { activeLoanFor, isLoanOverdue } from '../../core/library/book-query';
 import { canLend, markLoanReturned } from '../../core/library/loan-actions';
+import { sortShelves } from '../../core/library/shelf-actions';
 import type { IsbnLookup } from '../../core/metadata/metadata';
 import { MetadataService } from '../../core/metadata/metadata.service';
 import type { Book, FinishedReading, ReadingStatus, RequiredField, Shelf } from '../../core/models';
@@ -27,7 +27,9 @@ import { LibraryRepository } from '../../core/repositories/library.repository';
 import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import { DetailsDismiss } from '../../shared/details-dismiss/details-dismiss';
 import { Cover } from '../../shared/cover/cover';
+import { CoverEditor } from '../../shared/cover-editor/cover-editor';
 import { EmptyState } from '../../shared/empty-state/empty-state';
+import { RepositoryState } from '../../shared/repository-state/repository-state';
 import { Icon } from '../../shared/icon/icon';
 import { LoanDialog } from '../../shared/loan-dialog/loan-dialog';
 import { ProgressBar } from '../../shared/progress-bar/progress-bar';
@@ -80,12 +82,14 @@ interface ShelfLink {
   imports: [
     ConfirmDialog,
     Cover,
+    CoverEditor,
     DetailsDismiss,
     EmptyState,
     Icon,
     LoanDialog,
     ProgressBar,
     ProgressDialog,
+    RepositoryState,
     RouterLink,
     ShelfPicker,
     Stars,
@@ -102,8 +106,7 @@ export class BookDetail {
   private readonly metadata = inject(MetadataService);
   private readonly format = inject(FormatService);
   private readonly transloco = inject(TranslocoService);
-  private readonly covers = inject(CoverService);
-  private readonly coverInput = viewChild<ElementRef<HTMLInputElement>>('coverInput');
+  readonly coverEditor = viewChild(CoverEditor);
   private readonly loanDialog = viewChild.required(LoanDialog);
   private readonly progressDialog = viewChild.required(ProgressDialog);
   private readonly confirmDialog = viewChild.required(ConfirmDialog);
@@ -214,40 +217,22 @@ export class BookDetail {
       return [];
     }
 
-    const derived = finishedReadingsOf(book);
-    const currentIndex = book.finishedAt
-      ? derived.findIndex(
-          (reading) =>
-            reading.finishedAt === book.finishedAt && reading.startedAt === book.startedAt,
-        )
-      : -1;
-
-    return derived
-      .map((reading, index) => {
-        const days = readingDurationDays(reading.startedAt, reading.finishedAt);
-        const perDay = days && book.pages ? Math.max(1, Math.round(book.pages / days)) : null;
-
-        return {
-          key: `${reading.startedAt ?? ''}|${reading.finishedAt}|${index}`,
-          startedAt: reading.startedAt,
-          finishedAt: reading.finishedAt,
-          archivedIndex:
-            index === currentIndex
-              ? null
-              : index < currentIndex || currentIndex === -1
-                ? index
-                : index - 1,
-          startedText: reading.startedAt
-            ? this.transloco.translate('book.readingStarted', {
-                date: this.format.formatDate(reading.startedAt),
-              })
-            : null,
-          finishedText: this.transloco.translate('book.readingFinished', {
-            date: this.format.formatDate(reading.finishedAt),
-          }),
-          durationText: days === null ? null : this.durationText(days, perDay),
-        };
-      })
+    return readingHistoryOf(book)
+      .map((entry, index) => ({
+        key: `${entry.startedAt ?? ''}|${entry.finishedAt}|${index}`,
+        startedAt: entry.startedAt,
+        finishedAt: entry.finishedAt,
+        archivedIndex: entry.archivedIndex,
+        startedText: entry.startedAt
+          ? this.transloco.translate('book.readingStarted', {
+              date: this.format.formatDate(entry.startedAt),
+            })
+          : null,
+        finishedText: this.transloco.translate('book.readingFinished', {
+          date: this.format.formatDate(entry.finishedAt),
+        }),
+        durationText: entry.days === null ? null : this.durationText(entry.days, entry.pagesPerDay),
+      }))
       .reverse();
   });
 
@@ -299,15 +284,13 @@ export class BookDetail {
 
     const selected = new Set(book.shelfIds);
 
-    return this.repository
-      .shelves()
-      .filter((shelf) => selected.has(shelf.id))
-      .sort((a, b) => a.order - b.order)
-      .map((shelf) => ({
+    return sortShelves(this.repository.shelves().filter((shelf) => selected.has(shelf.id))).map(
+      (shelf) => ({
         id: shelf.id,
         name: this.shelfName(shelf),
         color: shelf.color,
-      }));
+      }),
+    );
   });
 
   readonly isFavorite = computed(() => {
@@ -404,9 +387,6 @@ export class BookDetail {
   readonly noteSaved = signal(false);
   readonly noteError = signal(false);
   readonly actionError = signal(false);
-  readonly coverSaving = signal(false);
-  readonly coverSaved = signal(false);
-  readonly coverError = signal(false);
   readonly loanSaving = signal(false);
   readonly loanError = signal(false);
   readonly lookupSaving = signal(false);
@@ -513,47 +493,12 @@ export class BookDetail {
 
   runChangeCoverFromMenu(): void {
     this.closeActionsMenu();
-    this.chooseCover();
+    this.coverEditor()?.chooseCover();
   }
 
   runRestoreCoverFromMenu(): void {
     this.closeActionsMenu();
-    void this.restoreCover();
-  }
-
-  chooseCover(): void {
-    this.coverInput()?.nativeElement.click();
-  }
-
-  onCoverSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-
-    if (file) {
-      void this.saveCover(file);
-    }
-  }
-
-  async restoreCover(): Promise<void> {
-    const book = this.book();
-
-    if (!book || this.coverSaving()) {
-      return;
-    }
-
-    this.coverSaving.set(true);
-    this.coverError.set(false);
-    this.coverSaved.set(false);
-
-    try {
-      await this.covers.restoreOriginalCover(book);
-      this.coverSaved.set(true);
-    } catch {
-      this.coverError.set(true);
-    } finally {
-      this.coverSaving.set(false);
-    }
+    void this.coverEditor()?.restoreCover();
   }
 
   openLoan(): void {
@@ -649,12 +594,7 @@ export class BookDetail {
       return;
     }
 
-    void this.patch({
-      finishedReadings: mergeFinishedReadings(
-        undefined,
-        this.archivedReadings(book).filter((_, i) => i !== index),
-      ),
-    });
+    void this.patch({ finishedReadings: removeArchivedReading(book, index) });
     this.deleteReadingIndex.set(null);
   }
 
@@ -702,12 +642,7 @@ export class BookDetail {
 
     this.readingError.set(false);
     await this.patch({
-      finishedReadings: mergeFinishedReadings(
-        undefined,
-        this.archivedReadings(book).map((reading, i) =>
-          i === index ? { startedAt, finishedAt } : reading,
-        ),
-      ),
+      finishedReadings: replaceArchivedReading(book, index, { startedAt, finishedAt }),
     });
 
     if (!this.actionError()) {
@@ -796,27 +731,8 @@ export class BookDetail {
     }
   }
 
-  retryInitialization(): void {
-    void this.repository.init().catch(() => undefined);
-  }
-
   private label(key: string): string {
     return this.transloco.translate(key);
-  }
-
-  /** Archived readings in canonical order, without the current finished reading. */
-  private archivedReadings(book: Book): FinishedReading[] {
-    const derived = finishedReadingsOf(book);
-
-    if (!book.finishedAt) {
-      return derived;
-    }
-
-    const currentIndex = derived.findIndex(
-      (reading) => reading.finishedAt === book.finishedAt && reading.startedAt === book.startedAt,
-    );
-
-    return currentIndex === -1 ? derived : derived.filter((_, i) => i !== currentIndex);
   }
 
   private durationText(days: number, perDay: number | null): string {
@@ -850,27 +766,6 @@ export class BookDetail {
 
   private shelfName(shelf: Shelf): string {
     return shelf.kind === 'favorites' ? this.label('shelf.favorites') : (shelf.name ?? '');
-  }
-
-  private async saveCover(file: File): Promise<void> {
-    const book = this.book();
-
-    if (!book || this.coverSaving()) {
-      return;
-    }
-
-    this.coverSaving.set(true);
-    this.coverError.set(false);
-    this.coverSaved.set(false);
-
-    try {
-      await this.covers.replaceCustomCover(book, file);
-      this.coverSaved.set(true);
-    } catch {
-      this.coverError.set(true);
-    } finally {
-      this.coverSaving.set(false);
-    }
   }
 
   private async patch(changes: Partial<Book>): Promise<void> {

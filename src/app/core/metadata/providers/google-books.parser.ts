@@ -1,7 +1,8 @@
 import { isbn13To10, isValidIsbn10, isValidIsbn13, normalizeIsbn } from '../../isbn/isbn';
 import type { BookMetadata } from '../metadata';
 import { cleanText, normalizeLanguageCode, parsePages, parsePublishedYear } from '../normalizers';
-import { asArray, asNumber, asRecord, asString, httpsUrl, isRecord } from './parse-utils';
+import { isRecord } from '../../record';
+import { asArray, asNumber, asRecord, asString, httpsUrl } from './parse-utils';
 
 export function parseGoogleBooksResponse(data: unknown): BookMetadata[] {
   if (!isRecord(data)) {

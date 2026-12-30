@@ -13,18 +13,11 @@ import {
   parsePages,
   parsePublishedYear,
 } from '../normalizers';
-import { asArray, asNumber, asRecord, asString, isRecord, stringList } from './parse-utils';
+import { isRecord } from '../../record';
+import { asArray, asNumber, asRecord, asString, httpsUrl, stringList } from './parse-utils';
 
 const COVER_URL = (isbn13: string): string =>
   `https://covers.openlibrary.org/b/isbn/${isbn13}-L.jpg?default=false`;
-
-function httpsUrl(value: string | undefined): string | undefined {
-  if (!value) {
-    return undefined;
-  }
-
-  return value.startsWith('http://') ? `https://${value.slice('http://'.length)}` : value;
-}
 
 export function parseOpenLibraryBook(
   data: unknown,

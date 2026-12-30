@@ -1,6 +1,13 @@
 import 'fake-indexeddb/auto';
-import { createDefaultUserSettings, type Book, type LibraryExport } from '../../core/models';
-import { normalizeStoredBook, LocalRepository } from './local.repository';
+import {
+  createDefaultUserSettings,
+  type Book,
+  type LibraryExport,
+  type Loan,
+  type Shelf,
+} from '../../core/models';
+import type { MgaBiblioDatabase } from './local-database';
+import { LocalRepository } from './local.repository';
 
 function book(overrides: Partial<Book> = {}): Book {
   return {
@@ -16,6 +23,29 @@ function book(overrides: Partial<Book> = {}): Book {
     source: 'import',
     addedAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+function shelf(overrides: Partial<Shelf> = {}): Shelf {
+  return {
+    id: 'shelf-1',
+    kind: 'custom',
+    name: 'Clásicos',
+    color: 'brown',
+    order: 1,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+function loan(overrides: Partial<Loan> = {}): Loan {
+  return {
+    id: 'loan-1',
+    bookId: 'book-1',
+    direction: 'lent',
+    person: 'Ana',
+    since: '2026-05-01',
     ...overrides,
   };
 }
@@ -37,33 +67,10 @@ function databaseName(): string {
   return `mga-biblio-test-${crypto.randomUUID()}`;
 }
 
-describe('normalizeStoredBook', () => {
-  it('keeps known genres and drops unknown values and duplicates', () => {
-    const stored = book({ genres: ['classic', 'classic', 'unknown'] as never });
-
-    expect(normalizeStoredBook(stored).genres).toEqual(['classic']);
-  });
-
-  it('adds an empty genre list to records saved before genres existed', () => {
-    const legacy = {
-      ...book(),
-      genre: { kind: 'key', key: 'classic' },
-      genres: undefined,
-    } as unknown as Book;
-    const normalized = normalizeStoredBook(legacy);
-
-    expect(normalized.genres).toEqual([]);
-    expect('genre' in normalized).toBe(false);
-  });
-
-  it('does not mutate the stored record', () => {
-    const stored = book({ genres: ['mystery', 'unknown'] as never });
-
-    normalizeStoredBook(stored);
-
-    expect(stored.genres).toEqual(['mystery', 'unknown']);
-  });
-});
+/** Closes the underlying database so the next write fails, to exercise rollbacks. */
+function closeDatabase(repository: LocalRepository): void {
+  (repository as unknown as { db: MgaBiblioDatabase }).db.close();
+}
 
 describe('LocalRepository.importAll', () => {
   it('merges books, shelves, loans, settings and covers', async () => {
@@ -307,5 +314,148 @@ describe('LocalRepository cached remote covers', () => {
     await repository.clearAll();
 
     expect(await repository.getCachedCover('book-1|https://example.com/a-M.jpg')).toBeNull();
+  });
+});
+
+describe('LocalRepository.patchBook', () => {
+  it('protects the id, normalizes genres and persists the patch', async () => {
+    const name = databaseName();
+    const repository = new LocalRepository(name);
+    await repository.init();
+    await repository.createBook(book({ id: 'book-1', genres: ['classic'] }));
+
+    await repository.patchBook('book-1', {
+      id: 'other',
+      title: 'Nuevo título',
+      genres: ['mystery', 'mystery', 'unknown'] as unknown as Book['genres'],
+    });
+
+    const patched = repository.books()[0];
+    expect(patched.id).toBe('book-1');
+    expect(patched.title).toBe('Nuevo título');
+    expect(patched.genres).toEqual(['mystery']);
+    expect(patched.updatedAt).not.toBe('2026-01-01T00:00:00.000Z');
+
+    const reopened = new LocalRepository(name);
+    await reopened.init();
+    expect(reopened.books()[0]?.title).toBe('Nuevo título');
+    expect(reopened.books()[0]?.genres).toEqual(['mystery']);
+  });
+
+  it('does nothing for an unknown book id', async () => {
+    const repository = new LocalRepository(databaseName());
+    await repository.init();
+    await repository.createBook(book({ id: 'book-1' }));
+
+    await repository.patchBook('missing', { title: 'Fantasma' });
+
+    expect(repository.books()).toHaveLength(1);
+    expect(repository.books()[0].title).toBe('Cien años de soledad');
+  });
+
+  it('rolls back the optimistic update when the write fails', async () => {
+    const repository = new LocalRepository(databaseName());
+    await repository.init();
+    await repository.createBook(book({ id: 'book-1' }));
+
+    closeDatabase(repository);
+
+    await expect(repository.patchBook('book-1', { title: 'Nuevo título' })).rejects.toThrow();
+    expect(repository.books()[0].title).toBe('Cien años de soledad');
+  });
+});
+
+describe('LocalRepository.deleteShelf', () => {
+  it('refuses to delete the favorites shelf', async () => {
+    const repository = new LocalRepository(databaseName());
+    await repository.init();
+    const favorites = repository.shelves()[0];
+
+    await repository.createBook(book({ id: 'book-1', shelfIds: [favorites.id] }));
+
+    await expect(repository.deleteShelf(favorites.id)).rejects.toThrow('favorites');
+    expect(repository.shelves().map((entry) => entry.id)).toContain(favorites.id);
+    expect(repository.books()[0].shelfIds).toEqual([favorites.id]);
+  });
+
+  it('detaches the shelf from its books and removes it', async () => {
+    const repository = new LocalRepository(databaseName());
+    await repository.init();
+    await repository.saveShelf(shelf({ id: 'shelf-1' }));
+    await repository.createBook(book({ id: 'book-1', shelfIds: ['shelf-1'] }));
+
+    await repository.deleteShelf('shelf-1');
+
+    expect(repository.shelves().some((entry) => entry.id === 'shelf-1')).toBe(false);
+    expect(repository.books()[0].shelfIds).toEqual([]);
+  });
+
+  it('rolls back shelves and books when the write fails', async () => {
+    const repository = new LocalRepository(databaseName());
+    await repository.init();
+    await repository.saveShelf(shelf({ id: 'shelf-1' }));
+    await repository.createBook(book({ id: 'book-1', shelfIds: ['shelf-1'] }));
+
+    closeDatabase(repository);
+
+    await expect(repository.deleteShelf('shelf-1')).rejects.toThrow();
+    expect(repository.shelves().some((entry) => entry.id === 'shelf-1')).toBe(true);
+    expect(repository.books()[0].shelfIds).toEqual(['shelf-1']);
+  });
+});
+
+describe('LocalRepository.deleteLoan', () => {
+  it('removes the loan', async () => {
+    const repository = new LocalRepository(databaseName());
+    await repository.init();
+    await repository.createBook(book({ id: 'book-1' }));
+    await repository.saveLoan(loan());
+
+    await repository.deleteLoan('loan-1');
+
+    expect(repository.loans()).toEqual([]);
+  });
+
+  it('rolls back when the write fails', async () => {
+    const repository = new LocalRepository(databaseName());
+    await repository.init();
+    await repository.createBook(book({ id: 'book-1' }));
+    await repository.saveLoan(loan());
+
+    closeDatabase(repository);
+
+    await expect(repository.deleteLoan('loan-1')).rejects.toThrow();
+    expect(repository.loans().map((entry) => entry.id)).toEqual(['loan-1']);
+  });
+});
+
+describe('LocalRepository covers', () => {
+  it('getCovers returns stored covers by id and null for missing ones', async () => {
+    const repository = new LocalRepository(databaseName());
+    await repository.init();
+    await repository.createBook(book({ id: 'book-1' }));
+    await repository.saveCover('book-1', new Blob(['cover'], { type: 'image/jpeg' }));
+
+    expect((await repository.getCovers([])).size).toBe(0);
+
+    const covers = await repository.getCovers(['book-1', 'missing']);
+    expect(covers.size).toBe(2);
+    // fake-indexeddb does not clone jsdom's Blob, so only presence is checked.
+    expect(covers.get('book-1')).not.toBeNull();
+    expect(covers.get('missing')).toBeNull();
+  });
+
+  it('deleteCover removes the stored cover', async () => {
+    const repository = new LocalRepository(databaseName());
+    await repository.init();
+    await repository.createBook(book({ id: 'book-1' }));
+    await repository.saveCover('book-1', new Blob(['cover'], { type: 'image/jpeg' }));
+
+    expect(await repository.getCover('book-1')).not.toBeNull();
+
+    await repository.deleteCover('book-1');
+
+    expect(await repository.getCover('book-1')).toBeNull();
+    expect((await repository.getCovers(['book-1'])).get('book-1')).toBeNull();
   });
 });

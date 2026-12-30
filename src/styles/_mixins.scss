@@ -1,4 +1,7 @@
 $breakpoint-sm: 30rem;
+// Mobile shell breakpoint: keep in sync with MOBILE_MEDIA_QUERY in
+// src/app/layout/layout.service.ts — `until` below compiles to the same
+// max-width: 47.9375rem, and both sides use rem so they always agree.
 $breakpoint-md: 48rem;
 $breakpoint-lg: 64rem;
 $breakpoint-xl: 75rem;

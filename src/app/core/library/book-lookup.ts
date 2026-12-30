@@ -2,6 +2,7 @@ import { genresFromSubjects } from '../metadata/genres';
 import type { BookMetadata, IsbnLookup } from '../metadata/metadata';
 import { REQUIRED_FIELDS, type Book, type RequiredField } from '../models';
 import { isBookComplete } from './book-actions';
+import { cleanOptionalText } from './clean-text';
 
 /** Required bibliographic fields the book is still missing, in canonical order. */
 export function missingRequiredFields(
@@ -48,7 +49,7 @@ export function lookupPatch(book: Book, lookup: IsbnLookup): Partial<Book> {
   const patch: Partial<Book> = {};
 
   if (!book.title.trim()) {
-    const title = cleanText(metadata.title);
+    const title = cleanOptionalText(metadata.title);
     if (title) {
       patch.title = title;
     }
@@ -69,8 +70,8 @@ export function lookupPatch(book: Book, lookup: IsbnLookup): Partial<Book> {
     patch.isbn10 = metadata.isbn10;
   }
 
-  if (!cleanText(book.publisher)) {
-    const publisher = cleanText(metadata.publisher);
+  if (!cleanOptionalText(book.publisher)) {
+    const publisher = cleanOptionalText(metadata.publisher);
     if (publisher) {
       patch.publisher = publisher;
     }
@@ -84,8 +85,8 @@ export function lookupPatch(book: Book, lookup: IsbnLookup): Partial<Book> {
     patch.pages = metadata.pages;
   }
 
-  if (!cleanText(book.language)) {
-    const language = cleanText(metadata.language);
+  if (!cleanOptionalText(book.language)) {
+    const language = cleanOptionalText(metadata.language);
     if (language) {
       patch.language = language;
     }
@@ -95,8 +96,8 @@ export function lookupPatch(book: Book, lookup: IsbnLookup): Partial<Book> {
     patch.format = metadata.format;
   }
 
-  if (!cleanText(book.synopsis)) {
-    const synopsis = cleanText(metadata.synopsis);
+  if (!cleanOptionalText(book.synopsis)) {
+    const synopsis = cleanOptionalText(metadata.synopsis);
     if (synopsis) {
       patch.synopsis = synopsis;
     }
@@ -110,7 +111,7 @@ export function lookupPatch(book: Book, lookup: IsbnLookup): Partial<Book> {
   }
 
   if (book.cover.kind === 'none') {
-    const coverUrl = cleanText(metadata.coverUrl);
+    const coverUrl = cleanOptionalText(metadata.coverUrl);
     if (coverUrl) {
       patch.cover = { kind: 'remote', url: coverUrl };
     }
@@ -140,9 +141,4 @@ function isBookCompleteAfter(
     authors: changes.authors ?? book.authors,
     cover: changes.cover ?? book.cover,
   });
-}
-
-function cleanText(value: string | undefined): string | undefined {
-  const trimmed = value?.trim();
-  return trimmed ? trimmed : undefined;
 }

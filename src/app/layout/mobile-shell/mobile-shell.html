@@ -16,8 +16,8 @@
   <a
     class="mobile-tabs__tab"
     routerLink="/library"
-    [class.mobile-tabs__tab--active]="isLibraryActive()"
-    [attr.aria-current]="isLibraryActive() ? 'page' : null"
+    [class.mobile-tabs__tab--active]="navigation.isLibraryActive()"
+    [attr.aria-current]="navigation.isLibraryActive() ? 'page' : null"
   >
     <app-icon name="books" />
     <span class="mobile-tabs__label" [class.visually-hidden]="hideTabLabels()">{{
