@@ -32,6 +32,6 @@
   <p class="field__error" role="alert">{{ 'book.coverError' | transloco }}</p>
 }
 
-@if (saved()) {
-  <p class="visually-hidden" role="status">{{ 'book.coverSaved' | transloco }}</p>
-}
+<p class="visually-hidden" role="status">
+  {{ saved() ? ('book.coverSaved' | transloco) : '' }}
+</p>

@@ -2,10 +2,11 @@ import { DestroyRef, DOCUMENT, inject, Service, signal } from '@angular/core';
 
 /**
  * Mobile shell breakpoint. Keep in sync with `$breakpoint-md` (48rem) in
- * `src/styles/_mixins.scss`, whose `until` mixin compiles to
- * `max-width: 47.9375rem` — 767px at the default root font size.
+ * `src/styles/_mixins.scss`, whose `until` mixin compiles to the same
+ * `max-width: 47.9375rem`. Both sides use rem so they always agree,
+ * whatever the browser's initial font size is.
  */
-export const MOBILE_MEDIA_QUERY = '(max-width: 767px)';
+export const MOBILE_MEDIA_QUERY = '(max-width: 47.9375rem)';
 
 @Service()
 export class LayoutService {

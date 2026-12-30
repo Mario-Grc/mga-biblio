@@ -39,6 +39,8 @@ describe('LayoutService', () => {
   });
 
   it('reports mobile from the initial media query state', () => {
+    // Same unit and value as the SCSS `until($breakpoint-md)` mixin.
+    expect(MOBILE_MEDIA_QUERY).toBe('(max-width: 47.9375rem)');
     expect(TestBed.inject(LayoutService).isMobile()).toBe(true);
   });
 

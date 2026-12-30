@@ -13,7 +13,10 @@ const LIBRARY_ACTIVE_OPTIONS = {
 @Service()
 export class ShellNavigation {
   private readonly router = inject(Router);
-  private readonly shelfDialogs = new WeakMap<ViewContainerRef, ComponentRef<ShelfDialog>>();
+  private readonly shelfDialogs = new WeakMap<
+    ViewContainerRef,
+    Promise<ComponentRef<ShelfDialog>>
+  >();
 
   isLibraryActive(): boolean {
     return (
@@ -24,16 +27,25 @@ export class ShellNavigation {
   }
 
   async openShelfDialog(host: ViewContainerRef): Promise<void> {
-    let dialog = this.shelfDialogs.get(host);
+    let pending = this.shelfDialogs.get(host);
 
-    if (!dialog) {
-      const { ShelfDialog: ShelfDialogComponent } =
-        await import('../shared/shelf-dialog/shelf-dialog');
-      dialog = host.createComponent(ShelfDialogComponent);
-      dialog.changeDetectorRef.detectChanges();
-      this.shelfDialogs.set(host, dialog);
+    if (!pending) {
+      // Cache the promise before awaiting so concurrent opens share one dialog.
+      pending = this.createShelfDialog(host);
+      this.shelfDialogs.set(host, pending);
     }
 
-    dialog.instance.open();
+    (await pending).instance.open();
+  }
+
+  private async createShelfDialog(
+    host: ViewContainerRef,
+  ): Promise<ComponentRef<ShelfDialog>> {
+    const { ShelfDialog: ShelfDialogComponent } =
+      await import('../shared/shelf-dialog/shelf-dialog');
+    const dialog = host.createComponent(ShelfDialogComponent);
+    dialog.changeDetectorRef.detectChanges();
+
+    return dialog;
   }
 }

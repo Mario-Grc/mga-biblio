@@ -528,7 +528,8 @@
     },
     "shelves": {
       "description": "Create, rename and delete shelves. Deleting a shelf doesn't delete its books.",
-      "loading": "Loading shelves"
+      "loading": "Loading shelves",
+      "unavailable": "Unavailable until the library loads."
     },
     "backup": {
       "title": "Backup",

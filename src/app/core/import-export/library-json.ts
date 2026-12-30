@@ -12,7 +12,6 @@ import {
   type CoverRef,
   type FinishedReading,
   type Loan,
-  type LoanDirection,
   type Ownership,
   type ReadingStatus,
   type ReviewReason,

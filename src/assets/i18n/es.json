@@ -528,7 +528,8 @@
     },
     "shelves": {
       "description": "Crea, renombra y elimina estanterías. Eliminar una estantería no borra sus libros.",
-      "loading": "Cargando estanterías"
+      "loading": "Cargando estanterías",
+      "unavailable": "No disponible hasta que se cargue la biblioteca."
     },
     "backup": {
       "title": "Copia de seguridad",

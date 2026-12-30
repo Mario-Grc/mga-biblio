@@ -348,6 +348,8 @@
       </p>
     } @else if (!shelvesError()) {
       <p class="settings__notice" role="status">{{ 'settings.shelves.loading' | transloco }}</p>
+    } @else {
+      <p class="settings__notice" role="status">{{ 'settings.shelves.unavailable' | transloco }}</p>
     }
 
     @if (deleteError()) {

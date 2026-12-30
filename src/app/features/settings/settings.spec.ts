@@ -84,6 +84,7 @@ describe('Settings', () => {
   });
 
   it('shows the library load error with a retry action', () => {
+    repository.ready.set(false);
     repository.initializationError.set(new Error('failed'));
 
     const fixture = TestBed.createComponent(Settings);
@@ -93,6 +94,9 @@ describe('Settings', () => {
 
     expect(element.querySelector('app-repository-state')).not.toBeNull();
     expect(element.querySelector('app-repository-state .button--primary')).not.toBeNull();
+    expect(
+      element.querySelector('[aria-labelledby="settings-shelves"]')?.textContent,
+    ).toContain('Unavailable');
   });
 
   it('shows the registered sources with their saved switches', () => {

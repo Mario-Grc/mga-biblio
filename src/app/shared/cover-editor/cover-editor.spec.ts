@@ -64,6 +64,8 @@ describe('CoverEditor', () => {
 
     expect(element.querySelector('button')?.textContent).toContain('Cambiar portada');
     expect(element.textContent).not.toContain('Recuperar la portada original');
+    // The saved live region is always mounted (empty until a save succeeds).
+    expect(element.querySelector('.visually-hidden')?.textContent?.trim()).toBe('');
   });
 
   it('uploads the selected file as the new cover', async () => {
