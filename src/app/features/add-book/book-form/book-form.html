@@ -1,4 +1,8 @@
 <form [formRoot]="form()" novalidate>
+  @if (noticeKey(); as notice) {
+    <p class="form-notice" role="status">{{ notice | transloco }}</p>
+  }
+
   @if (showCover()) {
     <div class="cover-field" role="group" aria-labelledby="book-cover-label">
       <span id="book-cover-label" class="field__label">{{ 'addBook.cover' | transloco }}</span>
@@ -37,10 +41,6 @@
         <span class="field__error" role="alert">{{ 'addBook.coverError' | transloco }}</span>
       }
     </div>
-  }
-
-  @if (noticeKey(); as notice) {
-    <p class="form-notice" role="status">{{ notice | transloco }}</p>
   }
 
   <div class="form-grid">
