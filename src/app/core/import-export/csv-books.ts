@@ -285,7 +285,9 @@ function splitValues(value: string): string[] {
 }
 
 function parseOwnership(value: string): Ownership {
-  return value.trim() === 'wishlist' ? 'wishlist' : 'owned';
+  const cleaned = value.trim();
+
+  return cleaned === 'wishlist' || cleaned === 'borrowed' ? cleaned : 'owned';
 }
 
 function parseReadingStatus(value: string): ReadingStatus {

@@ -312,9 +312,9 @@ describe('BookDetail', () => {
     expect(element(fixture).querySelector('.book-detail__note-text')!.textContent).toContain(
       'Primera impresión',
     );
-    const announcement = Array.from(
-      element(fixture).querySelectorAll('[role="status"]'),
-    ).find((region) => region.textContent?.includes('Nota guardada'));
+    const announcement = Array.from(element(fixture).querySelectorAll('[role="status"]')).find(
+      (region) => region.textContent?.includes('Nota guardada'),
+    );
     expect(announcement).not.toBeUndefined();
   });
 
@@ -492,11 +492,42 @@ describe('BookDetail', () => {
     expect(element(fixture).querySelector('#book-loan-title')!.textContent).toContain('Marta');
     expect(element(fixture).querySelector('.notice__text')!.textContent).toContain('2026');
 
-    await fixture.componentInstance.returnLoan();
+    await fixture.componentInstance.returnLoan(loan);
     await settle(fixture);
 
     expect(repository.loans()[0].returnedAt).toBe(localToday());
     expect(element(fixture).querySelector('.notice--row')).toBeNull();
+  });
+
+  it('shows who lent the book to us and marks it as returned', async () => {
+    const book = {
+      ...sample.books[0],
+      ownership: 'borrowed' as const,
+      cover: { kind: 'none' as const },
+    };
+    const loan: Loan = {
+      id: 'loan-2',
+      bookId: book.id,
+      direction: 'borrowed',
+      person: 'Diego',
+      since: '2026-01-10',
+      due: '2026-02-10',
+    };
+    setBook(book);
+    repository.loans.set([loan]);
+    const fixture = create(book.id);
+    const root = element(fixture);
+
+    expect(root.querySelector('#book-borrowed-title')!.textContent).toContain('Diego');
+    // A borrowed book has no shelves, no favourite and cannot be lent.
+    expect(root.querySelector('.book-detail__shelves-controls')).toBeNull();
+    expect(root.querySelector('.button-row .button--primary')).toBeNull();
+
+    await fixture.componentInstance.returnLoan(loan);
+    await settle(fixture);
+
+    expect(repository.loans()[0].returnedAt).toBe(localToday());
+    expect(root.querySelector('#book-borrowed-title')).toBeNull();
   });
 
   it('restores the original cover of a book with a custom one', async () => {

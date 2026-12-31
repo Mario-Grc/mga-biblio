@@ -36,7 +36,9 @@ const RETRY_DELAY_MS = 1000;
         </span>
       }
 
-      @if (lent()) {
+      @if (borrowed()) {
+        <app-status-pill class="cover__badge" [label]="'library.borrowed' | transloco" />
+      } @else if (lent()) {
         <app-status-pill class="cover__badge" [label]="'library.lent' | transloco" />
       }
     </div>
@@ -45,6 +47,8 @@ const RETRY_DELAY_MS = 1000;
 export class Cover {
   readonly book = input.required<CoverSubject>();
   readonly lent = input(false);
+  /** A book someone lent to us (LOAN-07); the borrowed badge replaces the lent one. */
+  readonly borrowed = input(false);
   // The first cover of a list is usually the LCP image, so it must not be lazy (NG0913).
   readonly priority = input(false);
   /** Thumbnails download the medium Open Library cover; the detail page keeps the large one. */

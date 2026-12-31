@@ -6,12 +6,14 @@ import {
   DEFAULT_LIBRARY_VIEW,
   GRID_SIZE_STORAGE_KEY,
   GridSize,
+  HIDE_BORROWED_STORAGE_KEY,
   LIBRARY_VIEW_STORAGE_KEY,
   LibraryViewMode,
   MOSAIC_HIDE_UNKNOWN_STORAGE_KEY,
   isGridSize,
   isLibraryViewMode,
   parseCoverOnly,
+  parseHideBorrowed,
   parseMosaicHideUnknown,
 } from './library-view';
 
@@ -21,11 +23,13 @@ export class LibraryViewService {
   private readonly coverOnlyState = signal<boolean>(this.readCoverOnly());
   private readonly modeState = signal<LibraryViewMode>(this.readMode());
   private readonly hideUnknownPagesState = signal<boolean>(this.readHideUnknownPages());
+  private readonly hideBorrowedState = signal<boolean>(this.readHideBorrowed());
 
   readonly gridSize = this.gridSizeState.asReadonly();
   readonly coverOnly = this.coverOnlyState.asReadonly();
   readonly mode = this.modeState.asReadonly();
   readonly hideUnknownPages = this.hideUnknownPagesState.asReadonly();
+  readonly hideBorrowed = this.hideBorrowedState.asReadonly();
 
   setGridSize(size: GridSize): void {
     if (!isGridSize(size)) {
@@ -55,6 +59,11 @@ export class LibraryViewService {
     writeDeviceValue(MOSAIC_HIDE_UNKNOWN_STORAGE_KEY, String(hideUnknownPages));
   }
 
+  setHideBorrowed(hideBorrowed: boolean): void {
+    this.hideBorrowedState.set(hideBorrowed);
+    writeDeviceValue(HIDE_BORROWED_STORAGE_KEY, String(hideBorrowed));
+  }
+
   private readGridSize(): GridSize {
     const stored = readDeviceValue(GRID_SIZE_STORAGE_KEY);
     return isGridSize(stored) ? stored : DEFAULT_GRID_SIZE;
@@ -71,5 +80,9 @@ export class LibraryViewService {
 
   private readHideUnknownPages(): boolean {
     return parseMosaicHideUnknown(readDeviceValue(MOSAIC_HIDE_UNKNOWN_STORAGE_KEY));
+  }
+
+  private readHideBorrowed(): boolean {
+    return parseHideBorrowed(readDeviceValue(HIDE_BORROWED_STORAGE_KEY));
   }
 }

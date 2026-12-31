@@ -126,6 +126,10 @@ export class LibraryToolbar {
     this.view.setHideUnknownPages((event.target as HTMLInputElement).checked);
   }
 
+  setHideBorrowed(event: Event): void {
+    this.view.setHideBorrowed((event.target as HTMLInputElement).checked);
+  }
+
   closePanel(details: HTMLDetailsElement): void {
     details.open = false;
   }

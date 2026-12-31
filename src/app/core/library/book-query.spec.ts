@@ -1,14 +1,17 @@
 import type { Book, Loan } from '../models';
 import {
   activeLoanFor,
+  activeLoanForDirection,
   booksForReview,
   booksInShelf,
+  borrowedBookIds,
   type BookFilters,
   countByStatus,
   filterBooks,
   findBooksByIsbn,
   isBookFormat,
   isBookSort,
+  isCatalogBook,
   isLoanOverdue,
   isStatusFilter,
   lentBookIds,
@@ -143,13 +146,20 @@ describe('book-query', () => {
     expect(result.map((book) => book.id)).toEqual(['both']);
   });
 
-  it('only includes owned books', () => {
+  it('includes owned and borrowed books but not the wishlist', () => {
     const books = [
       createBook({ id: 'owned' }),
+      createBook({ id: 'borrowed', ownership: 'borrowed' }),
       createBook({ id: 'wishlist', ownership: 'wishlist' }),
     ];
 
-    expect(filterBooks(books, emptyFilters()).map((book) => book.id)).toEqual(['owned']);
+    expect(filterBooks(books, emptyFilters()).map((book) => book.id)).toEqual([
+      'owned',
+      'borrowed',
+    ]);
+    expect(isCatalogBook(books[0])).toBe(true);
+    expect(isCatalogBook(books[1])).toBe(true);
+    expect(isCatalogBook(books[2])).toBe(false);
   });
 
   it('sorts by recent, title, author, rating and year', () => {
@@ -316,6 +326,39 @@ describe('book-query', () => {
     expect(activeLoanFor(book, loans)?.id).toBe('active');
   });
 
+  it('finds the active loan of the given direction', () => {
+    const book = createBook();
+    const loans: Loan[] = [
+      {
+        id: 'borrowed',
+        bookId: book.id,
+        direction: 'borrowed',
+        person: 'Diego',
+        since: '2024-03-01',
+      },
+      {
+        id: 'active',
+        bookId: book.id,
+        direction: 'lent',
+        person: 'Lucía',
+        since: '2024-04-01',
+      },
+      {
+        id: 'returned',
+        bookId: book.id,
+        direction: 'borrowed',
+        person: 'Diego',
+        since: '2023-01-01',
+        returnedAt: '2023-06-01',
+      },
+    ];
+
+    expect(activeLoanForDirection(book, loans, 'borrowed')?.id).toBe('borrowed');
+    expect(activeLoanForDirection(book, loans, 'lent')?.id).toBe('active');
+    // `activeLoanFor` keeps the lent-only behaviour.
+    expect(activeLoanFor(book, loans)?.id).toBe('active');
+  });
+
   it('marks a lent loan as overdue after its due date', () => {
     const loan: Loan = {
       id: 'loan',
@@ -329,6 +372,22 @@ describe('book-query', () => {
     expect(isLoanOverdue(loan, '2024-02-02')).toBe(true);
     expect(isLoanOverdue(loan, '2024-02-01')).toBe(false);
     expect(isLoanOverdue({ ...loan, returnedAt: '2024-02-02' }, '2024-03-01')).toBe(false);
+  });
+
+  it('marks a received loan as overdue the same way (LOAN-07)', () => {
+    const loan: Loan = {
+      id: 'loan',
+      bookId: 'book-1',
+      direction: 'borrowed',
+      person: 'Diego',
+      since: '2024-01-01',
+      due: '2024-02-01',
+    };
+
+    expect(isLoanOverdue(loan, '2024-02-02')).toBe(true);
+    expect(isLoanOverdue(loan, '2024-02-01')).toBe(false);
+    expect(isLoanOverdue({ ...loan, returnedAt: '2024-02-02' }, '2024-03-01')).toBe(false);
+    expect(isLoanOverdue({ ...loan, due: undefined }, '2024-03-01')).toBe(false);
   });
 
   it('validates query values', () => {
@@ -393,6 +452,27 @@ describe('lentBookIds', () => {
 
     expect(lentBookIds(loans)).toEqual(new Set(['book-1']));
     expect(lentBookIds([])).toEqual(new Set());
+  });
+});
+
+describe('borrowedBookIds', () => {
+  it('collects only books with an active borrowed loan', () => {
+    const loans: Loan[] = [
+      { id: 'loan-1', bookId: 'book-1', direction: 'borrowed', person: 'Mara', since: '2026-01-01' },
+      {
+        id: 'loan-2',
+        bookId: 'book-2',
+        direction: 'borrowed',
+        person: 'Luis',
+        since: '2026-01-01',
+        returnedAt: '2026-02-01',
+      },
+      { id: 'loan-3', bookId: 'book-3', direction: 'lent', person: 'Ana', since: '2026-01-01' },
+      { id: 'loan-4', bookId: 'book-1', direction: 'borrowed', person: 'Mara', since: '2026-03-01' },
+    ];
+
+    expect(borrowedBookIds(loans)).toEqual(new Set(['book-1']));
+    expect(borrowedBookIds([])).toEqual(new Set());
   });
 });
 

@@ -49,23 +49,36 @@ describe('ShellStateService', () => {
     TestBed.resetTestingModule();
   });
 
-  it('counts only active lent loans and their overdue ones', () => {
-    repository.books.set([book('book-1'), book('book-2'), book('book-3', 'wishlist')]);
+  it('counts active loans of both directions and their overdue ones', () => {
+    repository.books.set([
+      book('book-1'),
+      book('book-2'),
+      book('book-3', 'wishlist'),
+      book('book-4', 'borrowed'),
+    ]);
     repository.loans.set([
       loan({ id: 'lent-overdue', due: '2000-02-01' }),
-      loan({ id: 'borrowed', direction: 'borrowed', due: '2000-01-01' }),
+      loan({ id: 'borrowed-overdue', bookId: 'book-4', direction: 'borrowed', due: '2000-01-01' }),
       loan({ id: 'returned', returnedAt: '2000-02-01' }),
     ]);
 
-    expect(state.libraryCount()).toBe(2);
+    // The catalogue includes borrowed books; the wishlist stays out.
+    expect(state.libraryCount()).toBe(3);
     expect(state.wishlistCount()).toBe(1);
-    expect(state.loansCount()).toBe(1);
-    expect(state.overdueCount()).toBe(1);
+    expect(state.loansCount()).toBe(2);
+    expect(state.overdueCount()).toBe(2);
   });
 
   it('ignores loans whose book no longer exists', () => {
     repository.books.set([book('book-1')]);
     repository.loans.set([loan({ id: 'orphan', bookId: 'missing', due: '2000-02-01' })]);
+
+    expect(state.loansCount()).toBe(0);
+    expect(state.overdueCount()).toBe(0);
+
+    repository.loans.set([
+      loan({ id: 'orphan-borrowed', bookId: 'missing', direction: 'borrowed', due: '2000-02-01' }),
+    ]);
 
     expect(state.loansCount()).toBe(0);
     expect(state.overdueCount()).toBe(0);

@@ -24,7 +24,41 @@
       </p>
     }
 
-    @if (active().length === 0 && history().length === 0) {
+    <div class="loans__controls">
+      <fieldset class="segmented loans__direction">
+        <legend class="visually-hidden">{{ 'loans.direction' | transloco }}</legend>
+
+        <label class="segmented__option">
+          <input
+            type="radio"
+            name="loan-direction"
+            value="lent"
+            [checked]="direction() === 'lent'"
+            (change)="setDirection('lent')"
+          />
+          <span>{{ 'loans.tabLent' | transloco }}</span>
+        </label>
+
+        <label class="segmented__option">
+          <input
+            type="radio"
+            name="loan-direction"
+            value="borrowed"
+            [checked]="direction() === 'borrowed'"
+            (change)="setDirection('borrowed')"
+          />
+          <span>{{ 'loans.tabBorrowed' | transloco }}</span>
+        </label>
+      </fieldset>
+
+      @if (direction() === 'borrowed') {
+        <button class="button button--primary" type="button" (click)="openBorrowedDialog()">
+          {{ 'loans.addBorrowed' | transloco }}
+        </button>
+      }
+    </div>
+
+    @if (hasNoLoans()) {
       <app-empty-state
         [title]="'loans.emptyTitle' | transloco"
         [description]="'loans.emptyDescription' | transloco"
@@ -36,11 +70,28 @@
     } @else {
       <section class="loans__section" aria-labelledby="loans-active-title">
         <h2 class="loans__section-title" id="loans-active-title">
-          {{ 'loans.activeTitle' | transloco }}
+          {{
+            (direction() === 'lent' ? 'loans.activeTitle' : 'loans.activeBorrowedTitle') | transloco
+          }}
         </h2>
 
         @if (active().length === 0) {
-          <p class="loans__empty">{{ 'loans.activeEmpty' | transloco }}</p>
+          <p class="loans__empty">
+            {{
+              (direction() === 'lent' ? 'loans.activeEmpty' : 'loans.activeBorrowedEmpty')
+                | transloco
+            }}
+          </p>
+
+          @if (direction() === 'borrowed') {
+            <button
+              class="button button--secondary loans__empty-action"
+              type="button"
+              (click)="openBorrowedDialog()"
+            >
+              {{ 'loans.addBorrowed' | transloco }}
+            </button>
+          }
         } @else {
           <p class="loans__summary">
             {{
@@ -129,7 +180,10 @@
                 <div class="loans__history-body">
                   <h3 class="loans__history-title">{{ item.book.title }}</h3>
                   <p class="loans__history-person">
-                    {{ 'loans.lentTo' | transloco: { person: item.loan.person } }}
+                    {{
+                      (direction() === 'lent' ? 'loans.lentTo' : 'loans.borrowedReturned')
+                        | transloco: { person: item.loan.person }
+                    }}
                   </p>
                 </div>
 
@@ -142,5 +196,7 @@
         </section>
       }
     }
+
+    <app-borrowed-loan-dialog (saved)="onBorrowedAdded($event)" />
   }
 </main>

@@ -16,12 +16,23 @@ import {
   toggleShelf as toggleShelfId,
 } from '../../core/library/book-actions';
 import { lookupPatch, missingRequiredFields } from '../../core/library/book-lookup';
-import { activeLoanFor, isLoanOverdue } from '../../core/library/book-query';
+import {
+  activeLoanFor,
+  activeLoanForDirection,
+  isLoanOverdue,
+} from '../../core/library/book-query';
 import { canLend, markLoanReturned } from '../../core/library/loan-actions';
 import { sortShelves } from '../../core/library/shelf-actions';
 import type { IsbnLookup } from '../../core/metadata/metadata';
 import { MetadataService } from '../../core/metadata/metadata.service';
-import type { Book, FinishedReading, ReadingStatus, RequiredField, Shelf } from '../../core/models';
+import type {
+  Book,
+  FinishedReading,
+  Loan,
+  ReadingStatus,
+  RequiredField,
+  Shelf,
+} from '../../core/models';
 import { FAVORITES_SHELF_ID } from '../../core/models';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
@@ -122,6 +133,10 @@ export class BookDetail {
     const book = this.book();
     return book ? activeLoanFor(book, this.repository.loans()) : undefined;
   });
+  readonly activeBorrowedLoan = computed(() => {
+    const book = this.book();
+    return book ? activeLoanForDirection(book, this.repository.loans(), 'borrowed') : undefined;
+  });
   readonly canLendBook = computed(() => {
     const book = this.book();
     return book ? canLend(book, this.repository.loans()) : false;
@@ -130,18 +145,12 @@ export class BookDetail {
     const loan = this.activeLoan();
     return loan ? isLoanOverdue(loan, localToday()) : false;
   });
-  readonly loanDates = computed(() => {
-    const loan = this.activeLoan();
-
-    if (!loan) {
-      return null;
-    }
-
-    return {
-      since: this.format.formatDate(loan.since),
-      due: loan.due ? this.format.formatDate(loan.due) : null,
-    };
+  readonly isBorrowedOverdue = computed(() => {
+    const loan = this.activeBorrowedLoan();
+    return loan ? isLoanOverdue(loan, localToday()) : false;
   });
+  readonly loanDates = computed(() => this.formatLoanDates(this.activeLoan()));
+  readonly borrowedLoanDates = computed(() => this.formatLoanDates(this.activeBorrowedLoan()));
 
   readonly showReviewBanner = computed(() => this.book()?.review !== undefined);
   readonly missingFields = computed<RequiredField[]>(() => {
@@ -514,10 +523,8 @@ export class BookDetail {
     }
   }
 
-  async returnLoan(): Promise<void> {
-    const loan = this.activeLoan();
-
-    if (!loan || this.loanSaving()) {
+  async returnLoan(loan: Loan): Promise<void> {
+    if (this.loanSaving()) {
       return;
     }
 
@@ -531,6 +538,17 @@ export class BookDetail {
     } finally {
       this.loanSaving.set(false);
     }
+  }
+
+  private formatLoanDates(loan: Loan | undefined): { since: string; due: string | null } | null {
+    if (!loan) {
+      return null;
+    }
+
+    return {
+      since: this.format.formatDate(loan.since),
+      due: loan.due ? this.format.formatDate(loan.due) : null,
+    };
   }
 
   setStatus(event: Event): void {

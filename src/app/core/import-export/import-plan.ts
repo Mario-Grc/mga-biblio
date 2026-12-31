@@ -10,7 +10,7 @@ import {
   type Shelf,
   type UserSettings,
 } from '../models';
-import { asWishlistBook, parseIsbnFields } from './book-fields';
+import { asBorrowedBook, asWishlistBook, parseIsbnFields } from './book-fields';
 import type { CsvImportData, CsvRowError } from './csv-books';
 import { createShelfResolver, type ShelfImportInput } from './import-shelves';
 import type { ParsedLibrary } from './library-json';
@@ -125,6 +125,10 @@ export function prepareLibraryImport(
       return asWishlistBook(book);
     }
 
+    if (book.ownership === 'borrowed') {
+      return asBorrowedBook(book);
+    }
+
     return {
       ...book,
       shelfIds: uniqueStrings(
@@ -196,12 +200,7 @@ export function previewImport(
   mode: ImportConflictMode,
   options: { now: string },
 ): ImportPreview {
-  const { plan, usedShelves, loans, covers } = planImport(
-    preparation,
-    current,
-    mode,
-    options.now,
-  );
+  const { plan, usedShelves, loans, covers } = planImport(preparation, current, mode, options.now);
 
   return {
     totalBooks: preparation.books.length + preparation.errors.length + preparation.droppedBooks,
@@ -260,8 +259,9 @@ export function combineBooks(local: Book, imported: Book, now: string): Book {
   const title = local.title.trim() ? local.title : imported.title;
   const authors = local.authors.length > 0 ? local.authors : imported.authors;
   const isbn = combineIsbn(local, imported);
+  // Only owned books sit on shelves: wishlist and borrowed stay empty.
   const shelfIds =
-    local.ownership === 'wishlist' ? [] : uniqueStrings([...local.shelfIds, ...imported.shelfIds]);
+    local.ownership === 'owned' ? uniqueStrings([...local.shelfIds, ...imported.shelfIds]) : [];
   const cover =
     local.cover.kind === 'custom'
       ? local.cover
@@ -309,7 +309,7 @@ export function combineBooks(local: Book, imported: Book, now: string): Book {
     updatedAt: now,
   };
 
-  const normalized = result.ownership === 'wishlist' ? asWishlistBook(result) : result;
+  const normalized = normalizeByOwnership(result);
 
   if (!isBookComplete(normalized)) {
     normalized.review = local.review ?? 'incomplete';
@@ -359,7 +359,7 @@ function planBooks(
 
     if (!local) {
       const candidate = { ...imported, shelfIds: uniqueStrings(imported.shelfIds) };
-      const written = candidate.ownership === 'wishlist' ? asWishlistBook(candidate) : candidate;
+      const written = normalizeByOwnership(candidate);
       planned.push({ written, imported });
       finalIdByImportedId.set(imported.id, written.id);
       added += 1;
@@ -400,7 +400,16 @@ function replaceBook(local: Book, imported: Book): Book {
     review: imported.review ?? (isBookComplete(imported) ? undefined : 'incomplete'),
   };
 
-  return written.ownership === 'wishlist' ? asWishlistBook(written) : written;
+  return normalizeByOwnership(written);
+}
+
+/** Wishlist and borrowed books never carry shelves (LOAN-07 for borrowed). */
+function normalizeByOwnership(book: Book): Book {
+  if (book.ownership === 'wishlist') {
+    return asWishlistBook(book);
+  }
+
+  return book.ownership === 'borrowed' ? asBorrowedBook(book) : book;
 }
 
 function planCovers(
@@ -447,6 +456,11 @@ function planLoans(
       .filter((loan) => loan.direction === 'lent' && !loan.returnedAt)
       .map((loan) => loan.bookId),
   );
+  const localActiveBorrowed = new Set(
+    current.loans
+      .filter((loan) => loan.direction === 'borrowed' && !loan.returnedAt)
+      .map((loan) => loan.bookId),
+  );
   const importedActive = new Set<string>();
   const seenFileIds = new Set<string>();
   const loans: Loan[] = [];
@@ -464,7 +478,12 @@ function planLoans(
 
     const isActive = !loan.returnedAt;
 
-    if (isActive && (localActiveLent.has(finalBookId) || importedActive.has(finalBookId))) {
+    if (
+      isActive &&
+      ((loan.direction === 'lent' && localActiveLent.has(finalBookId)) ||
+        (loan.direction === 'borrowed' && localActiveBorrowed.has(finalBookId)) ||
+        importedActive.has(finalBookId))
+    ) {
       continue;
     }
 

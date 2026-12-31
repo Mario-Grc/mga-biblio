@@ -66,6 +66,23 @@ describe('loan-actions', () => {
     expect(created.due).toBeUndefined();
   });
 
+  it('creates a received loan when the direction is borrowed (LOAN-07)', () => {
+    expect(
+      createLoan(
+        'book-1',
+        { person: '  Diego  ', since: '2026-03-01', due: '2026-04-01' },
+        { id: 'loan-1', direction: 'borrowed' },
+      ),
+    ).toEqual({
+      id: 'loan-1',
+      bookId: 'book-1',
+      direction: 'borrowed',
+      person: 'Diego',
+      since: '2026-03-01',
+      due: '2026-04-01',
+    });
+  });
+
   it('marks a loan as returned without changing the rest', () => {
     expect(markLoanReturned(loan({ due: '2026-02-01' }), '2026-02-10')).toEqual({
       id: 'loan-1',

@@ -94,6 +94,14 @@ export function searchBooks(books: readonly Book[], query: string): Book[] {
   });
 }
 
+/**
+ * Books that are part of the catalogue: owned ones and the ones someone
+ * lent to us (LOAN-07). The wishlist is wishful thinking, not the library.
+ */
+export function isCatalogBook(book: Book): boolean {
+  return book.ownership === 'owned' || book.ownership === 'borrowed';
+}
+
 export function filterBooks(books: readonly Book[], filters: BookFilters): Book[] {
   const status = filters.status;
   const genres = new Set(filters.genres);
@@ -101,7 +109,7 @@ export function filterBooks(books: readonly Book[], filters: BookFilters): Book[
   const languages = new Set(filters.languages);
 
   return searchBooks(
-    books.filter((book) => book.ownership === 'owned'),
+    books.filter(isCatalogBook),
     filters.query,
   ).filter((book) => {
     if (status !== 'all' && book.readingStatus !== status) {
@@ -202,14 +210,22 @@ export function findBooksByIsbn(books: readonly Book[], isbn13: string): Book[] 
   return books.filter((book) => book.isbn13 === isbn13);
 }
 
-export function activeLoanFor(book: Book, loans: readonly Loan[]): Loan | undefined {
+export function activeLoanForDirection(
+  book: Book,
+  loans: readonly Loan[],
+  direction: Loan['direction'],
+): Loan | undefined {
   return loans.find(
-    (loan) => loan.bookId === book.id && loan.direction === 'lent' && !loan.returnedAt,
+    (loan) => loan.bookId === book.id && loan.direction === direction && !loan.returnedAt,
   );
 }
 
+export function activeLoanFor(book: Book, loans: readonly Loan[]): Loan | undefined {
+  return activeLoanForDirection(book, loans, 'lent');
+}
+
 export function isLoanOverdue(loan: Loan, today: string): boolean {
-  return loan.direction === 'lent' && !loan.returnedAt && !!loan.due && loan.due < today;
+  return !loan.returnedAt && !!loan.due && loan.due < today;
 }
 
 /** Genre keys present in the books, deduplicated, in first-appearance order. */
@@ -251,6 +267,19 @@ export function lentBookIds(loans: readonly Loan[]): Set<string> {
 
   for (const loan of loans) {
     if (loan.direction === 'lent' && !loan.returnedAt) {
+      ids.add(loan.bookId);
+    }
+  }
+
+  return ids;
+}
+
+/** Ids of the books with an active borrowed loan (LOAN-07). */
+export function borrowedBookIds(loans: readonly Loan[]): Set<string> {
+  const ids = new Set<string>();
+
+  for (const loan of loans) {
+    if (loan.direction === 'borrowed' && !loan.returnedAt) {
       ids.add(loan.bookId);
     }
   }

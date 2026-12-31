@@ -218,6 +218,7 @@
     "coverSizeMedium": "Medium",
     "coverSizeLarge": "Large",
     "coverOnly": "Show covers only",
+    "hideBorrowed": "Hide borrowed books",
     "close": "Close",
     "clearFilters": "Clear filters",
     "clearAll": "Clear search and filters",
@@ -251,6 +252,7 @@
     "reviewEmptyTitle": "Nothing to complete",
     "reviewEmptyDescription": "All your books have complete details.",
     "lent": "On loan",
+    "borrowed": "Borrowed",
     "rating": "{{ rating }} out of {{ max }} stars",
     "progress": "Page {{ page }} of {{ pages }}"
   },
@@ -383,12 +385,33 @@
       "person": "Enter the person's name."
     },
     "active": "Lent to {{ person }}",
+    "borrowedActive": "Loaned to you by {{ person }}",
     "activeSince": "Since {{ date }}",
     "dueBefore": "Return by {{ date }}",
     "overdueSince": "Overdue since {{ date }}",
     "return": "Mark as returned",
     "returning": "Saving...",
     "returnError": "The book could not be marked as returned. Try again."
+  },
+  "borrowedLoan": {
+    "title": "A book lent to you",
+    "close": "Close",
+    "bookTitle": "Title",
+    "authors": "Authors",
+    "authorsHint": "One per line",
+    "person": "Who lent it to you",
+    "personPlaceholder": "Person's name",
+    "since": "Since",
+    "due": "Return by",
+    "dueHint": "You can leave it empty.",
+    "save": "Add book",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "error": "The borrowed book could not be added. Try again.",
+    "errors": {
+      "required": "This field is required.",
+      "person": "Enter the person's name."
+    }
   },
   "loans": {
     "title": "Loans",
@@ -422,7 +445,19 @@
     "calendarDescription": "{{ title }} is at {{ person }}'s home. Expected back on {{ date }}.",
     "calendarFilePrefix": "return",
     "calendarSaved": "Reminder created for {{ title }}.",
-    "calendarError": "The reminder couldn't be created. Try again."
+    "calendarError": "The reminder couldn't be created. Try again.",
+    "direction": "Loan type",
+    "tabLent": "Lent",
+    "tabBorrowed": "Borrowed",
+    "addBorrowed": "Add a borrowed book",
+    "activeBorrowedTitle": "With you right now",
+    "activeBorrowedEmpty": "No one has lent you a book right now.",
+    "borrowedToday": "{{ person }} loaned it to you today",
+    "borrowedOne": "{{ person }} loaned it to you 1 day ago",
+    "borrowedMany": "{{ person }} loaned it to you {{ count }} days ago",
+    "borrowedReturned": "Returned to {{ person }}",
+    "borrowedAdded": "“{{ title }}” added as borrowed.",
+    "calendarDescriptionBorrowed": "“{{ title }}” was loaned to you by {{ person }}. Return it by {{ date }}."
   },
   "stats": {
     "title": "Statistics",

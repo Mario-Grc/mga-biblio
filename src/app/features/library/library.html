@@ -155,6 +155,7 @@
                   <app-cover
                     [book]="item.book"
                     [lent]="isLent(item.book)"
+                    [borrowed]="isBorrowed(item.book)"
                     [priority]="item.book.id === firstCoverId()"
                   />
                 </a>
@@ -178,6 +179,7 @@
                   <app-cover
                     [book]="book"
                     [lent]="isLent(book)"
+                    [borrowed]="isBorrowed(book)"
                     [priority]="book.id === firstCoverId()"
                   />
 

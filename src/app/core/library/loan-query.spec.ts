@@ -1,5 +1,11 @@
 import type { Loan } from '../models';
-import { activeLentLoans, daysSince, loanHistory } from './loan-query';
+import {
+  activeLentLoans,
+  activeLoansForDirection,
+  daysSince,
+  loanHistory,
+  loanHistoryForDirection,
+} from './loan-query';
 
 function loan(overrides: Partial<Loan> = {}): Loan {
   return {
@@ -38,6 +44,20 @@ describe('loan-query', () => {
     ]);
   });
 
+  it('lists active received loans with the same ordering (LOAN-07)', () => {
+    const loans: Loan[] = [
+      loan({ id: 'no-due', direction: 'borrowed' }),
+      loan({ id: 'later', direction: 'borrowed', due: '2026-03-20' }),
+      loan({ id: 'overdue', direction: 'borrowed', due: '2026-02-01' }),
+      loan({ id: 'returned', direction: 'borrowed', due: '2026-02-01', returnedAt: '2026-02-10' }),
+      loan({ id: 'lent', direction: 'lent', due: '2026-02-01' }),
+    ];
+
+    expect(activeLoansForDirection(loans, 'borrowed', '2026-03-01').map((item) => item.id)).toEqual(
+      ['overdue', 'later', 'no-due'],
+    );
+  });
+
   it('lists returned loans newest first', () => {
     const loans: Loan[] = [
       loan({ id: 'old', since: '2025-01-01', returnedAt: '2025-01-20' }),
@@ -47,6 +67,20 @@ describe('loan-query', () => {
     ];
 
     expect(loanHistory(loans).map((item) => item.id)).toEqual(['recent', 'old']);
+  });
+
+  it('lists returned received loans newest first (LOAN-07)', () => {
+    const loans: Loan[] = [
+      loan({ id: 'old', direction: 'borrowed', since: '2025-01-01', returnedAt: '2025-01-20' }),
+      loan({ id: 'recent', direction: 'borrowed', since: '2026-01-01', returnedAt: '2026-02-01' }),
+      loan({ id: 'active', direction: 'borrowed' }),
+      loan({ id: 'lent', direction: 'lent', returnedAt: '2026-03-01' }),
+    ];
+
+    expect(loanHistoryForDirection(loans, 'borrowed').map((item) => item.id)).toEqual([
+      'recent',
+      'old',
+    ]);
   });
 
   it('treats an empty return date as still active', () => {

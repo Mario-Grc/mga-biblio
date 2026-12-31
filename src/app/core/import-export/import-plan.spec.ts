@@ -520,6 +520,82 @@ describe('shelves, covers and loans in the plan', () => {
     expect(data.loans.map((loan) => loan.id)).toEqual(['loan-a']);
   });
 
+  it('imports a borrowed loan in replace mode and clears the shelves of its book', () => {
+    const loan: Loan = {
+      id: 'loan-b',
+      bookId: 'file-book',
+      direction: 'borrowed',
+      person: 'Diego',
+      since: '2026-01-01',
+      due: '2026-02-01',
+    };
+    const preparation = jsonPreparation({
+      books: [
+        book({
+          id: 'file-book',
+          ownership: 'borrowed',
+          shelfIds: ['classics'],
+          isbn13: '9788401352836',
+        }),
+      ],
+      loans: [loan],
+    });
+    const current = {
+      books: [book({ id: 'local-book', ownership: 'borrowed' as const, isbn13: '9788401352836' })],
+      shelves: [] as Shelf[],
+      loans: [] as Loan[],
+      settings: createDefaultUserSettings(),
+    };
+
+    const { data } = resolveImport(preparation, current, 'replace', { now: NOW });
+
+    expect(data.loans).toEqual([{ ...loan, bookId: 'local-book' }]);
+    expect(data.books[0].ownership).toBe('borrowed');
+    expect(data.books[0].shelfIds).toEqual([]);
+  });
+
+  it('does not add a second active borrowed loan for the same book', () => {
+    const preparation = jsonPreparation({
+      books: [book({ id: 'local-book', ownership: 'borrowed' })],
+      loans: [
+        {
+          id: 'file-loan',
+          bookId: 'local-book',
+          direction: 'borrowed',
+          person: 'File',
+          since: '2026-01-01',
+        },
+      ],
+    });
+    const current = {
+      books: [book({ id: 'local-book', ownership: 'borrowed' as const })],
+      shelves: [] as Shelf[],
+      loans: [
+        {
+          id: 'local-loan',
+          bookId: 'local-book',
+          direction: 'borrowed',
+          person: 'Local',
+          since: '2025-01-01',
+        },
+      ] as Loan[],
+      settings: createDefaultUserSettings(),
+    };
+
+    expect(resolveImport(preparation, current, 'replace', { now: NOW }).data.loans).toEqual([]);
+  });
+
+  it('never merges shelves into a borrowed book when combining', () => {
+    const combined = combineBooks(
+      book({ ownership: 'borrowed' }),
+      book({ shelfIds: ['classics'] }),
+      NOW,
+    );
+
+    expect(combined.ownership).toBe('borrowed');
+    expect(combined.shelfIds).toEqual([]);
+  });
+
   it('keeps the local loan when the file reuses its id', () => {
     const preparation = jsonPreparation({
       books: [book({ id: 'local-book' })],

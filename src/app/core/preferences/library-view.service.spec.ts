@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import {
   COVER_ONLY_STORAGE_KEY,
   GRID_SIZE_STORAGE_KEY,
+  HIDE_BORROWED_STORAGE_KEY,
   LIBRARY_VIEW_STORAGE_KEY,
   MOSAIC_HIDE_UNKNOWN_STORAGE_KEY,
 } from './library-view';
@@ -24,6 +25,7 @@ describe('LibraryViewService', () => {
     expect(service.coverOnly()).toBe(false);
     expect(service.mode()).toBe('grid');
     expect(service.hideUnknownPages()).toBe(false);
+    expect(service.hideBorrowed()).toBe(false);
   });
 
   it('stores the chosen view', () => {
@@ -33,15 +35,18 @@ describe('LibraryViewService', () => {
     service.setCoverOnly(true);
     service.setMode('mosaic');
     service.setHideUnknownPages(true);
+    service.setHideBorrowed(true);
 
     expect(service.gridSize()).toBe('large');
     expect(service.coverOnly()).toBe(true);
     expect(service.mode()).toBe('mosaic');
     expect(service.hideUnknownPages()).toBe(true);
+    expect(service.hideBorrowed()).toBe(true);
     expect(localStorage.getItem(GRID_SIZE_STORAGE_KEY)).toBe('large');
     expect(localStorage.getItem(COVER_ONLY_STORAGE_KEY)).toBe('true');
     expect(localStorage.getItem(LIBRARY_VIEW_STORAGE_KEY)).toBe('mosaic');
     expect(localStorage.getItem(MOSAIC_HIDE_UNKNOWN_STORAGE_KEY)).toBe('true');
+    expect(localStorage.getItem(HIDE_BORROWED_STORAGE_KEY)).toBe('true');
   });
 
   it('reads the stored view and falls back when it is invalid', () => {
@@ -78,6 +83,24 @@ describe('LibraryViewService', () => {
     TestBed.configureTestingModule({});
 
     expect(TestBed.inject(LibraryViewService).hideUnknownPages()).toBe(false);
+  });
+
+  it('reads only "true" as the hide-borrowed option', () => {
+    localStorage.setItem(HIDE_BORROWED_STORAGE_KEY, 'false');
+
+    expect(TestBed.inject(LibraryViewService).hideBorrowed()).toBe(false);
+
+    TestBed.resetTestingModule();
+    localStorage.setItem(HIDE_BORROWED_STORAGE_KEY, 'yes');
+    TestBed.configureTestingModule({});
+
+    expect(TestBed.inject(LibraryViewService).hideBorrowed()).toBe(false);
+
+    TestBed.resetTestingModule();
+    localStorage.setItem(HIDE_BORROWED_STORAGE_KEY, 'true');
+    TestBed.configureTestingModule({});
+
+    expect(TestBed.inject(LibraryViewService).hideBorrowed()).toBe(true);
   });
 
   it('ignores an invalid mode when saving it', () => {

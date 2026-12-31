@@ -218,6 +218,7 @@
     "coverSizeMedium": "Mediano",
     "coverSizeLarge": "Grande",
     "coverOnly": "Mostrar solo las portadas",
+    "hideBorrowed": "Ocultar los recibidos",
     "close": "Cerrar",
     "clearFilters": "Quitar filtros",
     "clearAll": "Limpiar búsqueda y filtros",
@@ -251,6 +252,7 @@
     "reviewEmptyTitle": "Nada por completar",
     "reviewEmptyDescription": "Todos tus libros tienen los datos completos.",
     "lent": "Prestado",
+    "borrowed": "Recibido",
     "rating": "{{ rating }} de {{ max }} estrellas",
     "progress": "Página {{ page }} de {{ pages }}"
   },
@@ -383,12 +385,33 @@
       "person": "Escribe el nombre de la persona."
     },
     "active": "Prestado a {{ person }}",
+    "borrowedActive": "Te lo dejó {{ person }}",
     "activeSince": "Desde el {{ date }}",
     "dueBefore": "Devolver antes del {{ date }}",
     "overdueSince": "Devolución vencida desde el {{ date }}",
     "return": "Marcar como devuelto",
     "returning": "Guardando...",
     "returnError": "No se pudo marcar como devuelto. Inténtalo de nuevo."
+  },
+  "borrowedLoan": {
+    "title": "Un libro que te han dejado",
+    "close": "Cerrar",
+    "bookTitle": "Título",
+    "authors": "Autores",
+    "authorsHint": "Uno por línea",
+    "person": "Quién te lo dejó",
+    "personPlaceholder": "Nombre de la persona",
+    "since": "Desde",
+    "due": "Devolver antes del",
+    "dueHint": "Puedes dejarlo vacío.",
+    "save": "Apuntar libro",
+    "saving": "Guardando...",
+    "cancel": "Cancelar",
+    "error": "No se pudo apuntar el libro prestado. Inténtalo de nuevo.",
+    "errors": {
+      "required": "Este campo es obligatorio.",
+      "person": "Escribe el nombre de la persona."
+    }
   },
   "loans": {
     "title": "Préstamos",
@@ -422,7 +445,19 @@
     "calendarDescription": "«{{ title }}» está en casa de {{ person }}. Fecha de devolución prevista: {{ date }}.",
     "calendarFilePrefix": "devolucion",
     "calendarSaved": "Recordatorio creado para «{{ title }}».",
-    "calendarError": "No se pudo crear el recordatorio. Inténtalo de nuevo."
+    "calendarError": "No se pudo crear el recordatorio. Inténtalo de nuevo.",
+    "direction": "Tipo de préstamo",
+    "tabLent": "Prestados",
+    "tabBorrowed": "Recibidos",
+    "addBorrowed": "Apuntar un libro recibido",
+    "activeBorrowedTitle": "Ahora en tu casa",
+    "activeBorrowedEmpty": "Ahora mismo no te han dejado ningún libro.",
+    "borrowedToday": "Te lo dejó {{ person }} desde hoy",
+    "borrowedOne": "Te lo dejó {{ person }} desde hace 1 día",
+    "borrowedMany": "Te lo dejó {{ person }} desde hace {{ count }} días",
+    "borrowedReturned": "Devuelto a {{ person }}",
+    "borrowedAdded": "«{{ title }}» apuntado como recibido.",
+    "calendarDescriptionBorrowed": "«{{ title }}» te lo dejó {{ person }}. Debes devolverlo antes del {{ date }}."
   },
   "stats": {
     "title": "Estadísticas",

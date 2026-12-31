@@ -23,10 +23,12 @@ import {
   type StatusFilter,
   booksForReview,
   booksInShelf,
+  borrowedBookIds,
   countByStatus,
   filterBooks,
   isBookFormat,
   isBookSort,
+  isCatalogBook,
   isSortDirection,
   isStatusFilter,
   lentBookIds,
@@ -100,8 +102,16 @@ export class Library {
 
   readonly ready = this.repository.ready;
   readonly initializationError = this.repository.initializationError;
-  readonly ownedBooks = computed(() =>
-    this.repository.books().filter((book) => book.ownership === 'owned'),
+  // The catalogue is everything that is not a wish: owned books plus the
+  // ones borrowed from someone else (LOAN-07). Borrowed books never sit on
+  // a shelf, and the hide-borrowed preference removes them from the list.
+  readonly catalogBooks = computed(() =>
+    this.repository
+      .books()
+      .filter(
+        (book) =>
+          isCatalogBook(book) && (!this.view.hideBorrowed() || book.ownership !== 'borrowed'),
+      ),
   );
   readonly shelf = computed(() => {
     const id = this.id();
@@ -109,10 +119,10 @@ export class Library {
   });
   readonly shelfBooks = computed(() => {
     const id = this.id();
-    return id ? booksInShelf(this.ownedBooks(), id) : this.ownedBooks();
+    return id ? booksInShelf(this.catalogBooks(), id) : this.catalogBooks();
   });
   readonly reviewOnly = computed(() => this.queryParams().get('review') === '1');
-  readonly reviewBooks = computed(() => booksForReview(this.ownedBooks()));
+  readonly reviewBooks = computed(() => booksForReview(this.catalogBooks()));
   private readonly visibleBooks = computed(() =>
     this.reviewOnly() ? booksForReview(this.shelfBooks()) : this.shelfBooks(),
   );
@@ -171,6 +181,7 @@ export class Library {
       this.reviewOnly() ? 'review' : '',
       this.view.mode(),
       this.view.hideUnknownPages() ? 'hide-unknown' : '',
+      this.view.hideBorrowed() ? 'hide-borrowed' : '',
     ].join('|'),
   );
   // Rendered in batches so a long library does not mount (and fetch) every
@@ -242,6 +253,7 @@ export class Library {
     return shelf && shelf.kind === 'custom' ? (shelf.name ?? '') : '';
   });
   private readonly lentIds = computed(() => lentBookIds(this.repository.loans()));
+  private readonly borrowedIds = computed(() => borrowedBookIds(this.repository.loans()));
 
   constructor() {
     effect(() => {
@@ -298,6 +310,10 @@ export class Library {
 
   isLent(book: Book): boolean {
     return this.lentIds().has(book.id);
+  }
+
+  isBorrowed(book: Book): boolean {
+    return this.borrowedIds().has(book.id);
   }
 
   mosaicLabel(book: Book): string {
