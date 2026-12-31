@@ -55,12 +55,16 @@
         @for (item of items(); track item.book.id) {
           <li class="wishlist__item">
             <div class="wishlist__cover">
-              <app-cover [book]="item.book" [priority]="$first" />
+              <app-cover [book]="item.coverBook" [priority]="$first" />
             </div>
 
             <div class="wishlist__body">
-              <h2 class="wishlist__title">{{ item.book.title }}</h2>
+              <h2 class="wishlist__title">{{ item.title }}</h2>
               <p class="wishlist__authors">{{ item.book.authors.join(', ') }}</p>
+
+              @if (item.book.review) {
+                <p class="wishlist__review">{{ 'book.reviewTitle' | transloco }}</p>
+              }
 
               @if (item.book.synopsis) {
                 <p class="wishlist__synopsis font-serif">{{ item.book.synopsis }}</p>
@@ -127,7 +131,7 @@
                     [attr.data-price-edit]="item.book.id"
                     [attr.aria-label]="
                       (item.price ? 'wishlist.editPriceLabel' : 'wishlist.addPriceLabel')
-                        | transloco: { title: item.book.title }
+                        | transloco: { title: item.title }
                     "
                     (click)="startPriceEdit(item.book)"
                   >
@@ -145,7 +149,7 @@
                   class="button button--secondary"
                   type="button"
                   [disabled]="movingId() === item.book.id"
-                  [attr.aria-label]="'wishlist.haveItLabel' | transloco: { title: item.book.title }"
+                  [attr.aria-label]="'wishlist.haveItLabel' | transloco: { title: item.title }"
                   (click)="haveIt(item.book)"
                 >
                   {{ 'wishlist.haveIt' | transloco }}
@@ -155,7 +159,7 @@
                   class="link-button link-button--danger"
                   type="button"
                   [disabled]="removingId() === item.book.id"
-                  [attr.aria-label]="'wishlist.removeLabel' | transloco: { title: item.book.title }"
+                  [attr.aria-label]="'wishlist.removeLabel' | transloco: { title: item.title }"
                   (click)="openRemove(item.book)"
                 >
                   {{ 'wishlist.remove' | transloco }}
@@ -171,7 +175,7 @@
 
 <app-confirm-dialog
   [title]="'wishlist.removeTitle' | transloco"
-  [message]="'wishlist.removeMessage' | transloco: { title: removeBook()?.title ?? '' }"
+  [message]="'wishlist.removeMessage' | transloco: { title: removeTitle() }"
   [confirmLabel]="'wishlist.remove' | transloco"
   [cancelLabel]="'wishlist.cancel' | transloco"
   [closeLabel]="'wishlist.close' | transloco"

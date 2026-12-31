@@ -44,7 +44,7 @@
           <button
             class="link-button link-button--muted"
             type="button"
-            [disabled]="sessionForm().submitting()"
+            [disabled]="sessionForm().submitting() || sessionCoverEditor()?.saving()"
             (click)="closeSessionEdit()"
           >
             {{ 'addBook.scanSessionBack' | transloco }}

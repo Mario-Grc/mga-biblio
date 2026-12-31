@@ -112,18 +112,26 @@
               @for (row of session.rows(); track row.key) {
                 <li class="scan-session__row">
                   <app-cover class="scan-session__cover" [book]="row.book" />
-                  <button
-                    class="scan-session__main"
-                    type="button"
-                    (click)="editRow.emit(row.book)"
-                  >
-                    <span class="scan-session__title">{{ row.book.title || row.isbn }}</span>
-                    <span class="scan-session__status">{{ statusKey(row.status) | transloco }}</span>
-                  </button>
+                  @if (row.status === 'duplicate') {
+                    <span class="scan-session__main">
+                      <span class="scan-session__title">{{ row.book.title || row.isbn }}</span>
+                      <span class="scan-session__status">{{ statusKey(row.status) | transloco }}</span>
+                    </span>
+                  } @else {
+                    <button
+                      class="scan-session__main"
+                      type="button"
+                      (click)="editRow.emit(row.book)"
+                    >
+                      <span class="scan-session__title">{{ row.book.title || row.isbn }}</span>
+                      <span class="scan-session__status">{{ statusKey(row.status) | transloco }}</span>
+                    </button>
+                  }
                   @if (row.status === 'duplicate') {
                     <button
                       class="button button--secondary"
                       type="button"
+                      [disabled]="session.isAddingCopy(row.key)"
                       (click)="session.addAnotherCopy(row, ownership())"
                     >
                       {{ 'addBook.addAnotherCopy' | transloco }}
@@ -156,7 +164,11 @@
                       }
                 }}
               </p>
-              @if (session.counts().toComplete > 0) {
+              @if (ownership() === 'wishlist') {
+                <a class="button button--secondary" [routerLink]="wishlistTarget">
+                  {{ 'addBook.scanSummaryViewWishlist' | transloco }}
+                </a>
+              } @else if (session.counts().toComplete > 0) {
                 <a class="button button--secondary" [routerLink]="reviewTarget">
                   {{ 'library.reviewSee' | transloco }}
                 </a>

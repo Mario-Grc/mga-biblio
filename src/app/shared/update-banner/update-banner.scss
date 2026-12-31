@@ -1,6 +1,19 @@
 @use '../../../styles/mixins' as *;
 
 .update-banner {
+  // Keep the button on the text line so the banner stays short; the text
+  // wraps beside it instead of pushing the button onto a second row.
+  p {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-top: 0;
+  }
+
+  .button {
+    flex: none;
+    white-space: nowrap;
+  }
+
   position: fixed;
   inset-inline-end: var(--page-gutter);
   bottom: calc(4.5rem + env(safe-area-inset-bottom) + var(--space-sm));

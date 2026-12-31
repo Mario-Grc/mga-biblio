@@ -122,6 +122,25 @@ describe('Wishlist', () => {
     expect(summary).not.toContain('€');
   });
 
+  it('shows a to-complete ISBN-only book by its ISBN with the review notice', async () => {
+    repository.books.set([
+      wishlistBook({
+        title: '',
+        authors: [],
+        isbn13: '9788497592208',
+        review: 'pending-lookup',
+      }),
+    ]);
+
+    const harness = await render();
+    const element = harness.routeNativeElement!;
+
+    expect(element.querySelector('.wishlist__title')!.textContent).toContain('9788497592208');
+    expect(element.querySelector('.wishlist__review')!.textContent).toContain(
+      'Este libro está por completar',
+    );
+  });
+
   it('uses the chosen currency for prices and the summary', async () => {
     TestBed.inject(CurrencyService).setCurrency('USD');
     repository.books.set([wishlistBook({ price: 21.9 })]);

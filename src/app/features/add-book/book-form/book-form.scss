@@ -6,7 +6,14 @@
 
 .form-grid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0 var(--space-md);
+}
+
+// Grid items must be able to shrink below their content, or long values
+// (for example a genre summary with several genres) widen the whole form.
+.form-grid > * {
+  min-width: 0;
 }
 
 .cover-field {

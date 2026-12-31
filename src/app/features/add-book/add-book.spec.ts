@@ -173,6 +173,84 @@ describe('AddBook', () => {
     );
   });
 
+  it('refreshes the session row when closing the edit after a cover change', async () => {
+    const fixture = TestBed.createComponent(AddBook);
+    fixture.detectChanges();
+
+    fixture.componentInstance.selectTab('scan');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const toggle = fixture.nativeElement.querySelector(
+      'input[role="switch"]',
+    ) as HTMLInputElement | null;
+    toggle?.click();
+
+    const scanner = TestBed.inject(ScannerService) as FakeScannerService;
+    scanner.emit('9788497592208');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const repository = TestBed.inject(LibraryRepository) as FakeLibraryRepository;
+    const book = repository.books()[0];
+    expect(book.review).toBe('pending-lookup');
+
+    const add = fixture.componentInstance;
+    add.openSessionEdit(book);
+    fixture.detectChanges();
+
+    // What the cover editor does on a successful upload, without submitting
+    // the session form afterwards.
+    await repository.patchBook(book.id, {
+      cover: { kind: 'remote', url: 'https://example.org/cover.jpg' },
+      review: undefined,
+    });
+
+    add.closeSessionEdit();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const rowText = fixture.nativeElement.querySelector('.scan-session__row')?.textContent ?? '';
+    expect(rowText).toContain('addBook.scanStatusAdded');
+    expect(rowText).not.toContain('addBook.scanComplete');
+  });
+
+  it('creates nothing when the modal is destroyed with a lookup in flight', async () => {
+    let resolveLookup: (book: BookMetadata) => void = () => undefined;
+    const looking = new Promise<BookMetadata>((resolve) => {
+      resolveLookup = resolve;
+    });
+    metadataProviders.push({
+      ...provider(metadata()),
+      search: async () => [],
+      lookupByIsbn: async () => looking,
+    });
+
+    const fixture = TestBed.createComponent(AddBook);
+    fixture.detectChanges();
+
+    fixture.componentInstance.selectTab('scan');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const toggle = fixture.nativeElement.querySelector(
+      'input[role="switch"]',
+    ) as HTMLInputElement | null;
+    toggle?.click();
+
+    const scanner = TestBed.inject(ScannerService) as FakeScannerService;
+    scanner.emit('9788497592208');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    fixture.destroy();
+    resolveLookup(metadata());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const repository = TestBed.inject(LibraryRepository) as FakeLibraryRepository;
+    expect(repository.books()).toHaveLength(0);
+  });
+
   it('mounts the scan panel only on the scan tab and moves a scanned ISBN to manual without sources', async () => {
     const fixture = TestBed.createComponent(AddBook);
     fixture.detectChanges();

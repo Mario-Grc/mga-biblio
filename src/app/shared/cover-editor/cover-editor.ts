@@ -28,6 +28,13 @@ export class CoverEditor {
   readonly error = signal(false);
   readonly saved = signal(false);
 
+  private savePromise: Promise<void> | null = null;
+
+  /** Resolves when no cover save is in flight (immediately if idle). */
+  whenIdle(): Promise<void> {
+    return this.savePromise ?? Promise.resolve();
+  }
+
   chooseCover(): void {
     this.coverInput()?.nativeElement.click();
   }
@@ -47,18 +54,7 @@ export class CoverEditor {
       return;
     }
 
-    this.saving.set(true);
-    this.error.set(false);
-    this.saved.set(false);
-
-    try {
-      await this.covers.restoreOriginalCover(this.book());
-      this.saved.set(true);
-    } catch {
-      this.error.set(true);
-    } finally {
-      this.saving.set(false);
-    }
+    await this.runSave(() => this.covers.restoreOriginalCover(this.book()));
   }
 
   private async saveCover(file: File): Promise<void> {
@@ -66,17 +62,32 @@ export class CoverEditor {
       return;
     }
 
+    await this.runSave(() => this.covers.replaceCustomCover(this.book(), file));
+  }
+
+  private async runSave(operation: () => Promise<void>): Promise<void> {
     this.saving.set(true);
     this.error.set(false);
     this.saved.set(false);
 
+    const promise = (async () => {
+      try {
+        await operation();
+        this.saved.set(true);
+      } catch {
+        this.error.set(true);
+      } finally {
+        this.saving.set(false);
+      }
+    })();
+    this.savePromise = promise;
+
     try {
-      await this.covers.replaceCustomCover(this.book(), file);
-      this.saved.set(true);
-    } catch {
-      this.error.set(true);
+      await promise;
     } finally {
-      this.saving.set(false);
+      if (this.savePromise === promise) {
+        this.savePromise = null;
+      }
     }
   }
 }

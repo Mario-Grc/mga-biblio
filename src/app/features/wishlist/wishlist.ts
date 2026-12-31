@@ -20,15 +20,23 @@ import {
 import type { Book } from '../../core/models';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
-import { Cover } from '../../shared/cover/cover';
+import { Cover, type CoverSubject } from '../../shared/cover/cover';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { RepositoryState } from '../../shared/repository-state/repository-state';
 import { Icon } from '../../shared/icon/icon';
 
 interface WishlistItem {
   book: Book;
+  /** Title shown on the card: the ISBN for books still to complete. */
+  title: string;
+  coverBook: CoverSubject;
   addedOn: string;
   price: string | null;
+}
+
+/** Display title for a wishlist book, falling back to its ISBN. */
+function displayTitle(book: Book): string {
+  return book.title.trim() || book.isbn13 || book.isbn10 || '';
 }
 
 interface WishlistNotice {
@@ -67,11 +75,17 @@ export class Wishlist {
   readonly items = computed<WishlistItem[]>(() => {
     const locale = this.format.language();
 
-    return sortWishlistBooks(this.repository.books(), locale).map((book) => ({
-      book,
-      addedOn: this.format.formatDate(book.addedAt),
-      price: book.price !== undefined ? this.format.formatCurrency(book.price) : null,
-    }));
+    return sortWishlistBooks(this.repository.books(), locale).map((book) => {
+      const title = displayTitle(book);
+
+      return {
+        book,
+        title,
+        coverBook: { id: book.id, title, authors: book.authors, cover: book.cover },
+        addedOn: this.format.formatDate(book.addedAt),
+        price: book.price !== undefined ? this.format.formatCurrency(book.price) : null,
+      };
+    });
   });
 
   readonly summaryText = computed(() => this.buildSummaryText());
@@ -102,6 +116,10 @@ export class Wishlist {
   readonly movingId = signal<string | null>(null);
   readonly removingId = signal<string | null>(null);
   readonly removeBook = signal<Book | null>(null);
+  readonly removeTitle = computed(() => {
+    const book = this.removeBook();
+    return book ? displayTitle(book) : '';
+  });
   readonly actionError = signal(false);
   readonly notice = signal<WishlistNotice | null>(null);
 
