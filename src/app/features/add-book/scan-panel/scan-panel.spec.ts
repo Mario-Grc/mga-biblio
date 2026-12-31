@@ -585,4 +585,83 @@ describe('ScanPanel', () => {
     const link = summary?.querySelector('a') as HTMLAnchorElement | null;
     expect(link?.getAttribute('href')).toBe('/library?review=1');
   });
+
+  it('discards the book when continuous is turned off during creation', async () => {
+    metadataProviders.push(provider(metadata()));
+    const fixture = TestBed.createComponent(ScanPanel);
+    fixture.componentInstance.session.setContinuous(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const repository = TestBed.inject(LibraryRepository) as FakeLibraryRepository;
+    let resolveCreate: () => void = () => undefined;
+    const creating = new Promise<void>((resolve) => {
+      resolveCreate = resolve;
+    });
+    repository.createBook = async (book) => {
+      await creating;
+      repository.books.update((books) => [...books, book]);
+    };
+
+    const scanner = TestBed.inject(ScannerService) as FakeScannerService;
+    scanner.emit('9788497592208');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    fixture.componentInstance.session.setContinuous(false);
+    resolveCreate();
+    await fixture.whenStable();
+
+    expect(repository.books()).toHaveLength(0);
+    expect(fixture.componentInstance.session.rows()).toEqual([]);
+  });
+
+  it('creates a single copy when addAnotherCopy is called twice concurrently', async () => {
+    const repository = TestBed.inject(LibraryRepository) as FakeLibraryRepository;
+    const existing = createBook({
+      title: 'Ya está',
+      authors: ['Alguien'],
+      isbn13: '9788497592208',
+      cover: { kind: 'none' },
+      ownership: 'owned',
+      readingStatus: 'pending',
+      shelfIds: [],
+      source: 'manual',
+    });
+    repository.books.set([existing]);
+
+    let resolveLookup: (book: BookMetadata) => void = () => undefined;
+    const looking = new Promise<BookMetadata>((resolve) => {
+      resolveLookup = resolve;
+    });
+    let creates = 0;
+    const originalCreate = repository.createBook.bind(repository);
+    repository.createBook = async (book) => {
+      creates += 1;
+      await originalCreate(book);
+    };
+
+    metadataProviders.push({
+      ...provider(metadata()),
+      search: async () => [],
+      lookupByIsbn: async () => looking,
+    });
+
+    const fixture = TestBed.createComponent(ScanPanel);
+    fixture.componentInstance.session.setContinuous(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const scanner = TestBed.inject(ScannerService) as FakeScannerService;
+    scanner.emit('9788497592208');
+    await fixture.whenStable();
+
+    const row = fixture.componentInstance.session.rows()[0];
+    const first = fixture.componentInstance.session.addAnotherCopy(row, 'owned');
+    const second = fixture.componentInstance.session.addAnotherCopy(row, 'owned');
+    resolveLookup(metadata());
+    await Promise.all([first, second]);
+
+    expect(creates).toBe(1);
+    expect(repository.books()).toHaveLength(2);
+  });
 });

@@ -374,6 +374,9 @@ export class AddBook {
   }
 
   closeSessionEdit(): void {
+    // The cover editor may have changed the book (and cleared its review
+    // flag) without the form being submitted: refresh the session rows.
+    this.scanSession.refreshRows();
     this.sessionBookId.set(null);
     this.sessionError.set(false);
     this.tab.set('scan');
@@ -389,13 +392,23 @@ export class AddBook {
   }
 
   private async saveSessionEdit(): Promise<void> {
-    const book = this.sessionBook();
-
-    if (!book || this.savingSessionEdit || this.sessionCoverEditor()?.saving()) {
+    if (this.savingSessionEdit) {
       return;
     }
 
     this.savingSessionEdit = true;
+
+    // A cover change in flight snapshots the book too; let it finish first
+    // so the patch is computed from the fresh book.
+    await this.sessionCoverEditor()?.whenIdle();
+
+    const book = this.sessionBook();
+
+    if (!book) {
+      this.savingSessionEdit = false;
+      return;
+    }
+
     this.sessionError.set(false);
 
     try {

@@ -1,4 +1,4 @@
-import { computed, inject, Service, signal } from '@angular/core';
+import { computed, DestroyRef, inject, Service, signal } from '@angular/core';
 import { findBooksByIsbn } from '../../core/library/book-query';
 import {
   bookFromScanLookup,
@@ -34,6 +34,17 @@ export class ScanSessionService {
   readonly counts = computed(() => scanSessionCounts(this.rows().map((row) => row.status)));
   readonly canUndo = computed(() => this.rows().some((row) => row.status !== 'duplicate'));
   readonly sessionErrorKey = signal<string | null>(null);
+  readonly addingCopyKeys = signal<readonly string[]>([]);
+
+  constructor() {
+    // The service is scoped to the add-book modal: closing it cancels queued
+    // and in-flight work so nothing is created after the modal is gone.
+    inject(DestroyRef).onDestroy(() => {
+      this.sessionGeneration += 1;
+      this.scanQueue.length = 0;
+      this.panelActive = false;
+    });
+  }
 
   private readonly scanQueue: { isbn: string; ownership: Ownership }[] = [];
   private processingQueue = false;
@@ -78,37 +89,74 @@ export class ScanSessionService {
     );
   }
 
+  /**
+   * Re-reads every row book from the repository. Needed after the cover
+   * editor changed a book without going through the session form, so rows,
+   * counts and summary never show a stale status.
+   */
+  refreshRows(): void {
+    const books = this.repository.books();
+    this.rows.update((rows) =>
+      rows.map((row) => {
+        const book = books.find((item) => item.id === row.book.id);
+        return book
+          ? { ...row, book, status: row.status === 'duplicate' ? row.status : statusForBook(book) }
+          : row;
+      }),
+    );
+  }
+
+  isAddingCopy(key: string): boolean {
+    return this.addingCopyKeys().includes(key);
+  }
+
   /** Creates another copy of a duplicate row, replacing it with the real outcome. */
   async addAnotherCopy(row: ScanSessionRow, ownership: Ownership): Promise<void> {
-    if (row.status !== 'duplicate') {
+    if (row.status !== 'duplicate' || this.isAddingCopy(row.key)) {
       return;
     }
 
-    let lookup: IsbnLookup;
+    const generation = this.sessionGeneration;
+    this.addingCopyKeys.update((keys) => [...keys, row.key]);
 
     try {
-      lookup = await this.metadata.lookupByIsbn(row.isbn);
-    } catch {
-      lookup = { outcome: 'lookup-failed', metadata: null };
+      let lookup: IsbnLookup;
+
+      try {
+        lookup = await this.metadata.lookupByIsbn(row.isbn);
+      } catch {
+        lookup = { outcome: 'lookup-failed', metadata: null };
+      }
+
+      if (generation !== this.sessionGeneration) {
+        return;
+      }
+
+      const book = bookFromScanLookup(row.isbn, lookup, ownership);
+
+      try {
+        await this.repository.createBook(book);
+      } catch {
+        this.sessionErrorKey.set('addBook.scanSaveFailed');
+        return;
+      }
+
+      if (generation !== this.sessionGeneration) {
+        await this.repository.deleteBook(book.id).catch(() => undefined);
+        return;
+      }
+
+      this.sessionErrorKey.set(null);
+      this.rows.update((rows) =>
+        rows.map((current) =>
+          current.key === row.key
+            ? { ...current, book, status: rowStatusForOutcome(lookup.outcome) }
+            : current,
+        ),
+      );
+    } finally {
+      this.addingCopyKeys.update((keys) => keys.filter((key) => key !== row.key));
     }
-
-    const book = bookFromScanLookup(row.isbn, lookup, ownership);
-
-    try {
-      await this.repository.createBook(book);
-    } catch {
-      this.sessionErrorKey.set('addBook.scanSaveFailed');
-      return;
-    }
-
-    this.sessionErrorKey.set(null);
-    this.rows.update((rows) =>
-      rows.map((current) =>
-        current.key === row.key
-          ? { ...current, book, status: rowStatusForOutcome(lookup.outcome) }
-          : current,
-      ),
-    );
   }
 
   async undoLast(): Promise<void> {
@@ -190,6 +238,11 @@ export class ScanSessionService {
       await this.repository.createBook(book);
     } catch {
       this.sessionErrorKey.set('addBook.scanSaveFailed');
+      return;
+    }
+
+    if (generation !== this.sessionGeneration) {
+      await this.repository.deleteBook(book.id).catch(() => undefined);
       return;
     }
 
