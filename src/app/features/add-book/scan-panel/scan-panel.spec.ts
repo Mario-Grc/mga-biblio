@@ -586,6 +586,26 @@ describe('ScanPanel', () => {
     expect(link?.getAttribute('href')).toBe('/library?review=1');
   });
 
+  it('links the summary to the wishlist when the destination is wishlist', async () => {
+    const fixture = TestBed.createComponent(ScanPanel);
+    fixture.componentRef.setInput('ownership', 'wishlist');
+    fixture.componentInstance.session.setContinuous(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const scanner = TestBed.inject(ScannerService) as FakeScannerService;
+    scanner.emit('9788497592208');
+    await fixture.whenStable();
+
+    fixture.componentInstance.session.setContinuous(false);
+    fixture.detectChanges();
+
+    const summary = fixture.nativeElement.querySelector('.scan-session__summary');
+    const link = summary?.querySelector('a') as HTMLAnchorElement | null;
+    expect(link?.getAttribute('href')).toBe('/wishlist');
+    expect(link?.textContent).toContain('addBook.scanSummaryViewWishlist');
+  });
+
   it('discards the book when continuous is turned off during creation', async () => {
     metadataProviders.push(provider(metadata()));
     const fixture = TestBed.createComponent(ScanPanel);

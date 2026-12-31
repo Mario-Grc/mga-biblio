@@ -164,7 +164,11 @@
                       }
                 }}
               </p>
-              @if (session.counts().toComplete > 0) {
+              @if (ownership() === 'wishlist') {
+                <a class="button button--secondary" [routerLink]="wishlistTarget">
+                  {{ 'addBook.scanSummaryViewWishlist' | transloco }}
+                </a>
+              } @else if (session.counts().toComplete > 0) {
                 <a class="button button--secondary" [routerLink]="reviewTarget">
                   {{ 'library.reviewSee' | transloco }}
                 </a>

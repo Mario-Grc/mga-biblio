@@ -64,6 +64,7 @@ export class ScanPanel {
 
   // A UrlTree replaces the whole URL, so following it also closes the modal.
   readonly reviewTarget = this.router.parseUrl('/library?review=1');
+  readonly wishlistTarget = this.router.parseUrl('/wishlist');
 
   readonly review = output<BookMetadata>();
   readonly editRow = output<Book>();
@@ -167,7 +168,7 @@ export class ScanPanel {
   }
 
   private feedback(): void {
-    globalThis.navigator?.vibrate?.(30);
+    this.scanner.vibrate();
     this.flashActive.set(true);
     this.clearFlashTimer();
     this.flashTimer = setTimeout(() => {

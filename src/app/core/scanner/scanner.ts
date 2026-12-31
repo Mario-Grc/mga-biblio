@@ -22,4 +22,9 @@ export abstract class ScannerService {
   abstract isSupported(): boolean;
   abstract start(video: HTMLVideoElement): Observable<string>;
   abstract stop(): void;
+
+  /** Short haptic feedback on a successful read, where the platform allows it. */
+  vibrate(): void {
+    globalThis.navigator?.vibrate?.(30);
+  }
 }

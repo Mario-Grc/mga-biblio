@@ -685,6 +685,7 @@
     "scanSessionBack": "Back to scanning",
     "scanSummaryOne": "1 added, {{ toComplete }} to complete",
     "scanSummaryMany": "{{ added }} added, {{ toComplete }} to complete",
+    "scanSummaryViewWishlist": "View the wishlist",
     "searchLabel": "Search for a book",
     "searchPlaceholder": "Title, author or ISBN",
     "noSources": "No book data sources are enabled.",

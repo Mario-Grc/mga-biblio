@@ -76,6 +76,13 @@
   font-size: var(--text-sm);
 }
 
+.wishlist__review {
+  margin-top: var(--space-3xs);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
 .wishlist__synopsis {
   @include line-clamp(2);
 
