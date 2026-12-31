@@ -41,6 +41,21 @@ describe('createSampleLibrary', () => {
     }
   });
 
+  it('includes a borrowed book on loan without shelves', () => {
+    const borrowed = library.books.filter((book) => book.ownership === 'borrowed');
+
+    expect(borrowed.length).toBeGreaterThan(0);
+
+    for (const book of borrowed) {
+      expect(book.shelfIds).toEqual([]);
+    }
+
+    const loan = library.loans.find((entry) => entry.direction === 'borrowed');
+
+    expect(loan).toBeDefined();
+    expect(borrowed.some((book) => book.id === loan!.bookId)).toBe(true);
+  });
+
   it('includes annual goals over years with finished books', () => {
     expect(library.settings.readingGoals).toEqual([
       { year: 2026, target: 4 },

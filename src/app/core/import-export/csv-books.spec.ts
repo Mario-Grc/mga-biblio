@@ -318,6 +318,25 @@ describe('booksFromCsv', () => {
     expect(result.data.shelves).toHaveLength(0);
   });
 
+  it('keeps borrowed books out of shelves but with their reading state (LOAN-07)', () => {
+    const result = importCsv(
+      `sep=,\r\ntitle,authors,ownership,shelves,reading_status,progress_page,started_at\r\nBook,Author,borrowed,Clásicos,reading,10,2026-01-01\r\n`,
+    );
+
+    expect(result.ok).toBe(true);
+
+    if (!result.ok) {
+      return;
+    }
+
+    expect(result.data.books[0].ownership).toBe('borrowed');
+    expect(result.data.books[0].shelfIds).toEqual([]);
+    expect(result.data.books[0].readingStatus).toBe('reading');
+    expect(result.data.books[0].progressPage).toBe(10);
+    expect(result.data.books[0].startedAt).toBe('2026-01-01');
+    expect(result.data.shelves).toHaveLength(0);
+  });
+
   it('keeps a remote cover only when the URL is http(s)', () => {
     const result = importCsv(
       `sep=,\r\ntitle,authors,cover_url\r\nA,Author,https://example.com/a.jpg\r\nB,Author,javascript:alert(1)\r\nC,Author,not a url\r\n`,

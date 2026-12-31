@@ -1,16 +1,17 @@
-import type { Loan } from '../models';
+import type { Loan, LoanDirection } from '../models';
 import { isLoanOverdue } from './book-query';
 
 const DAY_MS = 86_400_000;
 const NO_DUE_DATE = '9999-12-31';
 
-/**
- * Active loans the user made. Borrowed books get their own list in a later
- * change, so they are ignored here for now.
- */
-export function activeLentLoans(loans: readonly Loan[], today: string): Loan[] {
+/** Active loans in one direction, overdue ones first and due dates in order. */
+export function activeLoansForDirection(
+  loans: readonly Loan[],
+  direction: LoanDirection,
+  today: string,
+): Loan[] {
   return loans
-    .filter((loan) => loan.direction === 'lent' && !loan.returnedAt)
+    .filter((loan) => loan.direction === direction && !loan.returnedAt)
     .sort((a, b) => {
       const aOverdue = isLoanOverdue(a, today);
       const bOverdue = isLoanOverdue(b, today);
@@ -26,18 +27,28 @@ export function activeLentLoans(loans: readonly Loan[], today: string): Loan[] {
 }
 
 /**
- * Returned loans, most recently returned first. Borrowed books will get their
- * own UI later, so they are ignored here for now.
+ * Active loans the user made (`LOAN-01` to `LOAN-06`); kept for the pages
+ * that only show lent loans. Received loans use `activeLoansForDirection`.
  */
-export function loanHistory(loans: readonly Loan[]): Loan[] {
-  // `!!` keeps this complementary to `!loan.returnedAt` above: an empty or
+export function activeLentLoans(loans: readonly Loan[], today: string): Loan[] {
+  return activeLoansForDirection(loans, 'lent', today);
+}
+
+/** Returned loans in one direction, most recently returned first. */
+export function loanHistoryForDirection(loans: readonly Loan[], direction: LoanDirection): Loan[] {
+  // `!!` keeps this complementary to `!loan.returnedAt`: an empty or
   // null value from imported data must not appear in both lists.
   return loans
-    .filter((loan) => loan.direction === 'lent' && !!loan.returnedAt)
+    .filter((loan) => loan.direction === direction && !!loan.returnedAt)
     .sort(
       (a, b) =>
         (b.returnedAt ?? '').localeCompare(a.returnedAt ?? '') || b.since.localeCompare(a.since),
     );
+}
+
+/** Returned lent loans; received loans use `loanHistoryForDirection`. */
+export function loanHistory(loans: readonly Loan[]): Loan[] {
+  return loanHistoryForDirection(loans, 'lent');
 }
 
 /**

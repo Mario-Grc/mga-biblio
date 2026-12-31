@@ -230,6 +230,30 @@ describe('parseLibraryJson', () => {
     expect(result.ok && result.data.books[0].progressPage).toBeUndefined();
   });
 
+  it('keeps borrowed books in the catalogue without shelves (LOAN-07)', () => {
+    const result = parse(
+      rawLibrary({
+        books: [
+          rawBook({
+            ownership: 'borrowed',
+            readingStatus: 'reading',
+            progressPage: 10,
+            shelfIds: ['favorites'],
+            startedAt: '2026-01-01',
+          }),
+        ],
+      }),
+    );
+
+    expect(result.ok).toBe(true);
+    expect(result.ok && result.data.books[0].ownership).toBe('borrowed');
+    expect(result.ok && result.data.books[0].shelfIds).toEqual([]);
+    // A received book can still be read: its state and dates are kept.
+    expect(result.ok && result.data.books[0].readingStatus).toBe('reading');
+    expect(result.ok && result.data.books[0].progressPage).toBe(10);
+    expect(result.ok && result.data.books[0].startedAt).toBe('2026-01-01');
+  });
+
   it('fills invalid dates with `now` and keeps valid ones', () => {
     const result = parse(
       rawLibrary({

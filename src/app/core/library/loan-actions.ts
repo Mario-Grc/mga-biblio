@@ -1,4 +1,4 @@
-import type { Book, Loan } from '../models';
+import type { Book, Loan, LoanDirection } from '../models';
 import { activeLoanFor } from './book-query';
 import { createId } from './id';
 
@@ -17,14 +17,19 @@ export function emptyLoanDraft(today: string): LoanDraft {
 }
 
 /**
- * A loan is a separate entity, so it always starts as an active `lent` loan.
- * The form validates the fields; this function only normalizes them.
+ * A loan is a separate entity, so it always starts as an active loan, `lent`
+ * by default. The form validates the fields; this function only normalizes
+ * them.
  */
-export function createLoan(bookId: string, draft: LoanDraft, options: { id?: string } = {}): Loan {
+export function createLoan(
+  bookId: string,
+  draft: LoanDraft,
+  options: { id?: string; direction?: LoanDirection } = {},
+): Loan {
   return {
     id: options.id ?? createId(),
     bookId,
-    direction: 'lent',
+    direction: options.direction ?? 'lent',
     person: draft.person.trim(),
     since: draft.since,
     due: draft.due || undefined,

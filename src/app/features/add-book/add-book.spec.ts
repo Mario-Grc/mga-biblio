@@ -435,6 +435,10 @@ describe('AddBook', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.form-notice')).not.toBeNull();
+
+    const notice = fixture.nativeElement.querySelector('.form-notice')!;
+    const cover = fixture.nativeElement.querySelector('.cover-field')!;
+    expect(notice.compareDocumentPosition(cover) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('opens a prefilled review and saves the edited data', async () => {

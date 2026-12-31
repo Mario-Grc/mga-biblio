@@ -3,7 +3,7 @@ import type { GenreKey } from '../metadata/genres';
 export type { GenreKey } from '../metadata/genres';
 
 export type ReadingStatus = 'pending' | 'reading' | 'read' | 'abandoned';
-export type Ownership = 'owned' | 'wishlist';
+export type Ownership = 'owned' | 'wishlist' | 'borrowed';
 export type BookFormat = 'hardcover' | 'paperback' | 'pocket' | 'ebook';
 export type BookSource = 'scan' | 'search' | 'manual' | 'import';
 export type ReviewReason = 'pending-lookup' | 'not-found' | 'incomplete';

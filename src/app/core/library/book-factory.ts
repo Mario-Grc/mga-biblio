@@ -138,5 +138,10 @@ export function normalizeStoredBook(book: Book): Book {
   const normalized = { ...book } as Book & { genre?: unknown };
   delete normalized.genre;
   normalized.genres = normalizeGenres(normalized.genres);
+  // Only owned books sit on shelves (LOAN-07): a received book keeps its
+  // reading state and dates, but never its shelves.
+  if (normalized.ownership !== 'owned') {
+    normalized.shelfIds = [];
+  }
   return normalized;
 }

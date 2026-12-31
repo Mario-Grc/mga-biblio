@@ -16,6 +16,7 @@
         <app-cover
           [book]="book"
           [lent]="activeLoan() !== undefined"
+          [borrowed]="activeBorrowedLoan() !== undefined"
           [priority]="true"
           size="detail"
         />
@@ -72,25 +73,27 @@
               />
             </div>
 
-            <div class="book-detail__shelves-controls">
-              <button
-                class="book-detail__favorite"
-                type="button"
-                [attr.aria-pressed]="isFavorite()"
-                [attr.aria-label]="
-                  (isFavorite() ? 'book.favoriteRemove' : 'book.favoriteAdd') | transloco
-                "
-                (click)="toggleFavorite()"
-              >
-                <app-icon [name]="isFavorite() ? 'heart-fill' : 'heart'" />
-              </button>
+            @if (book.ownership === 'owned') {
+              <div class="book-detail__shelves-controls">
+                <button
+                  class="book-detail__favorite"
+                  type="button"
+                  [attr.aria-pressed]="isFavorite()"
+                  [attr.aria-label]="
+                    (isFavorite() ? 'book.favoriteRemove' : 'book.favoriteAdd') | transloco
+                  "
+                  (click)="toggleFavorite()"
+                >
+                  <app-icon [name]="isFavorite() ? 'heart-fill' : 'heart'" />
+                </button>
 
-              <app-shelf-picker
-                [shelves]="shelves()"
-                [selectedIds]="book.shelfIds"
-                (toggled)="toggleShelf($event)"
-              />
-            </div>
+                <app-shelf-picker
+                  [shelves]="shelves()"
+                  [selectedIds]="book.shelfIds"
+                  (toggled)="toggleShelf($event)"
+                />
+              </div>
+            }
 
             @if (actionError()) {
               <p class="field__error" role="alert">{{ 'book.saveError' | transloco }}</p>
@@ -265,7 +268,45 @@
                   class="button button--secondary"
                   type="button"
                   [disabled]="loanSaving()"
-                  (click)="returnLoan()"
+                  (click)="returnLoan(loan)"
+                >
+                  {{ (loanSaving() ? 'loan.returning' : 'loan.return') | transloco }}
+                </button>
+              </section>
+
+              @if (loanError()) {
+                <p class="field__error" role="alert">{{ 'loan.returnError' | transloco }}</p>
+              }
+            }
+
+            @if (activeBorrowedLoan(); as loan) {
+              <section class="notice notice--row" aria-labelledby="book-borrowed-title">
+                <div>
+                  <h3 id="book-borrowed-title">
+                    {{ 'loan.borrowedActive' | transloco: { person: loan.person } }}
+                  </h3>
+
+                  @if (borrowedLoanDates(); as dates) {
+                    <p class="notice__text">
+                      {{ 'loan.activeSince' | transloco: { date: dates.since } }}
+                    </p>
+
+                    @if (loan.due) {
+                      <p class="notice__text" [class.notice__text--strong]="isBorrowedOverdue()">
+                        {{
+                          (isBorrowedOverdue() ? 'loan.overdueSince' : 'loan.dueBefore')
+                            | transloco: { date: dates.due }
+                        }}
+                      </p>
+                    }
+                  }
+                </div>
+
+                <button
+                  class="button button--secondary"
+                  type="button"
+                  [disabled]="loanSaving()"
+                  (click)="returnLoan(loan)"
                 >
                   {{ (loanSaving() ? 'loan.returning' : 'loan.return') | transloco }}
                 </button>

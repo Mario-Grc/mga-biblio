@@ -26,6 +26,7 @@ import {
   OWNERSHIPS,
   READING_STATUSES,
   REVIEW_REASONS,
+  asBorrowedBook,
   asWishlistBook,
   clampProgress,
   isOneOf,
@@ -234,7 +235,12 @@ function parseBook(value: unknown, now: string): { book: Book; unknownGenres: bo
     updatedAt: validDateOr(value['updatedAt'], now),
   };
 
-  const normalizedBook = ownership === 'wishlist' ? asWishlistBook(book) : book;
+  const normalizedBook =
+    ownership === 'wishlist'
+      ? asWishlistBook(book)
+      : ownership === 'borrowed'
+        ? asBorrowedBook(book)
+        : book;
 
   if (normalizedBook.coverOriginal?.kind === 'none') {
     delete normalizedBook.coverOriginal;

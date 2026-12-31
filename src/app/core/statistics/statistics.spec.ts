@@ -41,17 +41,18 @@ describe('statistics', () => {
     expect(readingSummary([])).toEqual({ ownedCount: 0, readCount: 0 });
   });
 
-  it('counts only owned books marked as read', () => {
+  it('counts catalogue books (owned and borrowed, LOAN-07)', () => {
     const summary = readingSummary([
       createBook({ id: 'read' }),
       createBook({ id: 'reading', readingStatus: 'reading' }),
       createBook({ id: 'pending', readingStatus: 'pending' }),
       createBook({ id: 'abandoned', readingStatus: 'abandoned' }),
+      createBook({ id: 'received', ownership: 'borrowed', readingStatus: 'read' }),
       createBook({ id: 'wished', ownership: 'wishlist' }),
     ]);
 
-    expect(summary.ownedCount).toBe(4);
-    expect(summary.readCount).toBe(1);
+    expect(summary.ownedCount).toBe(5);
+    expect(summary.readCount).toBe(2);
   });
 
   it('counts finished readings even when the book is being re-read', () => {

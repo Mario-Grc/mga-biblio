@@ -203,4 +203,18 @@ describe('normalizeStoredBook', () => {
 
     expect(stored.genres).toEqual(['mystery', 'unknown']);
   });
+
+  it('drops the shelves of every non-owned book (LOAN-07)', () => {
+    const stored = book({
+      ownership: 'borrowed',
+      readingStatus: 'reading',
+      shelfIds: ['favorites', 'classics'],
+    });
+
+    const normalized = normalizeStoredBook(stored);
+
+    expect(normalized.shelfIds).toEqual([]);
+    expect(normalized.readingStatus).toBe('reading');
+    expect(normalizeStoredBook(book({ shelfIds: ['classics'] })).shelfIds).toEqual(['classics']);
+  });
 });

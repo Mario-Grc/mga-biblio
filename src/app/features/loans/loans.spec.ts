@@ -5,6 +5,7 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import en from '../../../assets/i18n/en.json';
 import es from '../../../assets/i18n/es.json';
 import { FileService } from '../../core/files/file.service';
+import { localToday } from '../../core/library/book-actions';
 import type { Book, Loan } from '../../core/models';
 import { LibraryRepository } from '../../core/repositories/library.repository';
 import { FakeFileService } from '../../testing/fake-file.service';
@@ -91,6 +92,14 @@ describe('Loans', () => {
     )!;
   }
 
+  function showBorrowedTab(harness: RouterTestingHarness): void {
+    const radio =
+      harness.routeNativeElement!.querySelector<HTMLInputElement>('input[value="borrowed"]')!;
+    radio.checked = true;
+    radio.dispatchEvent(new Event('change'));
+    harness.detectChanges();
+  }
+
   it('invites to lend a book when there are no loans', async () => {
     const harness = await render();
     const element = harness.routeNativeElement!;
@@ -161,11 +170,17 @@ describe('Loans', () => {
     expect(noDue.querySelector('.loans__due')).toBeNull();
   });
 
-  it('ignores borrowed loans until they have their own list', async () => {
+  it('keeps borrowed loans out of the Lent tab until Borrowed is selected', async () => {
     repository.books.set([book(), book({ id: 'book-2', title: 'El nombre del viento' })]);
     repository.loans.set([
       loan(),
-      loan({ id: 'borrowed', bookId: 'book-2', direction: 'borrowed' }),
+      loan({
+        id: 'borrowed',
+        bookId: 'book-2',
+        direction: 'borrowed',
+        person: 'Lucía',
+        since: '2000-01-01',
+      }),
     ]);
 
     const harness = await render();
@@ -174,6 +189,82 @@ describe('Loans', () => {
     expect(element.querySelectorAll('.loans__item').length).toBe(1);
     expect(element.textContent).toContain('La sombra del viento');
     expect(element.textContent).not.toContain('El nombre del viento');
+
+    showBorrowedTab(harness);
+
+    const item = element.querySelector('.loans__item')!;
+    expect(item.querySelector('.loans__title')!.textContent).toContain('El nombre del viento');
+    expect(item.querySelector('.loans__held')!.textContent).toContain('Te lo dejó Lucía');
+    expect(item.querySelector('.loans__held')!.textContent).toContain('días');
+    expect(element.querySelector('.loans__summary')!.textContent).toContain('1 libro');
+  });
+
+  it('adds a borrowed book with its loan from the dialog', async () => {
+    const harness = await render();
+    showBorrowedTab(harness);
+    const element = harness.routeNativeElement!;
+
+    const addButton = Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find(
+      (button) => button.textContent?.trim() === 'Apuntar un libro recibido',
+    )!;
+    addButton.click();
+    harness.detectChanges();
+
+    const dialog = element.querySelector('app-borrowed-loan-dialog')!;
+    const textInputs = dialog.querySelectorAll<HTMLInputElement>('input[type="text"]');
+    const textarea = dialog.querySelector('textarea')!;
+
+    textInputs[0].value = 'El nombre del viento';
+    textInputs[0].dispatchEvent(new Event('input'));
+    textarea.value = 'Patrick Rothfuss\nSergio Simon';
+    textarea.dispatchEvent(new Event('input'));
+    textInputs[1].value = 'Lucía';
+    textInputs[1].dispatchEvent(new Event('input'));
+
+    dialog.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    const created = repository.books().find((item) => item.title === 'El nombre del viento');
+    expect(created).toMatchObject({
+      ownership: 'borrowed',
+      readingStatus: 'pending',
+      authors: ['Patrick Rothfuss', 'Sergio Simon'],
+      shelfIds: [],
+      source: 'manual',
+      cover: { kind: 'none' },
+    });
+
+    expect(repository.loans()).toHaveLength(1);
+    expect(repository.loans()[0]).toMatchObject({
+      bookId: created!.id,
+      direction: 'borrowed',
+      person: 'Lucía',
+      since: localToday(),
+    });
+
+    expect(element.querySelector('.notice')!.textContent).toContain('apuntado como recibido');
+    expect(document.activeElement).toBe(element.querySelector('.notice'));
+  });
+
+  it('shows the Borrowed empty text when only lent loans exist', async () => {
+    repository.books.set([book()]);
+    repository.loans.set([loan()]);
+
+    const harness = await render();
+    showBorrowedTab(harness);
+    const element = harness.routeNativeElement!;
+
+    expect(element.querySelector('app-empty-state')).toBeNull();
+    expect(element.querySelector('.loans__item')).toBeNull();
+    expect(element.querySelector('.loans__empty')!.textContent).toContain(
+      'no te han dejado ningún libro',
+    );
+
+    const emptyButton = Array.from(
+      element.querySelectorAll<HTMLButtonElement>('button.loans__empty-action'),
+    ).find((button) => button.textContent?.includes('Apuntar un libro recibido'))!;
+    expect(emptyButton).toBeDefined();
   });
 
   it('marks a loan as returned and moves it to the history', async () => {
@@ -195,6 +286,28 @@ describe('Loans', () => {
     expect(element.querySelector('.loans__history-item')!.textContent).toContain('Marta');
     expect(element.querySelector('.notice')!.textContent).toContain('ya está de vuelta');
     expect(document.activeElement).toBe(element.querySelector('.notice'));
+  });
+
+  it('moves a returned borrowed loan to the Borrowed history', async () => {
+    repository.books.set([book()]);
+    repository.loans.set([
+      loan({ direction: 'borrowed', person: 'Lucía', since: '2026-01-10', due: '2026-02-10' }),
+    ]);
+
+    const harness = await render();
+    showBorrowedTab(harness);
+    const element = harness.routeNativeElement!;
+
+    buttonWithText(element, 'Marcar como devuelto').click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(repository.loans()[0].returnedAt).toBeDefined();
+    expect(element.querySelector('.loans__item')).toBeNull();
+
+    const history = element.querySelector('.loans__history-item')!;
+    expect(history.textContent).toContain('La sombra del viento');
+    expect(history.textContent).toContain('Devuelto a Lucía');
   });
 
   it('shows the history with the person and the dates', async () => {
@@ -247,6 +360,29 @@ describe('Loans', () => {
     expect(files.saved[0].type).toContain('text/calendar');
     expect(files.saved[0].content).toContain('DTSTART;VALUE=DATE:20260210');
     expect(files.saved[0].content).toContain('SUMMARY:Devolver «La sombra del viento»');
+    expect(element.querySelector('.notice')!.textContent).toContain('Recordatorio creado');
+  });
+
+  it('uses the received description in the calendar reminder of a borrowed loan', async () => {
+    repository.books.set([book()]);
+    repository.loans.set([
+      loan({ direction: 'borrowed', person: 'Lucía', since: '2000-01-01', due: '2026-02-10' }),
+    ]);
+
+    const harness = await render();
+    showBorrowedTab(harness);
+    const element = harness.routeNativeElement!;
+
+    buttonWithText(element, 'Recordármelo').click();
+    harness.detectChanges();
+
+    expect(files.saved).toHaveLength(1);
+    expect(files.saved[0].name).toBe('devolucion-la-sombra-del-viento.ics');
+
+    // Undo the RFC 5545 folding before searching for the description.
+    const content = files.saved[0].content.replace(/\r\n /g, '');
+    expect(content).toContain('DESCRIPTION:«La sombra del viento» te lo dejó Lucía');
+    expect(content).not.toContain('está en casa de');
     expect(element.querySelector('.notice')!.textContent).toContain('Recordatorio creado');
   });
 

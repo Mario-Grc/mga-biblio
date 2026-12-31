@@ -14,7 +14,7 @@ import { isValidDateValue, parseIntegerInRange } from './values';
 export const REVIEW_REASONS: readonly ReviewReason[] = ['pending-lookup', 'not-found', 'incomplete'];
 export const BOOK_SOURCES: readonly BookSource[] = ['scan', 'search', 'manual', 'import'];
 export const BOOK_FORMATS: readonly BookFormat[] = ['hardcover', 'paperback', 'pocket', 'ebook'];
-export const OWNERSHIPS: readonly Ownership[] = ['owned', 'wishlist'];
+export const OWNERSHIPS: readonly Ownership[] = ['owned', 'wishlist', 'borrowed'];
 export const READING_STATUSES: readonly ReadingStatus[] = ['pending', 'reading', 'read', 'abandoned'];
 
 export function isOneOf<T extends string>(value: unknown, allowed: readonly T[]): value is T {
@@ -93,5 +93,16 @@ export function asWishlistBook(book: Book): Book {
     finishedReadings: undefined,
     startedAt: undefined,
     finishedAt: undefined,
+  };
+}
+
+/**
+ * A book someone lent to us stays in the catalogue with its reading state
+ * and dates, but never carries shelves.
+ */
+export function asBorrowedBook(book: Book): Book {
+  return {
+    ...book,
+    shelfIds: [],
   };
 }

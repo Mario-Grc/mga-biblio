@@ -1,0 +1,65 @@
+<app-dialog
+  [title]="'borrowedLoan.title' | transloco"
+  [closeLabel]="'borrowedLoan.close' | transloco"
+>
+  <form [formRoot]="form" novalidate>
+    <label class="field">
+      <span class="field__label">{{ 'borrowedLoan.bookTitle' | transloco }}</span>
+      <input type="text" autocomplete="off" [formField]="form.title" />
+      @if (titleError(); as errorKey) {
+        <span class="field__error" role="alert">{{ errorKey | transloco }}</span>
+      }
+    </label>
+
+    <label class="field">
+      <span class="field__label">{{ 'borrowedLoan.authors' | transloco }}</span>
+      <textarea rows="3" autocomplete="off" [formField]="form.authors"></textarea>
+      <span class="field__hint">{{ 'borrowedLoan.authorsHint' | transloco }}</span>
+      @if (authorsError(); as errorKey) {
+        <span class="field__error" role="alert">{{ errorKey | transloco }}</span>
+      }
+    </label>
+
+    <label class="field">
+      <span class="field__label">{{ 'borrowedLoan.person' | transloco }}</span>
+      <input
+        type="text"
+        autocomplete="off"
+        [placeholder]="'borrowedLoan.personPlaceholder' | transloco"
+        [formField]="form.person"
+      />
+      @if (personError(); as errorKey) {
+        <span class="field__error" role="alert">{{ errorKey | transloco }}</span>
+      }
+    </label>
+
+    <div class="borrowed-loan-dialog__dates">
+      <label class="field">
+        <span class="field__label">{{ 'borrowedLoan.since' | transloco }}</span>
+        <input type="date" [formField]="form.since" />
+        @if (sinceError(); as errorKey) {
+          <span class="field__error" role="alert">{{ errorKey | transloco }}</span>
+        }
+      </label>
+
+      <label class="field">
+        <span class="field__label">{{ 'borrowedLoan.due' | transloco }}</span>
+        <input type="date" [formField]="form.due" />
+        <span class="field__hint">{{ 'borrowedLoan.dueHint' | transloco }}</span>
+      </label>
+    </div>
+
+    @if (error()) {
+      <p class="field__error" role="alert">{{ 'borrowedLoan.error' | transloco }}</p>
+    }
+
+    <div class="borrowed-loan-dialog__actions">
+      <button class="button button--secondary" type="button" (click)="dialog().close()">
+        {{ 'borrowedLoan.cancel' | transloco }}
+      </button>
+      <button class="button button--primary" type="submit" [disabled]="submitting()">
+        {{ (submitting() ? 'borrowedLoan.saving' : 'borrowedLoan.save') | transloco }}
+      </button>
+    </div>
+  </form>
+</app-dialog>

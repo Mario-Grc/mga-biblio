@@ -1,8 +1,9 @@
 import { finishedReadingsOf } from '../library/book-actions';
+import { isCatalogBook } from '../library/book-query';
 import type { Book, BookFormat, FinishedReading, GenreKey } from '../models';
 
 export interface ReadingSummary {
-  /** Books in the library, excluding the wishlist. */
+  /** Catalogue books (owned and borrowed, LOAN-07), excluding the wishlist. */
   ownedCount: number;
   /** Finished readings across all years (SPEC §11), whatever the books' current status. */
   readCount: number;
@@ -20,15 +21,16 @@ function pageStats(read: readonly Book[]): { pagesRead: number; readWithPagesCou
 }
 
 /**
- * Library-level counts for the stats page (STAT-01). Only owned books
- * count, and `readCount` is every finished reading (see finishedEvents):
- * a book re-read today still contributes the reading it finished before.
- * Everything else — pages, the average rating and the monthly chart — is
- * per period: see readingInYear, averageRatingInYear and readsByMonth below.
+ * Library-level counts for the stats page (STAT-01). Catalogue books count
+ * (owned and borrowed, LOAN-07), and `readCount` is every finished reading
+ * (see finishedEvents): a book re-read today still contributes the reading
+ * it finished before. Everything else — pages, the average rating and the
+ * monthly chart — is per period: see readingInYear, averageRatingInYear and
+ * readsByMonth below.
  */
 export function readingSummary(books: readonly Book[]): ReadingSummary {
   return {
-    ownedCount: books.filter((book) => book.ownership === 'owned').length,
+    ownedCount: books.filter(isCatalogBook).length,
     readCount: finishedEvents(books).length,
   };
 }
@@ -50,7 +52,7 @@ function finishedEvents(books: readonly Book[]): FinishedReadingEvent[] {
   const events: FinishedReadingEvent[] = [];
 
   for (const book of books) {
-    if (book.ownership !== 'owned') {
+    if (!isCatalogBook(book)) {
       continue;
     }
 

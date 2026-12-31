@@ -7,6 +7,7 @@ import { LibraryRepository } from '../../core/repositories/library.repository';
 import {
   COVER_ONLY_STORAGE_KEY,
   GRID_SIZE_STORAGE_KEY,
+  HIDE_BORROWED_STORAGE_KEY,
   LIBRARY_VIEW_STORAGE_KEY,
   MOSAIC_HIDE_UNKNOWN_STORAGE_KEY,
 } from '../../core/preferences/library-view';
@@ -146,6 +147,64 @@ describe('Library', () => {
     );
     expect(element.querySelector('.cover__badge')).not.toBeNull();
     expect(localStorage.getItem(COVER_ONLY_STORAGE_KEY)).toBe('true');
+  });
+
+  it('shows borrowed books by default and hides them with the preference', async () => {
+    const sample = createSampleLibrary(new Date('2026-01-01T00:00:00.000Z'));
+    repository.books.set([
+      { ...sample.books[0], cover: { kind: 'none' } },
+      {
+        ...sample.books[1],
+        id: 'borrowed-book',
+        ownership: 'borrowed',
+        shelfIds: [],
+        cover: { kind: 'none' },
+      },
+    ]);
+    repository.loans.set([
+      {
+        id: 'loan-borrowed-1',
+        bookId: 'borrowed-book',
+        direction: 'borrowed',
+        person: 'Mara',
+        since: '2026-01-01',
+      },
+    ]);
+
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/library');
+    harness.detectChanges();
+
+    const element = harness.routeNativeElement!;
+    expect(element.querySelectorAll('.book').length).toBe(2);
+
+    // The borrowed book carries the "borrowed" badge instead of the lent one.
+    const badges = Array.from(element.querySelectorAll('.cover__badge')).map(
+      (badge) => badge.textContent,
+    );
+    expect(badges).toContain('library.borrowed');
+    expect(badges).not.toContain('library.lent');
+
+    element.querySelectorAll<HTMLDetailsElement>('details')[1].open = true;
+    harness.detectChanges();
+
+    const hideBorrowedInput = Array.from(
+      element.querySelectorAll<HTMLInputElement>('.view__toggle input[role="switch"]'),
+    ).find((input) => input.closest('label')?.textContent?.includes('library.hideBorrowed'))!;
+    hideBorrowedInput.click();
+    harness.detectChanges();
+
+    expect(element.querySelectorAll('.book').length).toBe(1);
+    expect(element.querySelector('.book__link')!.getAttribute('href')).toBe(
+      `/book/${sample.books[0].id}`,
+    );
+    expect(localStorage.getItem(HIDE_BORROWED_STORAGE_KEY)).toBe('true');
+
+    hideBorrowedInput.click();
+    harness.detectChanges();
+
+    expect(element.querySelectorAll('.book').length).toBe(2);
+    expect(localStorage.getItem(HIDE_BORROWED_STORAGE_KEY)).toBe('false');
   });
 
   it('renders covers in the page-sized mosaic and remembers the view', async () => {

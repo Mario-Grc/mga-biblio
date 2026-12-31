@@ -361,6 +361,27 @@ const books: Book[] = [
     price: 20.95,
     addedAt: '2026-03-21T10:00:00.000Z',
   }),
+  sampleBook(
+    'sample-book-16',
+    'El nombre de la rosa',
+    ['Umberto Eco'],
+    '9788433212573',
+    'reading',
+    [],
+    {
+      ownership: 'borrowed',
+      publisher: 'Debolsillo',
+      publishedYear: 1980,
+      pages: 672,
+      format: 'paperback',
+      genres: ['mystery', 'classic', 'history'],
+      progressPage: 84,
+      startedAt: '2026-11-20',
+      synopsis:
+        'Un fraile franciscano investiga una serie de crímenes en una abadía italiana del siglo XIV, entre manuscritos, herejías y bibliotecas prohibidas.',
+      addedAt: '2026-11-19T10:00:00.000Z',
+    },
+  ),
 ];
 
 const loans: Loan[] = [
@@ -374,11 +395,11 @@ const loans: Loan[] = [
   },
   {
     id: 'sample-loan-02',
-    bookId: 'sample-book-11',
+    bookId: 'sample-book-16',
     direction: 'borrowed',
     person: 'Diego',
-    since: '2025-02-01',
-    due: '2025-03-01',
+    since: '2026-11-19',
+    due: '2026-12-20',
   },
   {
     id: 'sample-loan-03',
