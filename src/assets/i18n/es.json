@@ -504,7 +504,21 @@
     "goToLibrary": "Ir a la biblioteca",
     "pagesMissing": "Ningún libro leído tiene número de páginas todavía. Puedes añadirlo desde la ficha del libro para verlas aquí.",
     "ratingMissing": "Todavía no has valorado ningún libro leído. Tu nota media aparecerá cuando puntúes uno desde su ficha.",
-    "ratingMissingYear": "Ningún libro leído en {{ year }} tiene valoración todavía. Puedes puntuarlo desde su ficha para ver la nota media de ese año."
+    "ratingMissingYear": "Ningún libro leído en {{ year }} tiene valoración todavía. Puedes puntuarlo desde su ficha para ver la nota media de ese año.",
+    "readingsTitle": "Lecturas",
+    "readingsBack": "Volver a Estadísticas",
+    "readingsLoading": "Cargando las lecturas",
+    "readingsErrorTitle": "No se pudieron cargar las lecturas",
+    "readingsYearTitle": "Libros leídos en {{ year }}",
+    "readingsAllTitle": "Libros leídos por año",
+    "readingsCountOne": "1 lectura terminada",
+    "readingsCountMany": "{{ count }} lecturas terminadas",
+    "readingsBookLabel": "{{ title }}, {{ authors }}, {{ date }}",
+    "readingsMonthLink": "Ver los libros de {{ period }}",
+    "readingsYearLink": "Ver los libros de {{ year }}",
+    "readingsAllLink": "Ver los libros por año",
+    "readingsEmptyTitle": "Sin lecturas en este periodo",
+    "readingsEmptyDescription": "Cuando termines libros en este periodo, aparecerán aquí en orden cronológico."
   },
   "stars": {
     "group": "Valoración",

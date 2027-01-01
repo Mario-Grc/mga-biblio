@@ -37,6 +37,42 @@
   font-size: var(--text-sm);
 }
 
+.stats__summary-link {
+  display: block;
+  padding: var(--space-md);
+  margin: calc(var(--space-md) * -1);
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .stats__summary-link:hover .stats__label {
+    text-decoration: underline;
+    text-underline-offset: 0.125rem;
+  }
+}
+
+.stats__month-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  align-self: stretch;
+  gap: var(--space-3xs);
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .stats__month-link:hover .stats__month-label {
+    text-decoration: underline;
+    text-underline-offset: 0.125rem;
+  }
+}
+
 .stats__note {
   max-width: 48ch;
   margin-top: var(--space-md);
@@ -189,7 +225,9 @@
 }
 
 .stats__months {
-  display: flex;
+  /* Twelve equal columns regardless of month name length or count. */
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: var(--space-xs);
   margin-top: var(--space-lg);
   list-style: none;
@@ -206,7 +244,6 @@
 
 .stats__month {
   display: flex;
-  flex: 1;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
@@ -222,8 +259,8 @@
 }
 
 .stats__bar {
-  /* Fills its month column on mobile; capped and centred on wide screens. */
-  width: min(100%, 2.25rem);
+  /* The full column width, the same as the baseline segment of an empty month. */
+  width: 100%;
   background: var(--accent);
   border-radius: var(--radius-cover) var(--radius-cover) 0 0;
 }

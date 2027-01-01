@@ -504,7 +504,21 @@
     "goToLibrary": "Go to the library",
     "pagesMissing": "None of your read books has a page count yet. You can add it from the book's page to see them here.",
     "ratingMissing": "You haven't rated any read books yet. Your average rating will show up once you rate one from its page.",
-    "ratingMissingYear": "None of the books read in {{ year }} has a rating yet. You can rate one from its page to see that year's average rating."
+    "ratingMissingYear": "None of the books read in {{ year }} has a rating yet. You can rate one from its page to see that year's average rating.",
+    "readingsTitle": "Readings",
+    "readingsBack": "Back to Statistics",
+    "readingsLoading": "Loading your readings",
+    "readingsErrorTitle": "Your readings couldn't be loaded",
+    "readingsYearTitle": "Books read in {{ year }}",
+    "readingsAllTitle": "Books read by year",
+    "readingsCountOne": "1 finished reading",
+    "readingsCountMany": "{{ count }} finished readings",
+    "readingsBookLabel": "{{ title }}, {{ authors }}, {{ date }}",
+    "readingsMonthLink": "View books from {{ period }}",
+    "readingsYearLink": "View books from {{ year }}",
+    "readingsAllLink": "View books by year",
+    "readingsEmptyTitle": "No readings in this period",
+    "readingsEmptyDescription": "Once you finish books in this period, they will appear here in chronological order."
   },
   "stars": {
     "group": "Rating",

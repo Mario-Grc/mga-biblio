@@ -48,10 +48,28 @@
 
       <ul class="stats__list" role="list">
         <li class="stats__item">
-          <p class="stats__value">{{ format.formatNumber(yearSummary().readCount) }}</p>
-          <p class="stats__label">
-            {{ (yearSummary().readCount === 1 ? 'stats.readOne' : 'stats.readMany') | transloco }}
-          </p>
+          @if (readingsLink(); as link) {
+            <a class="stats__summary-link" routerLink="/stats/readings" [queryParams]="link">
+              <p class="stats__value">{{ format.formatNumber(yearSummary().readCount) }}</p>
+              <p class="stats__label">
+                {{
+                  (yearSummary().readCount === 1 ? 'stats.readOne' : 'stats.readMany') | transloco
+                }}
+              </p>
+              <span class="visually-hidden">
+                @if (year() === 'all') {
+                  {{ 'stats.readingsAllLink' | transloco }}
+                } @else {
+                  {{ 'stats.readingsYearLink' | transloco: { year: yearText() } }}
+                }
+              </span>
+            </a>
+          } @else {
+            <p class="stats__value">{{ format.formatNumber(yearSummary().readCount) }}</p>
+            <p class="stats__label">
+              {{ (yearSummary().readCount === 1 ? 'stats.readOne' : 'stats.readMany') | transloco }}
+            </p>
+          }
         </li>
 
         @if (yearSummary().readWithPagesCount > 0) {
@@ -170,16 +188,33 @@
         <ul class="stats__months" role="list">
           @for (month of months(); track month.label) {
             <li class="stats__month">
-              @if (month.count > 0) {
-                <span class="stats__month-value">{{ format.formatNumber(month.count) }}</span>
+              @if (year() !== 'all' && month.count > 0) {
+                <a
+                  class="stats__month-link"
+                  routerLink="/stats/readings"
+                  [queryParams]="{ year: year(), month: month.month + 1 }"
+                >
+                  <span class="stats__month-value">{{ format.formatNumber(month.count) }}</span>
+                  <span class="stats__month-track" aria-hidden="true">
+                    <span class="stats__bar" [style.height.%]="month.heightPercent"></span>
+                  </span>
+                  <span class="stats__month-label">{{ month.label }}</span>
+                  <span class="visually-hidden">
+                    {{ 'stats.readingsMonthLink' | transloco: { period: month.periodLabel } }}
+                  </span>
+                </a>
               } @else {
-                <span class="stats__month-value" aria-hidden="true"></span>
-                <span class="visually-hidden">{{ format.formatNumber(0) }}</span>
+                @if (month.count > 0) {
+                  <span class="stats__month-value">{{ format.formatNumber(month.count) }}</span>
+                } @else {
+                  <span class="stats__month-value" aria-hidden="true"></span>
+                  <span class="visually-hidden">{{ format.formatNumber(0) }}</span>
+                }
+                <span class="stats__month-track" aria-hidden="true">
+                  <span class="stats__bar" [style.height.%]="month.heightPercent"></span>
+                </span>
+                <span class="stats__month-label">{{ month.label }}</span>
               }
-              <span class="stats__month-track" aria-hidden="true">
-                <span class="stats__bar" [style.height.%]="month.heightPercent"></span>
-              </span>
-              <span class="stats__month-label">{{ month.label }}</span>
             </li>
           }
         </ul>

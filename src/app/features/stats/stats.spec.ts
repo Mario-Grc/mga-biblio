@@ -300,4 +300,53 @@ describe('Stats', () => {
     expect(select.value).toBe(String(year - 1));
     expect(firstItem().textContent).toContain('2');
   });
+
+  it('links the first summary card to the year and each month bar to its month (STAT-09)', () => {
+    const year = new Date().getFullYear();
+    repository.books.set([
+      createBook({ id: 'a', finishedAt: `${year}-01-15` }),
+      createBook({ id: 'b', finishedAt: `${year}-03-15` }),
+    ]);
+
+    const fixture = TestBed.createComponent(Stats);
+    fixture.detectChanges();
+
+    const summaryLink = fixture.nativeElement.querySelector(
+      '.stats__summary-link',
+    ) as HTMLAnchorElement;
+    const monthLinks = fixture.nativeElement.querySelectorAll(
+      '.stats__month-link',
+    ) as NodeListOf<HTMLAnchorElement>;
+
+    expect(summaryLink.getAttribute('href')).toBe(`/stats/readings?year=${year}`);
+    expect([...monthLinks].map((link) => link.getAttribute('href'))).toEqual([
+      `/stats/readings?year=${year}&month=1`,
+      `/stats/readings?year=${year}&month=3`,
+    ]);
+
+    // In "all years" the card groups by year and the months are not links.
+    const select = fixture.nativeElement.querySelector('#stats-year') as HTMLSelectElement;
+    select.value = 'all';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(
+      (
+        fixture.nativeElement.querySelector('.stats__summary-link') as HTMLAnchorElement
+      ).getAttribute('href'),
+    ).toBe('/stats/readings?year=all');
+    expect(fixture.nativeElement.querySelectorAll('.stats__month-link').length).toBe(0);
+
+    // A year with no finished readings is listed (it has a goal) but its card is not a link.
+    repository.settings.set({
+      ...createDefaultUserSettings(),
+      readingGoals: [{ year: year - 1, target: 3 }],
+    });
+    fixture.detectChanges();
+    select.value = String(year - 1);
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.stats__summary-link')).toBeNull();
+  });
 });

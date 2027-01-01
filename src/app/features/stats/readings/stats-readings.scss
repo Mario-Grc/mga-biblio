@@ -1,0 +1,130 @@
+@use '../../../../styles/mixins' as *;
+
+:host {
+  display: block;
+}
+
+.readings {
+  max-width: 75rem;
+  padding: var(--page-gutter);
+  margin: 0 auto;
+}
+
+.readings__back {
+  display: inline-block;
+  margin-bottom: var(--space-md);
+}
+
+.readings__head {
+  margin-bottom: var(--space-xl);
+}
+
+.readings__head h1 {
+  font-family: var(--font-serif);
+  font-size: var(--text-3xl);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+}
+
+.readings__count {
+  margin-top: var(--space-3xs);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+// One vertical line down the page; each group heading sits on it with a dot,
+// like a timeline of months (one year) or years (all years).
+.readings__timeline {
+  border-left: var(--border-width) solid var(--line);
+}
+
+.readings__group {
+  position: relative;
+  padding: 0 0 var(--space-xl) var(--space-lg);
+}
+
+.readings__group:last-child {
+  padding-bottom: var(--space-xs);
+}
+
+.readings__dot {
+  position: absolute;
+  top: var(--space-xs);
+  left: calc(var(--border-width) * -1 - 0.25rem);
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--accent);
+  border-radius: 50%;
+}
+
+.readings__group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3xs) var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.readings__group-head h2 {
+  font-family: var(--font-serif);
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+}
+
+.readings__group-count {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.readings__covers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-lg);
+  list-style: none;
+}
+
+.readings__cover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3xs);
+  width: 6rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.readings__cover app-cover {
+  display: block;
+  width: 100%;
+}
+
+@media (hover: hover) {
+  .readings__cover:hover {
+    --cover-border-color: var(--text-muted);
+  }
+}
+
+.readings__date {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+@include from($breakpoint-md) {
+  .readings {
+    padding: var(--space-xl);
+  }
+
+  .readings__cover {
+    width: 7rem;
+  }
+}
+
+@include from($breakpoint-xl) {
+  .readings {
+    padding: var(--space-2xl);
+  }
+}

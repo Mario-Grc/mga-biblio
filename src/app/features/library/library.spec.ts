@@ -149,6 +149,43 @@ describe('Library', () => {
     expect(localStorage.getItem(COVER_ONLY_STORAGE_KEY)).toBe('true');
   });
 
+  it('moves the reading progress onto the cover in cover-only view (LIB-15)', async () => {
+    const sample = createSampleLibrary(new Date('2026-01-01T00:00:00.000Z'));
+    repository.books.set([
+      {
+        ...sample.books[0],
+        cover: { kind: 'none' as const },
+        readingStatus: 'reading',
+        pages: 300,
+        progressPage: 120,
+      },
+    ]);
+
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/library?status=reading');
+    harness.detectChanges();
+
+    const element = harness.routeNativeElement!;
+
+    // With names shown, the progress bar lives under the cover as before.
+    expect(element.querySelector('.book__progress-overlay')).toBeNull();
+    expect(element.querySelector('.book__details [role="progressbar"]')).not.toBeNull();
+
+    // With only covers, exactly one progress bar remains: the overlay on the cover.
+    element.querySelectorAll<HTMLDetailsElement>('details')[1].open = true;
+    element.querySelector<HTMLInputElement>('[role="switch"]')!.click();
+    harness.detectChanges();
+
+    expect(element.querySelector('.book__progress-overlay')).not.toBeNull();
+    expect(element.querySelector('.book__details [role="progressbar"]')).toBeNull();
+    expect(element.querySelectorAll('[role="progressbar"]').length).toBe(1);
+
+    // In the all-status view there is no overlay, even in cover-only mode.
+    await harness.navigateByUrl('/library');
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.querySelector('.book__progress-overlay')).toBeNull();
+  });
+
   it('shows borrowed books by default and hides them with the preference', async () => {
     const sample = createSampleLibrary(new Date('2026-01-01T00:00:00.000Z'));
     repository.books.set([

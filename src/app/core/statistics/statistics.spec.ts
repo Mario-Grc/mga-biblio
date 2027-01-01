@@ -4,6 +4,7 @@ import {
   bookCuriosities,
   decadeDistribution,
   defaultYear,
+  finishedReadingsInPeriod,
   formatDistribution,
   genreDistribution,
   languageDistribution,
@@ -181,6 +182,71 @@ describe('statistics', () => {
     expect(readingInYear(books, 'all').readCount).toBe(2);
     expect(readsByMonth(books, 'all')[1]).toBe(1);
     expect(readsByMonth(books, 'all')[2]).toBe(1);
+  });
+
+  it('lists finished readings in chronological order, one entry per reading (STAT-09)', () => {
+    const books = [
+      createBook({ id: 'b', title: 'Beta', finishedAt: '2026-03-10' }),
+      createBook({ id: 'a', title: 'Alfa', finishedAt: '2026-01-05' }),
+      createBook({ id: 'c', title: 'Gamma', addedAt: '2026-02-01T09:00:00.000Z' }),
+      createBook({ id: 'other', title: 'Otra', finishedAt: '2025-06-01' }),
+      // A finished reading counts even if the book was later set back to pending (SPEC §11).
+      createBook({
+        id: 'pending',
+        title: 'Pendiente',
+        readingStatus: 'pending',
+        finishedAt: '2026-04-01',
+      }),
+      createBook({
+        id: 'reread',
+        title: 'Releído',
+        readingStatus: 'reading',
+        finishedAt: '2026-05-20',
+        finishedReadings: [{ startedAt: '2026-01-01', finishedAt: '2026-01-20' }],
+      }),
+    ];
+
+    const entries = finishedReadingsInPeriod(books, 2026, 'es');
+
+    expect(entries.map((entry) => [entry.book.id, entry.finishedAt])).toEqual([
+      ['a', '2026-01-05'],
+      ['reread', '2026-01-20'],
+      ['c', '2026-02-01'],
+      ['b', '2026-03-10'],
+      ['pending', '2026-04-01'],
+      ['reread', '2026-05-20'],
+    ]);
+    // A month narrows the year; the fallback date is the added date.
+    expect(finishedReadingsInPeriod(books, 2026, 'es', { month: 2 }).map((e) => e.book.id)).toEqual(
+      ['c'],
+    );
+    expect(finishedReadingsInPeriod(books, 'all', 'es').map((e) => e.book.id)).toEqual([
+      'other',
+      'a',
+      'reread',
+      'c',
+      'b',
+      'pending',
+      'reread',
+    ]);
+    // Out-of-range months are ignored rather than filtering everything out.
+    expect(finishedReadingsInPeriod(books, 2026, 'es', { month: 13 }).length).toBe(6);
+  });
+
+  it('breaks same-day ties by title then id, and skips malformed and wishlist dates (STAT-09)', () => {
+    const books = [
+      createBook({ id: 'b2', title: 'Beta', finishedAt: '2026-01-10' }),
+      createBook({ id: 'a1', title: 'Alfa', finishedAt: '2026-01-10' }),
+      createBook({ id: 'a0', title: 'Alfa', finishedAt: '2026-01-10' }),
+      createBook({ id: 'bad', title: 'Bad Date', finishedAt: '2026-13-40' }),
+      createBook({ id: 'wish', title: 'Wish', ownership: 'wishlist', finishedAt: '2026-01-01' }),
+    ];
+
+    expect(finishedReadingsInPeriod(books, 'all', 'es').map((e) => e.book.id)).toEqual([
+      'a0',
+      'a1',
+      'b2',
+    ]);
   });
 
   it('distributes the period read books by first genre, decade, language and format', () => {
