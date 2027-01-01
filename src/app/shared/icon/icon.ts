@@ -15,6 +15,8 @@ export const ICON_NAMES = [
   'x',
   'sort-ascending',
   'sort-descending',
+  'funnel',
+  'squares-four',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

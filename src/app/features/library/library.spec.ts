@@ -167,6 +167,15 @@ describe('Library', () => {
 
     const element = harness.routeNativeElement!;
 
+    // The toolbar summaries carry their icons and keep their text labels
+    // (visually hidden on narrow screens, where only the icon shows).
+    const summaries = element.querySelectorAll('.toolbar-menu__summary');
+    expect(summaries.length).toBe(2);
+    expect(summaries[0].textContent).toContain('library.filters');
+    expect(summaries[0].querySelector('use')!.getAttribute('href')).toBe('#icon-funnel');
+    expect(summaries[1].textContent).toContain('library.view');
+    expect(summaries[1].querySelector('use')!.getAttribute('href')).toBe('#icon-squares-four');
+
     // With names shown, the progress bar lives under the cover as before.
     expect(element.querySelector('.book__progress-overlay')).toBeNull();
     expect(element.querySelector('.book__details [role="progressbar"]')).not.toBeNull();
