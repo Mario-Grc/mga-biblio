@@ -176,12 +176,32 @@
                   [routerLink]="['/book', book.id]"
                   [attr.aria-label]="book.title + ', ' + book.authors.join(', ')"
                 >
-                  <app-cover
-                    [book]="book"
-                    [lent]="isLent(book)"
-                    [borrowed]="isBorrowed(book)"
-                    [priority]="book.id === firstCoverId()"
-                  />
+                  <span class="book__cover-wrap">
+                    <app-cover
+                      [book]="book"
+                      [lent]="isLent(book)"
+                      [borrowed]="isBorrowed(book)"
+                      [priority]="book.id === firstCoverId()"
+                    />
+
+                    @if (
+                      view.coverOnly() &&
+                        status() !== 'all' &&
+                        book.readingStatus === 'reading' &&
+                        book.pages &&
+                        book.progressPage
+                    ) {
+                      <app-progress-bar
+                        class="book__progress-overlay"
+                        [value]="book.progressPage"
+                        [max]="book.pages"
+                        [label]="
+                          'library.progress'
+                            | transloco: { page: book.progressPage, pages: book.pages }
+                        "
+                      />
+                    }
+                  </span>
 
                   <div class="book__details" [class.visually-hidden]="view.coverOnly()">
                     <h2 class="book__title">{{ book.title }}</h2>
@@ -190,7 +210,10 @@
                       @if (book.readingStatus === 'read' && book.rating) {
                         <app-stars [rating]="book.rating" />
                       } @else if (
-                        book.readingStatus === 'reading' && book.pages && book.progressPage
+                        !view.coverOnly() &&
+                        book.readingStatus === 'reading' &&
+                        book.pages &&
+                        book.progressPage
                       ) {
                         <app-progress-bar
                           [value]="book.progressPage"

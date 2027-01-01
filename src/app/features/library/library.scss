@@ -145,6 +145,21 @@
   margin-top: var(--space-xs);
 }
 
+// Cover-only reading progress sits on the cover's bottom edge, so it adds
+// no height and the grid keeps its rows (LIB-15).
+.book__cover-wrap {
+  position: relative;
+  display: block;
+}
+
+.book .book__progress-overlay {
+  position: absolute;
+  right: var(--space-2xs);
+  bottom: var(--space-2xs);
+  left: var(--space-2xs);
+  margin-top: 0;
+}
+
 @include from($breakpoint-md) {
   .library {
     padding: var(--space-xl);
