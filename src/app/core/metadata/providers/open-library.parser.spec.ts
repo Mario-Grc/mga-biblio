@@ -1,4 +1,9 @@
-import { parseOpenLibraryBook, parseOpenLibrarySearch } from './open-library.parser';
+import {
+  parseOpenLibraryBook,
+  parseOpenLibraryCovers,
+  parseOpenLibrarySearch,
+  parseOpenLibraryWorkKey,
+} from './open-library.parser';
 
 describe('Open Library parser', () => {
   it('parses a book lookup response', () => {
@@ -114,5 +119,39 @@ describe('Open Library parser', () => {
     expect(results[0].coverUrl).toBe(
       'https://covers.openlibrary.org/b/isbn/9788497592208-L.jpg?default=false',
     );
+  });
+
+  it('reads a safe work key from an edition record', () => {
+    expect(
+      parseOpenLibraryWorkKey({ works: [{ key: '/works/OL15165640W' }] }),
+    ).toBe('/works/OL15165640W');
+    expect(parseOpenLibraryWorkKey({ works: [{ key: 'https://example.com/x' }] })).toBeUndefined();
+    expect(parseOpenLibraryWorkKey({ works: [] })).toBeUndefined();
+    expect(parseOpenLibraryWorkKey(null)).toBeUndefined();
+  });
+
+  it('collects edition covers first, then work covers, without invalid ids or duplicates', () => {
+    const covers = parseOpenLibraryCovers(
+      { covers: [10329465, 10329465, -1, 0] },
+      { covers: [9274818, -1, 10329465, 10554601] },
+    );
+
+    expect(covers).toEqual([
+      {
+        url: 'https://covers.openlibrary.org/b/id/10329465-L.jpg?default=false',
+        edition: true,
+      },
+      { url: 'https://covers.openlibrary.org/b/id/9274818-L.jpg?default=false' },
+      { url: 'https://covers.openlibrary.org/b/id/10554601-L.jpg?default=false' },
+    ]);
+    expect(parseOpenLibraryCovers({}, { covers: [9274818] })).toEqual([
+      { url: 'https://covers.openlibrary.org/b/id/9274818-L.jpg?default=false' },
+    ]);
+  });
+
+  it('returns no covers for missing or invalid records', () => {
+    expect(parseOpenLibraryCovers({ covers: [-1] }, null)).toEqual([]);
+    expect(parseOpenLibraryCovers({}, { covers: [] })).toEqual([]);
+    expect(parseOpenLibraryCovers(null, 'not a record')).toEqual([]);
   });
 });

@@ -12,7 +12,8 @@
 
   <details #filtersPanel appDetailsDismiss class="toolbar-menu">
     <summary class="toolbar-menu__summary control">
-      {{ 'library.filters' | transloco }}
+      <app-icon name="funnel" />
+      <span class="toolbar-menu__label">{{ 'library.filters' | transloco }}</span>
       @if (activeFilterCount() > 0) {
         <span class="toolbar-menu__count">({{ activeFilterCount() }})</span>
       }
@@ -52,14 +53,14 @@
             class="button button--secondary library__sort-direction"
             type="button"
             [attr.aria-label]="
-              (sortDirection() === 'asc' ? 'library.invertSortAscending' : 'library.invertSortDescending')
-                | transloco
+              (sortDirection() === 'asc'
+                ? 'library.invertSortAscending'
+                : 'library.invertSortDescending'
+              ) | transloco
             "
             (click)="toggleSortDirection()"
           >
-            <app-icon
-              [name]="sortDirection() === 'asc' ? 'sort-ascending' : 'sort-descending'"
-            />
+            <app-icon [name]="sortDirection() === 'asc' ? 'sort-ascending' : 'sort-descending'" />
           </button>
         </div>
       </div>
@@ -124,7 +125,10 @@
   </details>
 
   <details #viewPanel appDetailsDismiss class="toolbar-menu">
-    <summary class="toolbar-menu__summary control">{{ 'library.view' | transloco }}</summary>
+    <summary class="toolbar-menu__summary control">
+      <app-icon name="squares-four" />
+      <span class="toolbar-menu__label">{{ 'library.view' | transloco }}</span>
+    </summary>
 
     <div class="toolbar-menu__panel">
       <div class="toolbar-menu__head">

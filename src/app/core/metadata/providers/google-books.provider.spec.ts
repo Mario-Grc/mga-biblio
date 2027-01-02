@@ -57,4 +57,26 @@ describe('GoogleBooksProvider', () => {
 
     expect((await promise).map((book) => book.title)).toEqual(['Uno', 'Dos']);
   });
+
+  it('looks up alternative covers by ISBN', async () => {
+    const promise = provider.lookupCoversByIsbn('9788497592208');
+
+    const request = http.expectOne((request) => request.url === GOOGLE_BOOKS_URL);
+    expect(request.request.params.get('q')).toBe('isbn:9788497592208');
+    expect(request.request.params.get('maxResults')).toBe('40');
+    expect(request.request.params.get('printType')).toBe('books');
+    request.flush({
+      items: [
+        {
+          volumeInfo: {
+            title: 'Cien años de soledad',
+            industryIdentifiers: [{ type: 'ISBN_13', identifier: '9788497592208' }],
+            imageLinks: { large: 'https://books.google.com/cover.jpg' },
+          },
+        },
+      ],
+    });
+
+    expect(await promise).toEqual([{ url: 'https://books.google.com/cover.jpg' }]);
+  });
 });

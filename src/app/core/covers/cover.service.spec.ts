@@ -189,4 +189,94 @@ describe('CoverService remote cache', () => {
       coverOriginal: undefined,
     });
   });
+
+  it('chooseRemoteCover patches the remote cover and clears review', async () => {
+    const chosen = 'https://covers.openlibrary.org/b/id/10329465-L.jpg?default=false';
+
+    await service.chooseRemoteCover(book({ cover: { kind: 'none' } }), chosen);
+
+    expect(repository.patchBook).toHaveBeenCalledWith(BOOK_ID, {
+      cover: { kind: 'remote', url: chosen },
+      coverOriginal: undefined,
+      review: undefined,
+    });
+    expect(repository.deleteCover).not.toHaveBeenCalled();
+    expect(repository.deleteCachedCovers).toHaveBeenCalledWith(BOOK_ID);
+  });
+
+  it('chooseRemoteCover deletes a custom cover after patching the remote one', async () => {
+    const order: string[] = [];
+    repository.patchBook.mockImplementation(async () => {
+      order.push('patch');
+    });
+    repository.deleteCover.mockImplementation(async () => {
+      order.push('delete');
+    });
+    const chosen = 'https://covers.openlibrary.org/b/id/10329465-L.jpg?default=false';
+
+    await service.chooseRemoteCover(
+      book({
+        cover: { kind: 'custom' },
+        coverOriginal: { kind: 'remote', url: URL_ },
+        review: undefined,
+      }),
+      chosen,
+    );
+
+    expect(order).toEqual(['patch', 'delete']);
+    expect(repository.patchBook).toHaveBeenCalledWith(BOOK_ID, {
+      cover: { kind: 'remote', url: chosen },
+      coverOriginal: undefined,
+    });
+    expect(repository.deleteCover).toHaveBeenCalledWith(BOOK_ID);
+  });
+
+  it('chooseRemoteCover tolerates a failed cleanup of the custom cover', async () => {
+    repository.deleteCover.mockRejectedValueOnce(new Error('offline'));
+    const chosen = 'https://covers.openlibrary.org/b/id/10329465-L.jpg?default=false';
+
+    await expect(
+      service.chooseRemoteCover(
+        book({
+          cover: { kind: 'custom' },
+          coverOriginal: { kind: 'remote', url: URL_ },
+          review: undefined,
+        }),
+        chosen,
+      ),
+    ).resolves.toBeUndefined();
+    expect(repository.patchBook).toHaveBeenCalledWith(BOOK_ID, {
+      cover: { kind: 'remote', url: chosen },
+      coverOriginal: undefined,
+    });
+    expect(repository.deleteCachedCovers).toHaveBeenCalledWith(BOOK_ID);
+  });
+
+  it('chooseRemoteCover propagates a save failure and keeps the custom cover intact', async () => {
+    const failure = new Error('quota');
+    repository.patchBook.mockRejectedValueOnce(failure);
+    const chosen = 'https://covers.openlibrary.org/b/id/10329465-L.jpg?default=false';
+
+    await expect(
+      service.chooseRemoteCover(
+        book({
+          cover: { kind: 'custom' },
+          coverOriginal: { kind: 'remote', url: URL_ },
+        }),
+        chosen,
+      ),
+    ).rejects.toBe(failure);
+    expect(repository.deleteCover).not.toHaveBeenCalled();
+  });
+
+  it('chooseRemoteCover keeps the review flag when the book is still incomplete', async () => {
+    const chosen = 'https://covers.openlibrary.org/b/id/10329465-L.jpg?default=false';
+
+    await service.chooseRemoteCover(book({ title: '', authors: [] }), chosen);
+
+    expect(repository.patchBook).toHaveBeenCalledWith(BOOK_ID, {
+      cover: { kind: 'remote', url: chosen },
+      coverOriginal: undefined,
+    });
+  });
 });

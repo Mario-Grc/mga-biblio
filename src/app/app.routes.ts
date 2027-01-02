@@ -48,6 +48,13 @@ export const routes: Routes = [
         loadComponent: () => import('./features/loans/loans').then((component) => component.Loans),
       },
       {
+        path: 'stats/readings',
+        loadComponent: () =>
+          import('./features/stats/readings/stats-readings').then(
+            (component) => component.StatsReadings,
+          ),
+      },
+      {
         path: 'stats',
         loadComponent: () => import('./features/stats/stats').then((component) => component.Stats),
       },

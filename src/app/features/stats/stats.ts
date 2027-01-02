@@ -51,6 +51,10 @@ interface DistributionSection {
 
 interface MonthBar {
   label: string;
+  /** Month of the year, 0 (January) to 11 (December). */
+  month: number;
+  /** Long period name for the link label ("January 2026"); empty for all years. */
+  periodLabel: string;
   count: number;
   /** Bar height as a percentage of the tallest month (0 when all are zero). */
   heightPercent: number;
@@ -151,15 +155,41 @@ export class Stats {
   readonly months = computed<MonthBar[]>(() => {
     const counts = readsByMonth(this.repository.books(), this.year());
     const max = Math.max(...counts);
+    const year = this.year();
 
     return counts.map((count, month) => ({
       label: this.format
         .formatDate(new Date(2000, month, 1), { month: 'short' })
         .replace(/\.$/, '')
         .trim(),
+      month,
+      // Not capitalized: it is used mid-sentence ("View books from January 2026"
+      // / "Ver los libros de enero de 2026"), where Spanish keeps it lowercase.
+      periodLabel:
+        typeof year === 'number'
+          ? this.format.formatDate(new Date(year, month, 1), {
+              month: 'long',
+              year: 'numeric',
+            })
+          : '',
       count,
       heightPercent: max > 0 ? (count / max) * 100 : 0,
     }));
+  });
+
+  /**
+   * Link from the first summary card to the finished readings (STAT-09):
+   * the chosen year, or every year grouped by year. Null when the period
+   * has no finished readings to show.
+   */
+  readonly readingsLink = computed(() => {
+    if (this.yearSummary().readCount === 0) {
+      return null;
+    }
+
+    const year = this.year();
+
+    return { year: year === 'all' ? 'all' : year };
   });
 
   /**
@@ -279,5 +309,4 @@ export class Stats {
       this.pickedYear.set(value);
     }
   }
-
 }

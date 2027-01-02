@@ -1,0 +1,95 @@
+<app-dialog
+  [title]="'book.coverPickerTitle' | transloco"
+  [closeLabel]="'book.close' | transloco"
+  [busy]="saving()"
+  [fill]="true"
+  (closed)="onClosed()"
+>
+  @let pickerState = state();
+  @let visible = visibleOptions();
+
+  @switch (pickerState) {
+    @case ('loading') {
+      <p class="cover-picker__state" role="status">{{ 'book.coverSearching' | transloco }}</p>
+    }
+
+    @case ('no-sources') {
+      <div class="cover-picker__state">
+        <p>{{ 'book.lookupNoSources' | transloco }}</p>
+        <a class="button button--secondary" [routerLink]="['/settings']" (click)="dialog().close()">
+          {{ 'book.openSettings' | transloco }}
+        </a>
+      </div>
+    }
+
+    @case ('error') {
+      <div class="cover-picker__state">
+        <p class="field__error" role="alert">{{ 'book.coverSearchFailed' | transloco }}</p>
+        <button class="button button--secondary" type="button" (click)="retry()">
+          {{ 'book.coverRetry' | transloco }}
+        </button>
+      </div>
+    }
+
+    @case ('empty') {
+      <p class="cover-picker__state">{{ 'book.coverEmpty' | transloco }}</p>
+    }
+
+    @case ('results') {
+      <fieldset class="cover-picker__options">
+        <legend class="visually-hidden">{{ 'book.coverPickerTitle' | transloco }}</legend>
+
+        <div class="cover-picker__grid">
+          @for (option of visible; track option.url; let index = $index) {
+            <label class="cover-picker__option">
+              <img
+                class="cover-picker__image"
+                [src]="option.url"
+                [alt]="optionAlt(option)"
+                loading="lazy"
+                decoding="async"
+                (error)="onImageError(option.url)"
+              />
+
+              <span class="cover-picker__meta">
+                <input
+                  type="radio"
+                  name="cover-picker-option"
+                  [value]="option.url"
+                  [checked]="selection() === option.url"
+                  [attr.aria-label]="optionLabel(option, index)"
+                  (change)="select(option.url)"
+                />
+                <span class="cover-picker__text">
+                  <span class="cover-picker__source">{{ sourceLabel(option.providerId) }}</span>
+                  @if (option.url === currentUrl()) {
+                    <span class="cover-picker__current">{{ 'book.coverCurrent' | transloco }}</span>
+                  }
+                </span>
+              </span>
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      @if (saveError()) {
+        <p class="field__error cover-picker__save-error" role="alert">
+          {{ 'book.saveError' | transloco }}
+        </p>
+      }
+
+      <div class="cover-picker__actions">
+        <button
+          class="button button--primary"
+          type="button"
+          [disabled]="!canConfirm()"
+          (click)="confirm()"
+        >
+          {{ (saving() ? 'book.saving' : 'book.coverUse') | transloco }}
+        </button>
+      </div>
+    }
+
+    @default never;
+  }
+</app-dialog>

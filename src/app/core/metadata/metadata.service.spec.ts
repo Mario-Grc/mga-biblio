@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import type { BookMetadata, MetadataProvider } from './metadata';
+import type { BookMetadata, CoverCandidate, MetadataProvider } from './metadata';
 import { METADATA_PROVIDERS } from './metadata.providers';
 import { MetadataService } from './metadata.service';
 import { LibraryRepository } from '../repositories/library.repository';
@@ -13,11 +13,13 @@ class FakeProvider implements MetadataProvider {
   readonly proprietary = false;
   lookupCalls = 0;
   searchCalls = 0;
+  coverCalls: string[] = [];
 
   constructor(
     id: string,
     private readonly lookupResult: Promise<BookMetadata | null> = Promise.resolve(null),
     private readonly searchResult: Promise<BookMetadata[]> = Promise.resolve([]),
+    private readonly coversResult: Promise<CoverCandidate[]> = Promise.resolve([]),
   ) {
     this.id = id;
     this.labelKey = `settings.sources.${id}`;
@@ -32,6 +34,11 @@ class FakeProvider implements MetadataProvider {
   search(): Promise<BookMetadata[]> {
     this.searchCalls += 1;
     return this.searchResult;
+  }
+
+  lookupCoversByIsbn(isbn: string): Promise<CoverCandidate[]> {
+    this.coverCalls.push(isbn);
+    return this.coversResult;
   }
 }
 
@@ -186,5 +193,122 @@ describe('MetadataService', () => {
     await service.search('cien años');
 
     expect(provider.searchCalls).toBe(1);
+  });
+
+  it('merges cover URLs from active providers in order without duplicates', async () => {
+    const first = new FakeProvider(
+      'first',
+      Promise.resolve(null),
+      Promise.resolve([]),
+      Promise.resolve([
+        { url: 'https://covers.example/a.jpg', edition: true },
+        { url: 'https://covers.example/b.jpg' },
+      ]),
+    );
+    const second = new FakeProvider(
+      'second',
+      Promise.resolve(null),
+      Promise.resolve([]),
+      Promise.resolve([{ url: 'https://covers.example/b.jpg' }, { url: 'https://covers.example/c.jpg' }]),
+    );
+    const disabled = new FakeProvider(
+      'disabled',
+      Promise.resolve(null),
+      Promise.resolve([]),
+      Promise.resolve([{ url: 'https://covers.example/d.jpg' }]),
+    );
+    const service = setup([first, second, disabled]);
+    repository.settings.set(settings({ first: true, second: true, disabled: false }));
+
+    const result = await service.lookupCoversByIsbn('84-9759-220-4');
+
+    expect(result).toEqual({
+      covers: [
+        { url: 'https://covers.example/a.jpg', providerId: 'first', edition: true },
+        { url: 'https://covers.example/b.jpg', providerId: 'first' },
+        { url: 'https://covers.example/c.jpg', providerId: 'second' },
+      ],
+      failed: false,
+      hasSources: true,
+    });
+    expect(first.coverCalls).toEqual(['9788497592208']);
+    expect(second.coverCalls).toEqual(['9788497592208']);
+    expect(disabled.coverCalls).toEqual([]);
+  });
+
+  it('does not query cover sources when there are no active sources', async () => {
+    const provider = new FakeProvider(
+      'provider',
+      Promise.resolve(null),
+      Promise.resolve([]),
+      Promise.resolve([{ url: 'https://covers.example/a.jpg' }]),
+    );
+    const service = setup([provider]);
+    repository.settings.set(settings({ provider: false }));
+
+    await expect(service.lookupCoversByIsbn('9788497592208')).resolves.toEqual({
+      covers: [],
+      failed: false,
+      hasSources: false,
+    });
+    expect(provider.coverCalls).toEqual([]);
+  });
+
+  it('keeps available covers when another source fails', async () => {
+    const working = new FakeProvider(
+      'working',
+      Promise.resolve(null),
+      Promise.resolve([]),
+      Promise.resolve([{ url: 'https://covers.example/a.jpg' }]),
+    );
+    const failing = new FakeProvider(
+      'failing',
+      Promise.resolve(null),
+      Promise.resolve([]),
+      Promise.reject(new Error('offline')),
+    );
+    const service = setup([working, failing]);
+    repository.settings.set(settings({ working: true, failing: true }));
+
+    const result = await service.lookupCoversByIsbn('9788497592208');
+
+    expect(result.covers).toEqual([{ url: 'https://covers.example/a.jpg', providerId: 'working' }]);
+    expect(result.failed).toBe(true);
+    expect(result.hasSources).toBe(true);
+  });
+
+  it('reports a cover lookup failure when every source rejects', async () => {
+    const failing = new FakeProvider(
+      'failing',
+      Promise.resolve(null),
+      Promise.resolve([]),
+      Promise.reject(new Error('offline')),
+    );
+    const service = setup([failing]);
+    repository.settings.set(settings({ failing: true }));
+
+    await expect(service.lookupCoversByIsbn('9788497592208')).resolves.toEqual({
+      covers: [],
+      failed: true,
+      hasSources: true,
+    });
+  });
+
+  it('does not query sources for cover lookup with an invalid ISBN', async () => {
+    const provider = new FakeProvider(
+      'provider',
+      Promise.resolve(null),
+      Promise.resolve([]),
+      Promise.resolve([{ url: 'https://covers.example/a.jpg' }]),
+    );
+    const service = setup([provider]);
+    repository.settings.set(settings({ provider: true }));
+
+    await expect(service.lookupCoversByIsbn('123')).resolves.toEqual({
+      covers: [],
+      failed: false,
+      hasSources: true,
+    });
+    expect(provider.coverCalls).toEqual([]);
   });
 });

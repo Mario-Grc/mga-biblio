@@ -5,7 +5,7 @@ import {
   isValidIsbn13,
   normalizeIsbn,
 } from '../../isbn/isbn';
-import type { BookMetadata } from '../metadata';
+import type { BookMetadata, CoverCandidate } from '../metadata';
 import {
   cleanText,
   normalizeLanguageCode,
@@ -18,6 +18,71 @@ import { asArray, asNumber, asRecord, asString, httpsUrl, stringList } from './p
 
 const COVER_URL = (isbn13: string): string =>
   `https://covers.openlibrary.org/b/isbn/${isbn13}-L.jpg?default=false`;
+
+const COVER_ID_URL = (id: number): string =>
+  `https://covers.openlibrary.org/b/id/${id}-L.jpg?default=false`;
+
+const WORK_KEY_PATTERN = /^\/works\/[A-Za-z0-9]+$/;
+
+/** Returns the work key linked from an edition record, when it is safe to use. */
+export function parseOpenLibraryWorkKey(edition: unknown): string | undefined {
+  if (!isRecord(edition)) {
+    return undefined;
+  }
+
+  for (const work of asArray(edition['works'])) {
+    const key = isRecord(work) ? asString(work['key']) : undefined;
+
+    if (key && WORK_KEY_PATTERN.test(key)) {
+      return key;
+    }
+  }
+
+  return undefined;
+}
+
+/**
+ * Collects cover candidates from an edition and, optionally, from its work.
+ * Covers of the edition come first and are marked as belonging to the
+ * requested edition; then the covers of other editions of the same work,
+ * without duplicates.
+ */
+export function parseOpenLibraryCovers(
+  edition: unknown,
+  work: unknown = null,
+): CoverCandidate[] {
+  const seen = new Set<number>();
+  const covers: CoverCandidate[] = [];
+
+  const add = (record: unknown, editionCover: boolean): void => {
+    for (const id of openLibraryCoverIds(record)) {
+      if (seen.has(id)) {
+        continue;
+      }
+
+      seen.add(id);
+      covers.push({
+        url: COVER_ID_URL(id),
+        ...(editionCover ? { edition: true } : {}),
+      });
+    }
+  };
+
+  add(edition, true);
+  add(work, false);
+
+  return covers;
+}
+
+function openLibraryCoverIds(record: unknown): number[] {
+  if (!isRecord(record)) {
+    return [];
+  }
+
+  return asArray(record['covers'])
+    .map((value) => asNumber(value))
+    .filter((value): value is number => value !== undefined && Number.isInteger(value) && value > 0);
+}
 
 export function parseOpenLibraryBook(
   data: unknown,

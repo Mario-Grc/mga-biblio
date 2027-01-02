@@ -1,5 +1,10 @@
 import type { CoverRef } from '../models';
-import { customCoverPatch, originalCoverFor, restoredCoverPatch } from './cover-actions';
+import {
+  customCoverPatch,
+  originalCoverFor,
+  remoteCoverPatch,
+  restoredCoverPatch,
+} from './cover-actions';
 
 const remote: CoverRef = { kind: 'remote', url: 'https://example.com/cover.jpg' };
 const none: CoverRef = { kind: 'none' };
@@ -50,6 +55,15 @@ describe('cover-actions', () => {
     expect(originalCoverFor({ cover: remote })).toEqual(remote);
     expect(restoredCoverPatch({ cover: remote })).toEqual({
       cover: remote,
+      coverOriginal: undefined,
+    });
+  });
+
+  it('chooses a remote cover and clears the saved original', () => {
+    const chosen = { kind: 'remote' as const, url: 'https://covers.example/chosen.jpg' };
+
+    expect(remoteCoverPatch(chosen.url)).toEqual({
+      cover: chosen,
       coverOriginal: undefined,
     });
   });

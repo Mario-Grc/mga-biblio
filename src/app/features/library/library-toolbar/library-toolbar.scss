@@ -169,6 +169,17 @@
 }
 
 @include until($breakpoint-md) {
+  // Icon-only summaries give the search field more room on narrow screens;
+  // the label stays available to assistive technology.
+  .toolbar-menu__label {
+    @include visually-hidden;
+  }
+
+  .toolbar-menu__summary {
+    justify-content: center;
+    min-width: 2.5rem;
+  }
+
   .toolbar-menu__panel {
     position: fixed;
     top: auto;

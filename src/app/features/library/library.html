@@ -186,10 +186,10 @@
 
                     @if (
                       view.coverOnly() &&
-                        status() !== 'all' &&
-                        book.readingStatus === 'reading' &&
-                        book.pages &&
-                        book.progressPage
+                      status() !== 'all' &&
+                      book.readingStatus === 'reading' &&
+                      book.pages &&
+                      book.progressPage
                     ) {
                       <app-progress-bar
                         class="book__progress-overlay"

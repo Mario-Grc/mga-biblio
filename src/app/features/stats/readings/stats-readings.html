@@ -1,0 +1,81 @@
+<main class="readings" [attr.aria-busy]="!ready()">
+  @if (!ready() || initializationError() || entries().length === 0) {
+    <h1 class="visually-hidden">{{ 'stats.readingsTitle' | transloco }}</h1>
+  }
+
+  @if (initializationError()) {
+    <app-repository-state
+      [errorTitle]="'stats.readingsErrorTitle' | transloco"
+      [errorDescription]="'stats.errorDescription' | transloco"
+      [retryLabel]="'stats.retry' | transloco"
+    />
+  } @else if (!ready()) {
+    <p role="status">{{ 'stats.readingsLoading' | transloco }}</p>
+  } @else if (entries().length === 0) {
+    <app-empty-state
+      [title]="'stats.readingsEmptyTitle' | transloco"
+      [description]="'stats.readingsEmptyDescription' | transloco"
+    >
+      <a class="button button--primary" routerLink="/stats">
+        {{ 'stats.readingsBack' | transloco }}
+      </a>
+    </app-empty-state>
+  } @else {
+    <a class="link-button readings__back" routerLink="/stats">
+      {{ 'stats.readingsBack' | transloco }}
+    </a>
+
+    <div class="readings__head">
+      <h1>{{ title() }}</h1>
+      <p class="readings__count">
+        {{
+          (entries().length === 1 ? 'stats.readingsCountOne' : 'stats.readingsCountMany')
+            | transloco: { count: format.formatNumber(entries().length) }
+        }}
+      </p>
+    </div>
+
+    <div class="readings__timeline">
+      @for (group of groups(); track group.key) {
+        <section
+          class="readings__group"
+          [attr.aria-labelledby]="group.title ? 'readings-' + group.key : null"
+        >
+          @if (group.title) {
+            <span class="readings__dot" aria-hidden="true"></span>
+
+            <div class="readings__group-head">
+              <h2 [id]="'readings-' + group.key">{{ group.title }}</h2>
+              <span class="readings__group-count">
+                {{
+                  (group.entries.length === 1
+                    ? 'stats.readingsCountOne'
+                    : 'stats.readingsCountMany'
+                  ) | transloco: { count: format.formatNumber(group.entries.length) }
+                }}
+              </span>
+            </div>
+          }
+
+          <ul class="readings__covers" role="list">
+            @for (
+              entry of group.entries;
+              track entry.book.id + '|' + entry.finishedAt + '|' + $index
+            ) {
+              <li>
+                <a
+                  class="readings__cover"
+                  [routerLink]="['/book', entry.book.id]"
+                  [attr.aria-label]="bookLabel(entry)"
+                >
+                  <app-cover [book]="entry.book" />
+                  <span class="readings__date">{{ shortDate(entry) }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  }
+</main>

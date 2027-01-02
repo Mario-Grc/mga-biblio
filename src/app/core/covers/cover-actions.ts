@@ -23,3 +23,15 @@ export function restoredCoverPatch(book: CoverSource): CoverSource {
     coverOriginal: undefined,
   };
 }
+
+/**
+ * Chooses a remote cover offered by a metadata source. It replaces any
+ * custom cover and clears the saved previous remote reference, so a later
+ * restore returns to `coverOriginal` only while a custom cover exists.
+ */
+export function remoteCoverPatch(url: string): CoverSource {
+  return {
+    cover: { kind: 'remote', url },
+    coverOriginal: undefined,
+  };
+}

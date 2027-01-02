@@ -13,7 +13,7 @@ import { FakeFileService } from '../../testing/fake-file.service';
 import { FakeLibraryRepository } from '../../testing/fake-library.repository';
 import { MetadataService } from '../../core/metadata/metadata.service';
 import { METADATA_PROVIDERS } from '../../core/metadata/metadata.providers';
-import type { BookMetadata, MetadataProvider } from '../../core/metadata/metadata';
+import type { BookMetadata, CoverCandidate, MetadataProvider } from '../../core/metadata/metadata';
 import { Settings } from './settings';
 
 const favorites = createFavoritesShelf('2026-01-01T00:00:00.000Z');
@@ -37,6 +37,10 @@ class Source implements MetadataProvider {
   }
 
   search(): Promise<BookMetadata[]> {
+    return Promise.resolve([]);
+  }
+
+  lookupCoversByIsbn(): Promise<CoverCandidate[]> {
     return Promise.resolve([]);
   }
 }

@@ -2,7 +2,7 @@ import { inject, Service } from '@angular/core';
 import { reviewClearPatch } from '../library/book-lookup';
 import type { Book } from '../models';
 import { LibraryRepository } from '../repositories/library.repository';
-import { customCoverPatch, restoredCoverPatch } from './cover-actions';
+import { customCoverPatch, remoteCoverPatch, restoredCoverPatch } from './cover-actions';
 import { CoverImageService } from './cover-image.service';
 
 const MAX_REMOTE_DOWNLOADS = 3;
@@ -156,6 +156,30 @@ export class CoverService {
       ...cover,
       ...reviewClearPatch(book, cover),
     });
+  }
+
+  /**
+   * Sets a remote cover chosen from the metadata sources. The book is
+   * patched first so a failed save leaves the previous cover intact; the
+   * custom image is removed afterwards as best-effort cleanup and the
+   * cached cover is always refreshed once the patch succeeds.
+   */
+  async chooseRemoteCover(book: Book, url: string): Promise<void> {
+    const cover = remoteCoverPatch(url);
+    await this.repository.patchBook(book.id, {
+      ...cover,
+      ...reviewClearPatch(book, cover),
+    });
+
+    try {
+      if (book.cover.kind === 'custom') {
+        await this.repository.deleteCover(book.id);
+      }
+    } catch {
+      // The book no longer references the custom blob; leaving it stored is harmless.
+    } finally {
+      this.invalidate(book.id);
+    }
   }
 
   invalidateAll(): void {

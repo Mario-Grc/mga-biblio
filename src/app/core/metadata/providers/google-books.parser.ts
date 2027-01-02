@@ -1,5 +1,5 @@
 import { isbn13To10, isValidIsbn10, isValidIsbn13, normalizeIsbn } from '../../isbn/isbn';
-import type { BookMetadata } from '../metadata';
+import type { BookMetadata, CoverCandidate } from '../metadata';
 import { cleanText, normalizeLanguageCode, parsePages, parsePublishedYear } from '../normalizers';
 import { isRecord } from '../../record';
 import { asArray, asNumber, asRecord, asString, httpsUrl } from './parse-utils';
@@ -12,6 +12,42 @@ export function parseGoogleBooksResponse(data: unknown): BookMetadata[] {
   return asArray(data['items'])
     .map((item) => parseGoogleBooksVolume(item))
     .filter((book): book is BookMetadata => book !== null);
+}
+
+const COVER_IMAGE_KEYS = ['extraLarge', 'large', 'medium', 'thumbnail', 'smallThumbnail'] as const;
+
+/**
+ * Returns the best cover URL of every volume that matches the given ISBN-13,
+ * without duplicates.
+ */
+export function parseGoogleBooksCoverUrls(
+  data: unknown,
+  isbn13: string,
+): CoverCandidate[] {
+  if (!isRecord(data)) {
+    return [];
+  }
+
+  const covers: CoverCandidate[] = [];
+  const seen = new Set<string>();
+
+  for (const item of asArray(data['items'])) {
+    const volume = parseGoogleBooksVolume(item);
+
+    if (!volume || volume.isbn13 !== isbn13) {
+      continue;
+    }
+
+    const info = isRecord(item) ? asRecord(item['volumeInfo']) : undefined;
+    const url = bestCoverUrl(asRecord(info?.['imageLinks']), COVER_IMAGE_KEYS);
+
+    if (url && !seen.has(url)) {
+      seen.add(url);
+      covers.push({ url });
+    }
+  }
+
+  return covers;
 }
 
 export function parseGoogleBooksVolume(value: unknown): BookMetadata | null {
@@ -55,11 +91,24 @@ export function parseGoogleBooksVolume(value: unknown): BookMetadata | null {
     pages: parsePages(asNumber(info['pageCount'])),
     language: normalizeLanguageCode(asString(info['language'])),
     synopsis: cleanText(asString(info['description'])),
-    coverUrl: httpsUrl(
-      asString(imageLinks?.['thumbnail']) ?? asString(imageLinks?.['smallThumbnail']),
-    ),
+    coverUrl: bestCoverUrl(imageLinks, ['thumbnail', 'smallThumbnail']),
     subjects: categories,
   };
+}
+
+function bestCoverUrl(
+  imageLinks: Record<string, unknown> | undefined,
+  keys: readonly string[],
+): string | undefined {
+  for (const key of keys) {
+    const url = httpsUrl(asString(imageLinks?.[key]));
+
+    if (url?.startsWith('https://')) {
+      return url;
+    }
+  }
+
+  return undefined;
 }
 
 function findIdentifier(

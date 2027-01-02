@@ -71,25 +71,34 @@ function finishedEvents(books: readonly Book[]): FinishedReadingEvent[] {
 }
 
 /**
- * When a reading finished, for year and month grouping: its finish date if
- * there is one, otherwise the day the book was added (SPEC §11). The date is
- * read from the YYYY-MM-DD prefix, so the result does not depend on the
- * device timezone. Returns null for missing or malformed dates. Only the
- * year and month are used for grouping, so the day is only range-checked
- * (stored dates are fully validated when they are saved or imported).
+ * The calendar date a reading finished on (STAT-09), as YYYY-MM-DD: its finish
+ * date if there is one, otherwise the day the book was added (SPEC §11). The
+ * date is read from the YYYY-MM-DD prefix, so the result does not depend on
+ * the device timezone. Returns null for missing or malformed dates; the day
+ * is only range-checked (stored dates are fully validated when saved or
+ * imported).
  */
-function finishedYearMonth(event: FinishedReadingEvent): { year: number; month: number } | null {
+function finishedDate(event: FinishedReadingEvent): string | null {
   const match = DATE_PREFIX.exec(event.reading?.finishedAt ?? event.book.addedAt);
 
   if (!match) {
     return null;
   }
 
-  const year = Number(match[1]);
   const month = Number(match[2]);
   const day = Number(match[3]);
 
-  return month >= 1 && month <= 12 && day >= 1 && day <= 31 ? { year, month: month - 1 } : null;
+  return month >= 1 && month <= 12 && day >= 1 && day <= 31 ? match[0] : null;
+}
+
+function finishedYearMonth(event: FinishedReadingEvent): { year: number; month: number } | null {
+  const date = finishedDate(event);
+
+  if (!date) {
+    return null;
+  }
+
+  return { year: Number(date.slice(0, 4)), month: Number(date.slice(5, 7)) - 1 };
 }
 
 /** Period chosen in the year selector: one year, or every year together. */
@@ -353,6 +362,58 @@ export function readsByMonth(books: readonly Book[], year: YearChoice): number[]
   }
 
   return months;
+}
+
+export interface FinishedReadingEntry {
+  book: Book;
+  /** Calendar date the reading finished on, as YYYY-MM-DD (see finishedDate). */
+  finishedAt: string;
+}
+
+/**
+ * Finished readings of a period in chronological order (STAT-09): one entry
+ * per finished reading, so a book re-read in the period appears once per
+ * reading, each on its own finish date. `options.month` (1-12) narrows a
+ * single year to one month and is ignored for "all years". Ties break by
+ * title in the given locale, then by book id.
+ */
+export function finishedReadingsInPeriod(
+  books: readonly Book[],
+  year: YearChoice,
+  locale: string,
+  options: { month?: number } = {},
+): FinishedReadingEntry[] {
+  const month =
+    typeof year === 'number' &&
+    options.month !== undefined &&
+    options.month >= 1 &&
+    options.month <= 12
+      ? options.month - 1
+      : undefined;
+  const entries: FinishedReadingEntry[] = [];
+
+  for (const event of eventsInPeriod(books, year)) {
+    const finished = finishedDate(event);
+
+    if (!finished) {
+      continue;
+    }
+
+    if (month !== undefined && Number(finished.slice(5, 7)) - 1 !== month) {
+      continue;
+    }
+
+    entries.push({ book: event.book, finishedAt: finished });
+  }
+
+  const collator = new Intl.Collator(locale, { sensitivity: 'base', numeric: true });
+
+  return entries.sort(
+    (a, b) =>
+      compareCodePoints(a.finishedAt, b.finishedAt) ||
+      collator.compare(a.book.title, b.book.title) ||
+      compareCodePoints(a.book.id, b.book.id),
+  );
 }
 
 export interface BookCuriosities {

@@ -11,6 +11,7 @@
   max-height: calc(100dvh - 2rem);
   margin: auto;
   padding: 0;
+  overflow: hidden;
   background: transparent;
   border: 0;
 }
@@ -31,6 +32,11 @@
   background: var(--background);
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius-control);
+}
+
+.dialog__panel--fill {
+  display: flex;
+  flex-direction: column;
 }
 
 .dialog__header {
@@ -72,5 +78,9 @@
     padding: var(--space-md) var(--space-md) calc(var(--space-2xl) + env(safe-area-inset-bottom));
     border: 0;
     border-radius: 0;
+  }
+
+  .dialog__panel--fill {
+    height: 100dvh;
   }
 }

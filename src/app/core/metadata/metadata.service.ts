@@ -4,6 +4,8 @@ import { isMetadataProviderEnabled } from '../models';
 import { LibraryRepository } from '../repositories/library.repository';
 import {
   type BookMetadata,
+  type CoverOption,
+  type CoverOptionsResult,
   type IsbnLookup,
   type MetadataProvider,
   type MetadataProviderInfo,
@@ -63,6 +65,54 @@ export class MetadataService {
         ? 'lookup-failed'
         : 'not-found',
       metadata: null,
+    };
+  }
+
+  async lookupCoversByIsbn(value: string): Promise<CoverOptionsResult> {
+    await this.repository.init();
+    const providers = this.activeProviders();
+
+    if (providers.length === 0) {
+      return { covers: [], failed: false, hasSources: false };
+    }
+
+    const isbn13 = toIsbn13(value);
+
+    if (!isbn13) {
+      return { covers: [], failed: false, hasSources: true };
+    }
+
+    const settled = await Promise.allSettled(
+      providers.map((provider) => provider.lookupCoversByIsbn(isbn13)),
+    );
+    const covers: CoverOption[] = [];
+    const seen = new Set<string>();
+
+    settled.forEach((result, index) => {
+      if (result.status !== 'fulfilled') {
+        return;
+      }
+
+      const providerId = providers[index].id;
+
+      for (const candidate of result.value) {
+        if (seen.has(candidate.url) || !candidate.url.startsWith('https://')) {
+          continue;
+        }
+
+        seen.add(candidate.url);
+        covers.push({
+          url: candidate.url,
+          providerId,
+          ...(candidate.edition ? { edition: true } : {}),
+        });
+      }
+    });
+
+    return {
+      covers,
+      failed: settled.some((result) => result.status === 'rejected'),
+      hasSources: true,
     };
   }
 

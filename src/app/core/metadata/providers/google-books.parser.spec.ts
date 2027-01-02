@@ -1,4 +1,8 @@
-import { parseGoogleBooksResponse, parseGoogleBooksVolume } from './google-books.parser';
+import {
+  parseGoogleBooksCoverUrls,
+  parseGoogleBooksResponse,
+  parseGoogleBooksVolume,
+} from './google-books.parser';
 
 describe('Google Books parser', () => {
   it('parses a volume', () => {
@@ -49,5 +53,94 @@ describe('Google Books parser', () => {
     });
 
     expect(results.map((book) => book.title)).toEqual(['Uno', 'Dos']);
+  });
+
+  it('collects the best cover URL of volumes with the requested ISBN only', () => {
+    const urls = parseGoogleBooksCoverUrls(
+      {
+        items: [
+          {
+            volumeInfo: {
+              title: 'Mismo ISBN',
+              industryIdentifiers: [{ type: 'ISBN_13', identifier: '9788497592208' }],
+              imageLinks: {
+                smallThumbnail: 'http://books.google.com/small.jpg',
+                thumbnail: 'http://books.google.com/thumb.jpg',
+                large: 'http://books.google.com/large.jpg',
+              },
+            },
+          },
+          {
+            volumeInfo: {
+              title: 'Otro ISBN',
+              industryIdentifiers: [{ type: 'ISBN_13', identifier: '9780306406157' }],
+              imageLinks: { extraLarge: 'https://books.google.com/extra.jpg' },
+            },
+          },
+          {
+            volumeInfo: {
+              title: 'Duplicado',
+              industryIdentifiers: [{ type: 'ISBN_13', identifier: '9788497592208' }],
+              imageLinks: { large: 'http://books.google.com/large.jpg' },
+            },
+          },
+          {
+            volumeInfo: {
+              title: 'Sin imagen',
+              industryIdentifiers: [{ type: 'ISBN_13', identifier: '9788497592208' }],
+            },
+          },
+        ],
+      },
+      '9788497592208',
+    );
+
+    expect(urls).toEqual([{ url: 'https://books.google.com/large.jpg' }]);
+  });
+
+  it('uses the next valid image link and ignores invalid payloads', () => {
+    const urls = parseGoogleBooksCoverUrls(
+      {
+        items: [
+          {
+            volumeInfo: {
+              title: 'Con extraLarge',
+              industryIdentifiers: [{ type: 'ISBN_13', identifier: '9788497592208' }],
+              imageLinks: {
+                extraLarge: 'https://books.google.com/extra.jpg',
+                thumbnail: 'https://books.google.com/thumb.jpg',
+              },
+            },
+          },
+          {
+            volumeInfo: {
+              title: 'Con smallThumbnail',
+              industryIdentifiers: [{ type: 'ISBN_13', identifier: '9788497592208' }],
+              imageLinks: { smallThumbnail: 'https://books.google.com/small.jpg' },
+            },
+          },
+          {
+            volumeInfo: {
+              title: 'Con enlaces raros',
+              industryIdentifiers: [{ type: 'ISBN_13', identifier: '9788497592208' }],
+              imageLinks: {
+                extraLarge: '/relative/extra.jpg',
+                large: 'ftp://books.google.com/large.jpg',
+                medium: 'http://books.google.com/medium.jpg',
+              },
+            },
+          },
+        ],
+      },
+      '9788497592208',
+    );
+
+    expect(urls).toEqual([
+      { url: 'https://books.google.com/extra.jpg' },
+      { url: 'https://books.google.com/small.jpg' },
+      { url: 'https://books.google.com/medium.jpg' },
+    ]);
+    expect(parseGoogleBooksCoverUrls(null, '9788497592208')).toEqual([]);
+    expect(parseGoogleBooksCoverUrls({}, '9788497592208')).toEqual([]);
   });
 });

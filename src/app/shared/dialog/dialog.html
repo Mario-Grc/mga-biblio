@@ -4,15 +4,17 @@
   [class.dialog--wide]="wide()"
   [attr.aria-label]="title()"
   (close)="onClose()"
+  (cancel)="onCancel($event)"
   (click)="onBackdrop($event)"
 >
-  <div class="dialog__panel">
+  <div class="dialog__panel" [class.dialog__panel--fill]="fill()">
     <header class="dialog__header">
       <h2 class="dialog__title">{{ title() }}</h2>
 
       <button
         class="button button--secondary dialog__close"
         type="button"
+        [disabled]="busy()"
         [attr.aria-label]="closeLabel()"
         (click)="close()"
       >
