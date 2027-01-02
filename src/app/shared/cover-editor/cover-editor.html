@@ -6,7 +6,7 @@
       [disabled]="saving() || disabled()"
       (click)="chooseCover()"
     >
-      {{ 'book.changeCover' | transloco }}
+      {{ 'book.uploadCover' | transloco }}
     </button>
 
     @if (book().cover.kind === 'custom') {
@@ -32,6 +32,8 @@
   <p class="field__error" role="alert">{{ 'book.coverError' | transloco }}</p>
 }
 
-<p class="visually-hidden" role="status">
-  {{ saved() ? ('book.coverSaved' | transloco) : '' }}
-</p>
+@if (announceSaved()) {
+  <p class="visually-hidden" role="status">
+    {{ saved() ? ('book.coverSaved' | transloco) : '' }}
+  </p>
+}

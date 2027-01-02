@@ -1,4 +1,13 @@
-import { Component, computed, ElementRef, inject, input, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { FormatService } from '../../core/i18n/format.service';
@@ -47,6 +56,7 @@ import { ProgressBar } from '../../shared/progress-bar/progress-bar';
 import { ProgressDialog } from '../../shared/progress-dialog/progress-dialog';
 import { ShelfPicker, type ShelfToggle } from '../../shared/shelf-picker/shelf-picker';
 import { Stars } from '../../shared/stars/stars';
+import { CoverPicker } from './cover-picker/cover-picker';
 
 interface BookFact {
   label: string;
@@ -94,6 +104,7 @@ interface ShelfLink {
     ConfirmDialog,
     Cover,
     CoverEditor,
+    CoverPicker,
     DetailsDismiss,
     EmptyState,
     Icon,
@@ -118,6 +129,7 @@ export class BookDetail {
   private readonly format = inject(FormatService);
   private readonly transloco = inject(TranslocoService);
   readonly coverEditor = viewChild(CoverEditor);
+  private readonly coverPicker = viewChild.required(CoverPicker);
   private readonly loanDialog = viewChild.required(LoanDialog);
   private readonly progressDialog = viewChild.required(ProgressDialog);
   private readonly confirmDialog = viewChild.required(ConfirmDialog);
@@ -399,6 +411,14 @@ export class BookDetail {
   readonly loanSaving = signal(false);
   readonly loanError = signal(false);
   readonly lookupSaving = signal(false);
+  private readonly savedCoverBookId = linkedSignal<string | null>(() => {
+    this.id();
+    return null;
+  });
+  readonly coverSaved = computed(() => {
+    const book = this.book();
+    return book !== undefined && this.savedCoverBookId() === book.id;
+  });
   private readonly lookupResult = signal<{ bookId: string; message: LookupMessage } | null>(null);
   readonly lookupMessage = computed<LookupMessage | null>(() => {
     const result = this.lookupResult();
@@ -508,6 +528,16 @@ export class BookDetail {
   runRestoreCoverFromMenu(): void {
     this.closeActionsMenu();
     void this.coverEditor()?.restoreCover();
+  }
+
+  runChooseOtherCoverFromMenu(): void {
+    this.closeActionsMenu();
+    this.savedCoverBookId.set(null);
+    this.coverPicker().open();
+  }
+
+  onCoverUpdated(): void {
+    this.savedCoverBookId.set(this.book()?.id ?? null);
   }
 
   openLoan(): void {

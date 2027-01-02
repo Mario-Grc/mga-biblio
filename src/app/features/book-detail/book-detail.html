@@ -195,8 +195,19 @@
                     [disabled]="coverEditor()?.saving() ?? false"
                     (click)="runChangeCoverFromMenu()"
                   >
-                    {{ 'book.changeCover' | transloco }}
+                    {{ 'book.uploadCover' | transloco }}
                   </button>
+
+                  @if (hasIsbn()) {
+                    <button
+                      class="book-detail__actions-item"
+                      type="button"
+                      [disabled]="coverEditor()?.saving() ?? false"
+                      (click)="runChooseOtherCoverFromMenu()"
+                    >
+                      {{ 'book.chooseOtherCover' | transloco }}
+                    </button>
+                  }
 
                   @if (book.cover.kind === 'custom') {
                     <button
@@ -239,7 +250,16 @@
               }
             </p>
 
-            <app-cover-editor [book]="book" [showButtons]="false" />
+            <app-cover-editor
+              [book]="book"
+              [showButtons]="false"
+              [announceSaved]="false"
+              (coverUpdated)="onCoverUpdated()"
+            />
+
+            <p class="visually-hidden" role="status">
+              {{ coverSaved() ? ('book.coverSaved' | transloco) : '' }}
+            </p>
 
             @if (activeLoan(); as loan) {
               <section class="notice notice--row" aria-labelledby="book-loan-title">
@@ -529,6 +549,7 @@
       </div>
     </article>
 
+    <app-cover-picker [book]="book" (updated)="onCoverUpdated()" />
     <app-loan-dialog [book]="book" />
     <app-progress-dialog />
     <app-confirm-dialog

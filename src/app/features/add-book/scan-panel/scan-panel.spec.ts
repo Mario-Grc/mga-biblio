@@ -29,6 +29,7 @@ function provider(book: BookMetadata): MetadataProvider {
     proprietary: false,
     lookupByIsbn: async () => book,
     search: async () => [],
+    lookupCoversByIsbn: async () => [],
   };
 }
 
@@ -230,6 +231,7 @@ describe('ScanPanel', () => {
     metadataProviders.push({
       ...provider(metadata()),
       search: async () => [],
+      lookupCoversByIsbn: async () => [],
       lookupByIsbn: lookup,
     });
     const fixture = TestBed.createComponent(ScanPanel);
@@ -251,6 +253,7 @@ describe('ScanPanel', () => {
     metadataProviders.push({
       ...provider(metadata()),
       search: async () => [],
+      lookupCoversByIsbn: async () => [],
       lookupByIsbn: async (isbn) =>
         isbn === '9788497592208'
           ? metadata({ coverUrl: undefined })
@@ -307,6 +310,7 @@ describe('ScanPanel', () => {
     metadataProviders.push({
       ...provider(metadata()),
       search: async () => [],
+      lookupCoversByIsbn: async () => [],
       lookupByIsbn: async (isbn) => {
         calls += 1;
         return isbn === '9788497592208' ? first : metadata({ isbn13: isbn, title: 'Segundo' });
@@ -405,6 +409,7 @@ describe('ScanPanel', () => {
     metadataProviders.push({
       ...provider(metadata()),
       search: async () => [],
+      lookupCoversByIsbn: async () => [],
       lookupByIsbn: async (isbn) =>
         isbn === '9788497592208' ? first : metadata({ isbn13: isbn, title: 'Segundo' }),
     });
@@ -663,6 +668,7 @@ describe('ScanPanel', () => {
     metadataProviders.push({
       ...provider(metadata()),
       search: async () => [],
+      lookupCoversByIsbn: async () => [],
       lookupByIsbn: async () => looking,
     });
 

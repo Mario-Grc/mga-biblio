@@ -62,7 +62,7 @@ describe('CoverEditor', () => {
   it('shows the change button and hides restore without a custom cover', () => {
     const { element } = render();
 
-    expect(element.querySelector('button')?.textContent).toContain('Cambiar portada');
+    expect(element.querySelector('button')?.textContent).toContain('Subir portada');
     expect(element.textContent).not.toContain('Recuperar la portada original');
     // The saved live region is always mounted (empty until a save succeeds).
     expect(element.querySelector('.visually-hidden')?.textContent?.trim()).toBe('');
@@ -116,5 +116,24 @@ describe('CoverEditor', () => {
 
     expect(element.querySelector('button')).toBeNull();
     expect(element.querySelector('input[type="file"]')).not.toBeNull();
+  });
+
+  it('emits coverUpdated and omits its own saved live region when announceSaved is false', async () => {
+    const { fixture, element } = render();
+    const updated = vi.fn();
+    fixture.componentRef.setInput('announceSaved', false);
+    fixture.componentInstance.coverUpdated.subscribe(updated);
+    fixture.detectChanges();
+
+    const input = element.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const file = new File(['image'], 'cover.jpg', { type: 'image/jpeg' });
+    Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+
+    input.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(updated).toHaveBeenCalledTimes(1);
+    expect(element.querySelector('[role="status"]')).toBeNull();
   });
 });

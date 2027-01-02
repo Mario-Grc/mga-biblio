@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, input, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { CoverService } from '../../core/covers/cover.service';
 import type { Book } from '../../core/models';
@@ -20,6 +20,9 @@ export class CoverEditor {
   /** Extra busy state owned by the host screen (for example, a form submit). */
   readonly disabled = input(false);
   readonly showButtons = input(true);
+  /** Some hosts render their own live region for the saved message. */
+  readonly announceSaved = input(true);
+  readonly coverUpdated = output<void>();
 
   private readonly covers = inject(CoverService);
   private readonly coverInput = viewChild<ElementRef<HTMLInputElement>>('coverInput');
@@ -74,6 +77,7 @@ export class CoverEditor {
       try {
         await operation();
         this.saved.set(true);
+        this.coverUpdated.emit();
       } catch {
         this.error.set(true);
       } finally {

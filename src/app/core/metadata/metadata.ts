@@ -36,6 +36,22 @@ export interface MetadataProviderInfo {
   proprietary: boolean;
 }
 
+export interface CoverCandidate {
+  url: string;
+  /** True when the cover belongs to the requested ISBN's own edition. */
+  edition?: boolean;
+}
+
+export interface CoverOption extends CoverCandidate {
+  providerId: string;
+}
+
+export interface CoverOptionsResult {
+  covers: CoverOption[];
+  failed: boolean;
+  hasSources: boolean;
+}
+
 export abstract class MetadataProvider {
   abstract readonly id: string;
   abstract readonly labelKey: string;
@@ -44,6 +60,8 @@ export abstract class MetadataProvider {
 
   abstract lookupByIsbn(isbn: string): Promise<BookMetadata | null>;
   abstract search(query: string): Promise<BookMetadata[]>;
+  /** Alternative covers (large size) for an ISBN-13. */
+  abstract lookupCoversByIsbn(isbn: string): Promise<CoverCandidate[]>;
 }
 
 export function metadataHasField(metadata: BookMetadata, field: RequiredField): boolean {

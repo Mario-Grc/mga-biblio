@@ -2,8 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { timeout } from 'rxjs/operators';
-import type { BookMetadata, MetadataProvider } from '../metadata';
-import { parseGoogleBooksResponse } from './google-books.parser';
+import type { BookMetadata, CoverCandidate, MetadataProvider } from '../metadata';
+import { parseGoogleBooksCoverUrls, parseGoogleBooksResponse } from './google-books.parser';
 
 const REQUEST_TIMEOUT_MS = 8000;
 const GOOGLE_BOOKS_URL = 'https://www.googleapis.com/books/v1/volumes';
@@ -30,6 +30,20 @@ export class GoogleBooksProvider implements MetadataProvider {
       const [book] = parseGoogleBooksResponse(data);
       return book ?? null;
     });
+  }
+
+  lookupCoversByIsbn(isbn: string): Promise<CoverCandidate[]> {
+    const request = this.http.get<unknown>(GOOGLE_BOOKS_URL, {
+      params: {
+        q: `isbn:${isbn}`,
+        maxResults: '40',
+        printType: 'books',
+      },
+    });
+
+    return firstValueFrom(request.pipe(timeout(REQUEST_TIMEOUT_MS))).then((data) =>
+      parseGoogleBooksCoverUrls(data, isbn),
+    );
   }
 
   search(query: string): Promise<BookMetadata[]> {

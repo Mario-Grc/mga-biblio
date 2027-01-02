@@ -35,6 +35,7 @@ function provider(book: BookMetadata): MetadataProvider {
     proprietary: false,
     lookupByIsbn: async () => book,
     search: async () => [],
+    lookupCoversByIsbn: async () => [],
   };
 }
 
@@ -224,6 +225,7 @@ describe('AddBook', () => {
     metadataProviders.push({
       ...provider(metadata()),
       search: async () => [],
+      lookupCoversByIsbn: async () => [],
       lookupByIsbn: async () => looking,
     });
 

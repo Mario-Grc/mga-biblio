@@ -32,6 +32,7 @@ describe('BookDetail', () => {
       proprietary: false,
       lookupByIsbn: vi.fn(handler),
       search: async () => [],
+      lookupCoversByIsbn: async () => [],
     });
   }
 
@@ -369,14 +370,14 @@ describe('BookDetail', () => {
 
     const root = element(fixture);
     expect(root.querySelector('.button-row a')!.getAttribute('href')).toContain('edit');
-    expect(root.querySelectorAll('.button-row button')).toHaveLength(3);
 
     const panel = root.querySelector('.book-detail__actions-panel')!;
     const summary = root.querySelector('.book-detail__actions-summary')!;
     expect(summary.textContent).toContain('Más');
     expect(summary.getAttribute('aria-label')).toBe('Más acciones');
     expect(panel.textContent).toContain('Buscar datos');
-    expect(panel.textContent).toContain('Cambiar portada');
+    expect(panel.textContent).toContain('Subir portada');
+    expect(panel.textContent).toContain('Elegir otra portada');
     expect(panel.textContent).not.toContain('Prestar');
 
     fixture.componentInstance.openLoan();
@@ -395,7 +396,7 @@ describe('BookDetail', () => {
     const menu = root.querySelector<HTMLDetailsElement>('.book-detail__actions-menu')!;
     menu.open = true;
     const item = Array.from(panel.querySelectorAll<HTMLButtonElement>('button')).find((button) =>
-      button.textContent?.includes('Cambiar portada'),
+      button.textContent?.includes('Subir portada'),
     )!;
     item.focus();
     item.click();
@@ -1255,6 +1256,73 @@ describe('BookDetail', () => {
       review: undefined,
     });
     expect(root.querySelector('.book-detail__review')).toBeNull();
+  });
+
+  it('hides the choose other cover action when the book has no ISBN', () => {
+    const book = {
+      ...sample.books[0],
+      isbn13: undefined,
+      isbn10: undefined,
+      cover: { kind: 'none' as const },
+    };
+    setBook(book);
+    const fixture = create(book.id);
+
+    expect(element(fixture).querySelector('.book-detail__actions-panel')!.textContent).not.toContain(
+      'Elegir otra portada',
+    );
+  });
+
+  it('chooses another cover from the menu and announces the result', async () => {
+    const book = {
+      ...sample.books[0],
+      isbn13: '9788497592208',
+      isbn10: undefined,
+      cover: { kind: 'none' as const },
+    };
+    setBook(book);
+    metadataProviders.length = 0;
+    metadataProviders.push({
+      id: 'openLibrary',
+      labelKey: 'settings.sources.openLibrary',
+      descriptionKey: 'settings.sources.openLibraryDescription',
+      proprietary: false,
+      lookupByIsbn: vi.fn(async () => null),
+      search: async () => [],
+      lookupCoversByIsbn: vi.fn(async () => [
+        {
+          url: 'https://covers.openlibrary.org/b/id/10329465-L.jpg?default=false',
+          edition: true,
+        },
+      ]),
+    });
+    const fixture = create(book.id);
+    const root = element(fixture);
+
+    Array.from(root.querySelectorAll<HTMLButtonElement>('.book-detail__actions-panel button'))
+      .find((button) => button.textContent?.includes('Elegir otra portada'))!
+      .click();
+    await settle(fixture);
+
+    expect(metadataProviders[0].lookupCoversByIsbn).toHaveBeenCalledWith('9788497592208');
+    expect(root.querySelector('app-cover-picker dialog')?.hasAttribute('open')).toBe(true);
+
+    const radio = root.querySelector<HTMLInputElement>('app-cover-picker input[type="radio"]')!;
+    radio.checked = true;
+    radio.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    Array.from(root.querySelectorAll<HTMLButtonElement>('app-cover-picker button'))
+      .find((button) => button.textContent?.includes('Usar esta portada'))!
+      .click();
+    await settle(fixture);
+
+    expect(currentBook(fixture).cover).toEqual({
+      kind: 'remote',
+      url: 'https://covers.openlibrary.org/b/id/10329465-L.jpg?default=false',
+    });
+    expect(root.querySelector('app-cover-picker dialog')?.hasAttribute('open')).toBe(false);
+    expect(root.textContent).toContain('Portada actualizada');
   });
 
   it('shows the loading state while the repository initializes', () => {
